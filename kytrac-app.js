@@ -13581,7 +13581,7 @@ async function renderOwnerCash(force) {
   if (!canSeeOwnerCash()) { card.style.display = 'none'; return; }
   card.style.display = '';
   const body = document.getElementById('ownerCashBody');
-  if (_cashData && !force) { drawOwnerCash(); return; }
+  if (_cashData && !force && _cashData.key === conJobs.map(j => j.id + ':' + j.status).join('|')) { drawOwnerCash(); return; }
   if (_cashLoading) return;
   _cashLoading = true;
   body.innerHTML = '<div class="small muted" style="padding:10px 0">Adding up every job’s money…</div>';
@@ -13598,7 +13598,7 @@ async function renderOwnerCash(force) {
     for (const job of jobs) {
       const c = await cashSinceStart(job, start);
       const opening = Number(openings[job.id]) || 0;
-      if (c.receivedAll < 1 && !(job.id in openings)) continue;   // no money yet = not a cash job
+      if (c.receivedAll < 1 && !(job.id in openings) && !JOB_BOARD_SECTIONS.find(x => x.key === 'ops').statuses.includes(job.status)) continue;   // no money yet = not a cash job
       const m = await getJobCashModel(job.id);
       if (!m) continue;
       const toBuckets = _c2(c.received * m.bucketPct);
@@ -13620,7 +13620,7 @@ async function renderOwnerCash(force) {
       });
     }
     rows.sort((a, b) => (b.opening + b.received) - (a.opening + a.received));
-    _cashData = { rows, todos, start, balance: s.checkingBalance, balanceDate: s.checkingBalanceDate || '', movedByHand: Number(s.movedByHand) || 0, movedByHandNote: s.movedByHandNote || '' };
+    _cashData = { key: conJobs.map(j => j.id + ':' + j.status).join('|'), rows, todos, start, balance: s.checkingBalance, balanceDate: s.checkingBalanceDate || '', movedByHand: Number(s.movedByHand) || 0, movedByHandNote: s.movedByHandNote || '' };
     drawOwnerCash();
   } catch (e) {
     body.innerHTML = `<div class="small muted">Couldn’t load cash right now: ${esc(e.message)}</div>`;
@@ -13665,7 +13665,7 @@ function drawOwnerCash() {
     html += `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.84rem">
       <thead><tr><th style="text-align:left;padding:6px 8px;font-size:.68rem;text-transform:uppercase;color:var(--muted)">Job</th>${th('Start ' + esc(startLbl))}${th('Received since')}${th('To buckets')}${th('Spent since')}${th('Available')}${th('Still to collect')}</tr></thead>
       <tbody>${rows.map(r => `<tr style="border-top:1px solid var(--line);cursor:pointer" onclick="ownerCashSelect('${r.job.id}')">
-        <td style="padding:7px 8px;font-weight:700">${esc(_cashName(r.job))}${r.hasOpening ? '' : ' <span style="color:#f97316;font-size:.7rem">set start</span>'}</td>
+        <td style="padding:7px 8px;font-weight:700">${esc(_cashName(r.job))}${(r.hasOpening || _cashDay(r.job.createdAt) >= _cashData.start) ? '' : ' <span style="color:#f97316;font-size:.7rem">set start</span>'}</td>
         ${td(r.opening)}${td(r.received)}${td(r.toBuckets)}${td(r.spent)}${td(r.available, pos(r.available))}${td(r.toCollect)}</tr>`).join('')}
         <tr style="border-top:2px solid var(--line);font-weight:800"><td style="padding:7px 8px">Total</td>${td(sum('opening'))}${td(sum('received'))}${td(sum('toBuckets'))}${td(sum('spent'))}${td(sum('available'), pos(sum('available')))}${td(sum('toCollect'))}</tr>
       </tbody></table></div>
