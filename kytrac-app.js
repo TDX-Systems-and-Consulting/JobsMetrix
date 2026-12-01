@@ -10908,7 +10908,7 @@ async function renderMasterSchedulePage() {
 
   activeJobs.forEach(job => {
     const jobCollapsed = window._masterCollapsed[job.id];
-    const phases = (jobPhaseMap[job.id] || []).filter(p => p.startDate && p.endDate);
+    const phases = jobPhaseMap[job.id] || []; // show every phase, dated or not, so dates can be set here
     const allPhases = jobPhaseMap[job.id] || [];
     const isLate = job.endDate && new Date(job.endDate) < today;
     const isActive = job.status === 'In Progress';
@@ -10950,7 +10950,7 @@ async function renderMasterSchedulePage() {
     if (!jobCollapsed) {
       if (!phases.length) {
         rowsHtml += `<div class="gantt-left-row" style="min-height:28px">
-          ${sixCols('<span style="padding-left:24px;font-style:italic;color:var(--muted)">No phases with dates set</span>', null, '—', '—', '', 0)}
+          ${sixCols('<span style="padding-left:24px;font-style:italic;color:var(--muted)">No phases on this job yet</span>', null, '—', '—', '', 0)}
           <div style="flex:1;min-width:${totalWidth}px"></div>
         </div>`;
       }
@@ -38201,7 +38201,7 @@ function updateTaskStatus(jobId, epicId, featureId, taskId, taskStatus) {
     .collection('subgroups').doc(featureId)
     .collection('items').doc(taskId)
     .update({
-      taskStatus,
+      taskStatus, pctDone: taskStatus === 'done' ? 100 : 0, // keep % in sync with the checkbox
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
     });
 }
@@ -38450,7 +38450,7 @@ function toggleBoardTask(taskId, checked) {
       // Reflect locally so the checklist + auto-suggest banner update
       // without a full board reload.
       const t = feature.tasks.find(x => x.id === taskId);
-      if (t) t.taskStatus = checked ? 'done' : 'todo';
+      if (t) { t.taskStatus = checked ? 'done' : 'todo'; t.pctDone = checked ? 100 : 0; }
       renderFeatureTaskList(feature);
       renderEpicBoard(); // keep the card's "x/y tasks done" count in sync live
       const suggestion = suggestedRequestedStatus(feature);
