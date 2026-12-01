@@ -10719,7 +10719,7 @@ function toggleMasterRow(type, id) {
 window.toggleMasterRow = toggleMasterRow;
 
 async function renderMasterSchedulePage() {
-  const el = document.getElementById('masterPageGantt');
+  const el = document.getElementById('masterPageGantt'); const _msPrev = document.getElementById('masterPageScroll'); const _msPos = _msPrev ? [_msPrev.scrollLeft, _msPrev.scrollTop] : null;
   const meta = document.getElementById('masterPageMeta');
   if (!el) return;
 
@@ -10813,12 +10813,12 @@ async function renderMasterSchedulePage() {
   // (plain text/spans, no <input> elements) -- editing comes in the
   // next pass, once this display layer is confirmed correct.
   function sixCols(nameHtml, daysHtml, startHtml, finishHtml, deps, pct, pctColorVal, depsOnClick, depsTitle, pctHtml) {
-    return `<div class="gantt-name-cell">${nameHtml}</div>
+    return `<div class="ms-left"><div class="gantt-name-cell">${nameHtml}</div>
       <div class="gantt-days-cell" onclick="event.stopPropagation()">${daysHtml ?? '—'}</div>
       <div class="gantt-date-cell gantt-start-cell" onclick="event.stopPropagation()">${startHtml}</div>
       <div class="gantt-date-cell gantt-end-cell" onclick="event.stopPropagation()">${finishHtml}</div>
       <div class="gantt-deps-cell" onclick="event.stopPropagation();${depsOnClick||''}" title="${depsTitle||''}">${deps || ''}</div>
-      <div class="gantt-pct-cell" onclick="event.stopPropagation()" style="color:${pctColorVal || 'var(--muted)'};font-weight:700">${pctHtml ?? (pct+'%')}</div>`;
+      <div class="gantt-pct-cell" onclick="event.stopPropagation()" style="color:${pctColorVal || 'var(--muted)'};font-weight:700">${pctHtml ?? (pct+'%')}</div></div>`;
   }
 
   // Recursive task-tree renderer -- mirrors renderTaskNodeRow's
@@ -11037,7 +11037,7 @@ async function renderMasterSchedulePage() {
   el.innerHTML = `
     <div style="height:100%;overflow:auto" id="masterPageScroll">
       <div style="display:flex;position:sticky;top:0;z-index:20;background:rgba(8,19,37,.97);border-bottom:2px solid rgba(110,145,210,.2)">
-        <div style="width:${LEFT_W}px;flex-shrink:0;display:flex;align-items:center;height:32px">
+        <div style="width:${LEFT_W}px;flex-shrink:0;display:flex;align-items:center;height:32px;position:sticky;left:0;z-index:21;background:rgb(8,19,37)">
           <div style="width:340px;flex-shrink:0;padding:0 10px;font-size:.7rem;font-weight:800;color:var(--muted);border-right:1px solid rgba(110,145,210,.1)">TASK NAME</div>
           <div style="width:70px;flex-shrink:0;padding:0 4px;font-size:.7rem;font-weight:800;color:var(--muted);text-align:center;border-right:1px solid rgba(110,145,210,.1)">DAYS</div>
           <div style="width:125px;flex-shrink:0;padding:0 6px;font-size:.7rem;font-weight:800;color:var(--muted);border-right:1px solid rgba(110,145,210,.1)">START</div>
@@ -11055,8 +11055,16 @@ async function renderMasterSchedulePage() {
         ${rowsHtml}
       </div>
     </div>`;
+  _msAfterRender(_msPos, todayOffset, DAY_W);
 }
 window.renderMasterSchedulePage = renderMasterSchedulePage;
+// Keeps the name/date columns pinned while the timeline scrolls, opens the timeline at today, and keeps your scroll spot after edits.
+function _msAfterRender(pos, todayOffset, dayW) {
+  if (!document.getElementById('msStickyStyle')) { const st = document.createElement('style'); st.id = 'msStickyStyle'; st.textContent = '.ms-left{position:sticky;left:0;z-index:6;display:flex;align-items:center;align-self:stretch;flex-shrink:0;background:var(--bg)}[data-master-row=job]>.ms-left{box-shadow:inset 0 0 0 9999px rgba(245,158,11,.06)}[data-master-row=phase]>.ms-left{box-shadow:inset 0 0 0 9999px rgba(8,19,37,.6)}[data-master-row=room]>.ms-left{box-shadow:inset 0 0 0 9999px rgba(8,19,37,.3)}'; document.head.appendChild(st); }
+  const sc = document.getElementById('masterPageScroll'); if (!sc) return;
+  [...sc.children].forEach(c => { c.style.width = 'max-content'; c.style.minWidth = '100%'; });
+  if (pos) { sc.scrollLeft = pos[0]; sc.scrollTop = pos[1]; } else { sc.scrollLeft = Math.max(0, todayOffset - 7 * dayW); }
+}
 
 function masterGanttOpenJob(jobId) {
   // Exit fullscreen first if active
