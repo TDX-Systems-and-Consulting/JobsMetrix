@@ -2373,6 +2373,11 @@ async function autoEmailInvoice(companyId, jobId, invoiceId, xeroOnlineUrl) {
         }
       }
     }
+    if (payLink) { // INVOICE_OPEN_TRACK_V1
+      const tok = require('crypto').randomBytes(16).toString('hex');
+      await invRef.update({ payToken: tok, payTarget: payLink });
+      payLink = 'https://us-central1-kytrac-72d91.cloudfunctions.net/invoiceOpen?t=' + encodeURIComponent([companyId, jobId, invoiceId, tok].join('~'));
+    }
     let portalUrl = '';
     try {
       const ps = await db.collection('portalTokens').where('jobId', '==', jobId).limit(1).get();
@@ -5444,3 +5449,61 @@ exports.todoHatCOApproved = functions.firestore
     await add(`${coId}_co_scope`, 'pm', `Change order "${title}" approved — add it to the scope and tell the crew — ${label}`);
     return null;
   });
+
+// INVOICE_OPEN_TRACK_V1 (Travis 12/2/26): invoice emails' Pay Now link lands
+// here first. Records that the customer opened the invoice (the 👁 Viewed
+// badge + a job log line on first open), then forwards to the real pay page
+// (Xero's online invoice or Stripe). A Stripe checkout link expires after
+// 24h, so an expired/finished one is replaced with a fresh session for the
+// current balance. Bad or old links fall back to the JobsMetrix site.
+exports.invoiceOpen = functions.runWith({ timeoutSeconds: 30 }).https.onRequest(async (req, res) => {
+  const fallback = 'https://jobsmetrix.com/';
+  try {
+    const [companyId, jobId, invoiceId, tok] = String(req.query.t || '').split('~');
+    if (!companyId || !jobId || !invoiceId || !tok) return res.redirect(302, fallback);
+    const db = admin.firestore();
+    const jobRef = db.collection('companies').doc(companyId).collection('jobs').doc(jobId);
+    const invRef = jobRef.collection('invoices').doc(invoiceId);
+    const snap = await invRef.get();
+    if (!snap.exists) return res.redirect(302, fallback);
+    const inv = snap.data();
+    if (!inv.payToken || inv.payToken !== tok || !inv.payTarget) return res.redirect(302, fallback);
+    const first = !inv.viewedAt;
+    const upd = { lastViewedAt: admin.firestore.FieldValue.serverTimestamp(), viewCount: admin.firestore.FieldValue.increment(1) };
+    if (first) upd.viewedAt = admin.firestore.FieldValue.serverTimestamp();
+    let target = inv.payTarget;
+    const balance = Math.round(((inv.total || 0) - (inv.amtPaid || 0)) * 100) / 100;
+    if (/checkout\.stripe\.com/.test(target) && inv.stripeCheckoutSessionId && balance > 0 && inv.status !== 'Paid') {
+      try {
+        const stripe = await getStripeClientForCompany(companyId);
+        const sess = await stripe.checkout.sessions.retrieve(inv.stripeCheckoutSessionId);
+        if (sess.status !== 'open') {
+          const jobDoc = await jobRef.get(); const job = jobDoc.data() || {};
+          const ns = await stripe.checkout.sessions.create({
+            mode: 'payment', payment_method_types: ['card', 'us_bank_account'],
+            line_items: [{ price_data: { currency: 'usd', unit_amount: Math.round(balance * 100),
+              product_data: { name: (job.name || 'Invoice') + ' - Invoice', description: 'Invoice #' + invoiceId.slice(-6).toUpperCase() } }, quantity: 1 }],
+            metadata: { companyId, jobId, invoiceId },
+            payment_intent_data: { metadata: { companyId, jobId, invoiceId } },
+            success_url: 'https://jobsmetrix.com/?paid=1&invoice=' + invoiceId,
+            cancel_url: 'https://jobsmetrix.com/?paid=0&invoice=' + invoiceId,
+          });
+          target = ns.url;
+          Object.assign(upd, { payTarget: ns.url, paymentLink: ns.url, stripeCheckoutSessionId: ns.id, stripeCheckoutSessionCreatedAt: admin.firestore.FieldValue.serverTimestamp() });
+        }
+      } catch (e) { console.warn('invoiceOpen: Stripe refresh failed', e.message); }
+    }
+    await invRef.update(upd).catch(e => console.warn('invoiceOpen: update failed', e.message));
+    if (first) {
+      await jobRef.collection('logs').add({
+        date: new Date().toISOString().split('T')[0], type: 'invoice_viewed', companyId, jobId,
+        notes: `Customer opened invoice ${inv.number || ''} from the email`.trim(), userName: 'Customer',
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      }).catch(() => {});
+    }
+    return res.redirect(302, target);
+  } catch (e) {
+    console.error('invoiceOpen failed', e.message);
+    return res.redirect(302, fallback);
+  }
+});

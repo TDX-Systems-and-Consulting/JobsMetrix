@@ -11950,6 +11950,8 @@ function renderActivityFeed(targetElId, itemCap) {
           items.push({ icon: '🧾', text: l.notes || 'Invoice created', sub: job ? jobTitle(job) : '', jobId, ms });
         } else if (l.type === 'invoice_emailed') {
           items.push({ icon: '📧', text: l.notes || 'Invoice emailed to customer', sub: job ? jobTitle(job) : '', jobId, ms });
+        } else if (l.type === 'invoice_viewed') {
+          items.push({ icon: '👁', text: l.notes || 'Customer opened invoice', sub: job ? jobTitle(job) : '', jobId, ms });
         } else if (l.type === 'invoice_paid') {
           items.push({ icon: '💰', text: l.notes || 'Invoice paid', sub: job ? jobTitle(job) : '', jobId, ms });
         } else if (l.type === 'co_emailed') {
@@ -11994,6 +11996,8 @@ function renderActivityFeed(targetElId, itemCap) {
               items.push({ icon: '🧾', text: l.notes || 'Invoice created', sub: jobTitle(job), jobId: job.id, ms });
             } else if (l.type === 'invoice_emailed') {
               items.push({ icon: '📧', text: l.notes || 'Invoice emailed to customer', sub: jobTitle(job), jobId: job.id, ms });
+            } else if (l.type === 'invoice_viewed') {
+              items.push({ icon: '👁', text: l.notes || 'Customer opened invoice', sub: jobTitle(job), jobId: job.id, ms });
             } else if (l.type === 'invoice_paid') {
               items.push({ icon: '💰', text: l.notes || 'Invoice paid', sub: jobTitle(job), jobId: job.id, ms });
             } else if (l.type === 'co_emailed') {
@@ -14317,7 +14321,18 @@ async function emailInvoiceToCustomer(jobId, invId) {
   const invNum = inv.number || 'Invoice';
   const total = (inv.total || 0).toLocaleString(undefined, {minimumFractionDigits:2});
   const due = inv.dueDate || '';
-  const payLink = !payOnline ? '' : (useXeroPage ? xeroUrl : stripePayLink); // XERO_V1
+  const rawPayLink = !payOnline ? '' : (useXeroPage ? xeroUrl : stripePayLink); // XERO_V1
+  // INVOICE_OPEN_TRACK_V1 (Travis 12/2/26): the email's Pay Now goes through
+  // JobsMetrix first so the 👁 Viewed eye lights up, then forwards to the
+  // Xero pay page or Stripe. If the token can't be saved, use the raw link.
+  let payLink = rawPayLink;
+  if (rawPayLink) {
+    try {
+      const tok = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/[^a-zA-Z0-9]/g, '');
+      await coll('jobs').doc(jobId).collection('invoices').doc(invId).update({ payToken: tok, payTarget: rawPayLink });
+      payLink = 'https://us-central1-kytrac-72d91.cloudfunctions.net/invoiceOpen?t=' + encodeURIComponent([currentCompanyId, jobId, invId, tok].join('~'));
+    } catch (e) { console.warn('Pay link tracking not set up:', e.message); }
+  }
 
   // Get portal link for invoice viewing
   let portalUrl = '';
@@ -20760,7 +20775,7 @@ function renderPortalInvoices(invs, jobId) {
       ? `<a href="${payLink}" target="_blank" style="display:inline-block;margin-top:8px;background:#d97706;color:#fff;font-size:.78rem;font-weight:800;padding:7px 18px;border-radius:8px;text-decoration:none">💳 Pay Now</a>`
       : '';
     const viewedBadge = inv.viewedAt?.toDate
-      ? `<div style="font-size:.7rem;color:#1dbb87;margin-top:2px" title="Customer opened this invoice in the portal">👁 Viewed ${inv.viewedAt.toDate().toLocaleDateString()}</div>`
+      ? `<div style="font-size:.7rem;color:#1dbb87;margin-top:2px" title="Customer opened this invoice (portal or email Pay Now link)">👁 Viewed ${inv.viewedAt.toDate().toLocaleDateString()}</div>`
       : '';
     return `<div class="portal-invoice-row" style="flex-direction:column;gap:6px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start">
@@ -23309,7 +23324,7 @@ function renderInvoicesTable(el, allInvs, f) {
                 <td style="text-align:right;font-weight:700">$${(inv.total||0).toLocaleString()}</td>
                 <td style="text-align:right;color:#1dbb87">$${(inv.amtPaid||0).toLocaleString()}</td>
                 <td style="text-align:right;font-weight:700;color:${bal>0?'#f59e0b':'#1dbb87'}">$${bal.toLocaleString()}</td>
-                <td><span style="font-size:.72rem;font-weight:700;color:${sc[inv.status||'Draft']||'var(--muted)'}">${inv.status||'Draft'}</span>${inv.viewedAt?.toDate?`<br/><span style="font-size:.68rem;color:#1dbb87" title="Customer opened this invoice in the portal">👁 Viewed ${inv.viewedAt.toDate().toLocaleDateString()}</span>`:''}</td>
+                <td><span style="font-size:.72rem;font-weight:700;color:${sc[inv.status||'Draft']||'var(--muted)'}">${inv.status||'Draft'}</span>${inv.viewedAt?.toDate?`<br/><span style="font-size:.68rem;color:#1dbb87" title="Customer opened this invoice (portal or email Pay Now link)">👁 Viewed ${inv.viewedAt.toDate().toLocaleDateString()}</span>`:''}</td>
               </tr>`;
             }).join('')}
           </tbody>
