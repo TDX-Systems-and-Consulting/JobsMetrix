@@ -15581,6 +15581,7 @@ function populateSettingsForm() {
   setVal('settAddress', p.address);
   setVal('settCheckPayableTo', p.checkPayableTo);
   { const po = document.getElementById('settInvoicePayOnline'); if (po) po.checked = p.invoicePayOnline !== false; }
+  { const ca = document.getElementById('settCoAutoEmailInvoice'); if (ca) ca.checked = p.coAutoEmailInvoice !== false; } // AUTO_CO_INVOICE_EMAIL_V1
   setVal('settLicense', p.license);
   setVal('settInsurance', p.insurance);
   setVal('settPayTerms', p.payTerms || 30);
@@ -15650,6 +15651,7 @@ function saveCompanyProfile() {
     weekStartDay: document.getElementById('settWeekStart')?.value || 'mon',
     ownerUid: document.getElementById('settPlannerxdOwnerUid')?.value.trim() || '',
     invoicePayOnline: document.getElementById('settInvoicePayOnline') ? !!document.getElementById('settInvoicePayOnline').checked : (companyProfile.invoicePayOnline !== false),
+    coAutoEmailInvoice: document.getElementById('settCoAutoEmailInvoice') ? !!document.getElementById('settCoAutoEmailInvoice').checked : (companyProfile.coAutoEmailInvoice !== false),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
   if (isNaN(profile.defaultMaterialsMarkup)) profile.defaultMaterialsMarkup = 15;

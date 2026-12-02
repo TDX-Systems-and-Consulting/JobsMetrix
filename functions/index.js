@@ -2320,7 +2320,101 @@ exports.xeroPaymentPullScheduled = functions.runWith({ secrets: XERO_SECRETS, ti
 // away -- same lines, its own number -- and that invoice goes to Xero.
 // Credits (negative change orders) are left for the owner to handle.
 const CO_APPROVED = ['Customer Approved', 'Approved'];
-exports.changeOrderAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET'], timeoutSeconds: 120 }).firestore
+// AUTO_CO_INVOICE_EMAIL_V1 (Travis 12/1/26): when an approved change order
+// becomes an invoice, email that invoice to the customer right away -- same
+// email the Invoices tab sends (Xero pay page or Stripe Pay Now, portal link,
+// check instructions). Company setting coAutoEmailInvoice (default on).
+// Never throws: a failure is written to the job log so the office can send
+// it by hand from the Invoices tab.
+async function autoEmailInvoice(companyId, jobId, invoiceId, xeroOnlineUrl) {
+  const db = admin.firestore();
+  const jobRef = db.collection('companies').doc(companyId).collection('jobs').doc(jobId);
+  const invRef = jobRef.collection('invoices').doc(invoiceId);
+  const log = (type, notes) => jobRef.collection('logs').add({
+    date: new Date().toISOString().split('T')[0], type, userName: 'Change order (auto)', companyId, notes,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  }).catch(() => {});
+  try {
+    const [jobDoc, invDoc, compDoc, xeroDoc] = await Promise.all([
+      jobRef.get(), invRef.get(),
+      db.collection('companies').doc(companyId).collection('settings').doc('company').get(),
+      db.collection('companies').doc(companyId).collection('settings').doc('xero').get(),
+    ]);
+    const job = jobDoc.data() || {}, inv = invDoc.data() || {};
+    const comp = compDoc.exists ? compDoc.data() : {};
+    const xs = xeroDoc.exists ? xeroDoc.data() : {};
+    if (comp.coAutoEmailInvoice === false) return;
+    const invNum = inv.number || 'Invoice';
+    const to = job.email || job.clientEmail || '';
+    if (!to) { await log('invoice_email_failed', `Invoice ${invNum} was NOT emailed automatically: this job has no customer email. Add one and email it from the Invoices tab.`); return; }
+    const balance = Math.round(((inv.total || 0) - (inv.amtPaid || 0)) * 100) / 100;
+    const payOnline = comp.invoicePayOnline !== false;
+    let payLink = '';
+    if (payOnline && balance > 0) {
+      const xeroUrl = xeroOnlineUrl || inv.xeroOnlineUrl || '';
+      if (xs.connected && xs.setupDone && xs.usePayPage && xeroUrl) payLink = xeroUrl;
+      else {
+        try {
+          const stripe = await getStripeClientForCompany(companyId);
+          const session = await stripe.checkout.sessions.create({
+            mode: 'payment', payment_method_types: ['card', 'us_bank_account'],
+            line_items: [{ price_data: { currency: 'usd', unit_amount: Math.round(balance * 100),
+              product_data: { name: (job.name || 'Invoice') + ' - Invoice', description: 'Invoice #' + invoiceId.slice(-6).toUpperCase() } }, quantity: 1 }],
+            metadata: { companyId, jobId, invoiceId },
+            payment_intent_data: { metadata: { companyId, jobId, invoiceId } },
+            success_url: 'https://jobsmetrix.com/?paid=1&invoice=' + invoiceId,
+            cancel_url: 'https://jobsmetrix.com/?paid=0&invoice=' + invoiceId,
+          });
+          payLink = session.url;
+          await invRef.update({ paymentLink: session.url, stripeCheckoutSessionId: session.id, stripeCheckoutSessionCreatedAt: admin.firestore.FieldValue.serverTimestamp() });
+        } catch (e) {
+          await log('invoice_email_failed', `Invoice ${invNum} was NOT emailed automatically: no payment link could be made (${e.message}). Email it from the Invoices tab.`);
+          return;
+        }
+      }
+    }
+    let portalUrl = '';
+    try {
+      const ps = await db.collection('portalTokens').where('jobId', '==', jobId).limit(1).get();
+      if (!ps.empty) portalUrl = 'https://jobsmetrix.com/?portal=' + ps.docs[0].id;
+    } catch (e) {}
+    const name = job.client || 'Customer';
+    const total = (inv.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const due = inv.dueDate || '';
+    const payableTo = String(comp.checkPayableTo || comp.companyName || '').trim();
+    const addr = String(comp.address || '').trim();
+    const remitHtml = !payableTo ? '' : '<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:14px;margin:16px 0;font-size:.85rem;color:#374151">'
+      + '<div style="font-weight:700;color:#111827;margin-bottom:6px">Prefer to pay by check?</div>'
+      + 'Make checks payable to <strong>' + esc0(payableTo) + '</strong>' + (addr ? '<br>Mail to: ' + esc0(addr) : '')
+      + '<div style="font-size:.78rem;color:#6b7280;margin-top:6px">Please include the invoice number on your check.</div></div>';
+    const remitText = !payableTo ? '' : '\n\nPrefer to pay by check? Make checks payable to ' + payableTo + (addr ? '\nMail to: ' + addr : '') + '\nPlease include the invoice number on your check.';
+    const subject = `Invoice ${invNum} — $${total} — ${job.name || 'Your Project'}`;
+    const bodyHtml = `
+    <h2 style="color:#d97706;margin-top:0">Invoice ${esc0(invNum)}</h2>
+    <p>Hi ${esc0(name)},</p>
+    <p>Thank you for approving the change order. Your invoice for it is below.</p>
+    <table style="width:100%;border-collapse:collapse;margin:16px 0">
+      <tr><td style="padding:8px;color:#666;width:140px">Project</td><td style="padding:8px;font-weight:600">${esc0(job.name || '')}</td></tr>
+      <tr style="background:#f9f9f9"><td style="padding:8px;color:#666">Invoice #</td><td style="padding:8px;font-weight:600">${esc0(invNum)}</td></tr>
+      <tr><td style="padding:8px;color:#666">Amount Due</td><td style="padding:8px;font-weight:700;font-size:1.1rem;color:#d97706">$${total}</td></tr>
+      ${due ? `<tr style="background:#f9f9f9"><td style="padding:8px;color:#666">Due Date</td><td style="padding:8px">${esc0(due)}</td></tr>` : ''}
+    </table>
+    ${payLink ? `<div style="text-align:center;margin:24px 0"><a href="${payLink}" style="background:#d97706;color:#fff;padding:14px 32px;border-radius:10px;text-decoration:none;font-weight:700;font-size:1rem;display:inline-block">💳 Pay Now</a></div>` : ''}
+    ${portalUrl ? `<p style="font-size:.85rem;color:#666;text-align:center"><a href="${portalUrl}" style="color:#d97706">View your project portal →</a></p>` : ''}
+    ${remitHtml}
+    ${inv.notes ? `<p style="font-size:.85rem;color:#444;border-top:1px solid #eee;padding-top:12px;margin-top:16px">${esc0(inv.notes)}</p>` : ''}`;
+    const bodyText = `Hi ${name},\n\nInvoice ${invNum} for $${total} is ready.\n${due ? 'Due: ' + due + '\n' : ''}${payLink ? '\nPay online: ' + payLink : ''}\n${portalUrl ? '\nView portal: ' + portalUrl : ''}${remitText}`;
+    await sendBrandedEmail(companyId, { to, toName: name, subject, bodyHtml, bodyText, docType: 'invoice', jobId, sentBy: 'Change order (auto)' });
+    await invRef.update({ status: 'Sent', emailedAt: admin.firestore.FieldValue.serverTimestamp(), autoEmailed: true });
+    await log('invoice_emailed', `Invoice ${invNum} ($${total}) emailed to ${to} automatically after change order approval.`);
+  } catch (e) {
+    console.error('autoEmailInvoice failed:', e.message);
+    await log('invoice_email_failed', `Invoice ${invNum0(invoiceId)} was NOT emailed automatically: ${e.message}. Email it from the Invoices tab.`);
+  }
+}
+function invNum0(id) { return '#' + String(id || '').slice(-6).toUpperCase(); }
+
+exports.changeOrderAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'GMAIL_SERVICE_ACCOUNT_KEY'], timeoutSeconds: 180 }).firestore
   .document('companies/{companyId}/jobs/{jobId}/changeorders/{coId}')
   .onWrite(async (change, context) => {
     const { companyId, jobId, coId } = context.params;
@@ -2368,16 +2462,17 @@ exports.changeOrderAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID',
     });
     await coRef.update({ status: 'Invoiced', invoiceId: invRef.id, approvedStatus: after.status, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     const amtStr = amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    let xeroNote = '';
+    let xeroNote = '', xeroOnlineUrl = '';
     try {
       const s = await xeroGetSettings(companyId);
-      if (s.connected && s.setupDone) { const r = await syncInvoiceToXero(companyId, jobId, invRef.id); xeroNote = ' and sent to Xero' + (r && r.number ? ' (' + r.number + ')' : ''); }
+      if (s.connected && s.setupDone) { const r = await syncInvoiceToXero(companyId, jobId, invRef.id); xeroOnlineUrl = (r && r.onlineUrl) || ''; xeroNote = ' and sent to Xero' + (r && r.number ? ' (' + r.number + ')' : ''); }
     } catch (e) { xeroNote = ' — could not send to Xero: ' + e.message; console.error('CO auto-invoice Xero push failed:', e.message); }
     await jobRef.collection('logs').add({
       date: today, type: 'invoice_created', userName: 'Change order (auto)', companyId,
-      notes: `Change order approved — invoice ${number} created for $${amtStr}${xeroNote}. Email it from the Invoices tab.`,
+      notes: `Change order approved — invoice ${number} created for $${amtStr}${xeroNote}.`,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     }).catch(() => {});
+    await autoEmailInvoice(companyId, jobId, invRef.id, xeroOnlineUrl); // AUTO_CO_INVOICE_EMAIL_V1
     return null;
   });
 
@@ -3438,21 +3533,9 @@ function buildRawMessage({ to, toName, bccEmail, replyTo, fromName, fromEmail, s
     .replace(/=+$/, '');
 }
 
-exports.sendJobspanEmail = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_KEY'] }).https.onCall(async (data, context) => {
-  if (!context.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'Must be signed in.');
-  }
-
-  const { to, toName, subject, bodyHtml, bodyText, replyTo, docType, jobId } = data;
-  if (!to || !subject || (!bodyHtml && !bodyText)) {
-    throw new functions.https.HttpsError('invalid-argument', 'Missing required email fields.');
-  }
-
-  const companyId = context.auth.token.companyId;
-  if (!companyId) {
-    throw new functions.https.HttpsError('permission-denied', 'No company association found.');
-  }
-
+// AUTO_CO_INVOICE_EMAIL_V1: shared sender so server-side flows (auto-emailed
+// change-order invoices) send the exact same branded email as the app.
+async function sendBrandedEmail(companyId, { to, toName, subject, bodyHtml, bodyText, replyTo, docType, jobId, sentBy }) {
   // Same branded HTML wrapper as the real sendJobspanEmail -- identical
   // template, same company name/logo lookup.
   const db = admin.firestore();
@@ -3503,7 +3586,7 @@ exports.sendJobspanEmail = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_
     gmail = await getGmailClient(sendAsFor(companyId));
   } catch (e) {
     console.error('sendJobspanEmailGmail: Gmail client setup failed', e.message);
-    throw new functions.https.HttpsError('internal', `Gmail auth failed: ${e.message}`);
+    throw new Error(`Gmail auth failed: ${e.message}`);
   }
 
   const raw = buildRawMessage({
@@ -3520,7 +3603,7 @@ exports.sendJobspanEmail = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_
     await gmail.users.messages.send({ userId: 'me', requestBody: { raw } });
   } catch (err) {
     console.error('sendJobspanEmailGmail: send failed', err);
-    throw new functions.https.HttpsError('internal', `Email send failed: ${err.message}`);
+    throw new Error(`Email send failed: ${err.message}`);
   }
 
   if (jobId && docType) {
@@ -3529,13 +3612,37 @@ exports.sendJobspanEmail = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_
         .collection('emailLog').add({
           jobId, docType, to, subject,
           sentAt: admin.firestore.FieldValue.serverTimestamp(),
-          sentBy: context.auth.token.email || '',
+          sentBy: sentBy || '',
           status: 'sent',
           via: 'gmail', // distinguishes these from historical SendGrid-sent log entries
         });
     } catch (e) {}
   }
 
+  return { success: true };
+}
+
+exports.sendJobspanEmail = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_KEY'] }).https.onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError('unauthenticated', 'Must be signed in.');
+  }
+
+  const { to, toName, subject, bodyHtml, bodyText, replyTo, docType, jobId } = data;
+  if (!to || !subject || (!bodyHtml && !bodyText)) {
+    throw new functions.https.HttpsError('invalid-argument', 'Missing required email fields.');
+  }
+
+  const companyId = context.auth.token.companyId;
+  if (!companyId) {
+    throw new functions.https.HttpsError('permission-denied', 'No company association found.');
+  }
+
+  try {
+    await sendBrandedEmail(companyId, { to, toName, subject, bodyHtml, bodyText, replyTo, docType, jobId, sentBy: context.auth.token.email || '' });
+  } catch (e) {
+    console.error('sendJobspanEmail failed', e.message);
+    throw new functions.https.HttpsError('internal', e.message);
+  }
   return { success: true, message: `Email sent to ${to}` };
 });
 
