@@ -8571,9 +8571,25 @@ function renderJobNotes(notes) {
   }).join('');
 }
 
-function openAddJobNote() {
+// TODO_NOTE_V1 (Travis 12/2/26): the To Do page can add a job note too.
+// openAddJobNote({ pick:true, jobId }) shows a job picker (preselected when
+// the to-do is linked to a job); with no args it behaves as before.
+let _noteTargetJobId = null;
+function openAddJobNote(opts) {
+  opts = opts || {};
   const existing = document.getElementById('addJobNoteModal');
   if (existing) existing.remove();
+  _noteTargetJobId = opts.pick ? (opts.jobId || '') : null;
+  const jobPicker = !opts.pick ? '' : `
+      <div style="margin-bottom:12px">
+        <label style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block;margin-bottom:6px">Job *</label>
+        <select id="jobNoteJob" style="width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.88rem">
+          <option value="">— Choose a job —</option>
+          ${[...conJobs].filter(j => !/closed|cancel|lost/i.test(j.status || '') || j.id === opts.jobId)
+            .sort((a, b) => String(jobTitle(a)).localeCompare(String(jobTitle(b))))
+            .map(j => `<option value="${j.id}" ${j.id === opts.jobId ? 'selected' : ''}>${esc(jobTitle(j))}${j.address && !String(jobTitle(j)).includes(j.address) ? ' — ' + esc(j.address) : ''}</option>`).join('')}
+        </select>
+      </div>`;
 
   const modal = document.createElement('div');
   modal.id = 'addJobNoteModal';
@@ -8582,6 +8598,7 @@ function openAddJobNote() {
     <div style="background:#0d1f35;border:1px solid var(--line);border-radius:16px;padding:28px;max-width:520px;width:100%">
       <div style="font-size:1.1rem;font-weight:800;color:#eaf0fb;margin-bottom:4px">📋 Add Note</div>
       <div style="font-size:.78rem;color:var(--muted);margin-bottom:16px">Timestamped and attributed to you. Cannot be edited after saving.</div>
+      ${jobPicker}
 
       <div style="margin-bottom:12px">
         <label style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block;margin-bottom:6px">Category (optional)</label>
@@ -8618,11 +8635,14 @@ async function saveJobNote() {
   const text = document.getElementById('jobNoteText')?.value.trim();
   const category = document.getElementById('jobNoteCategory')?.value || '';
   if (!text) { alert('Please enter a note.'); return; }
-  if (!conCurrentJobId || !conDb) return;
+  const fromPicker = _noteTargetJobId !== null;
+  const jobId = fromPicker ? (document.getElementById('jobNoteJob')?.value || '') : conCurrentJobId;
+  if (fromPicker && !jobId) { alert('Please choose a job for this note.'); return; }
+  if (!jobId || !conDb) return;
 
   const now = Date.now();
   try {
-    await coll('jobs').doc(conCurrentJobId).collection('jobNotes').add({
+    await coll('jobs').doc(jobId).collection('jobNotes').add({
       text,
       category,
       authorEmail: conCurrentUser?.email || '',
@@ -8631,7 +8651,9 @@ async function saveJobNote() {
       createdMs: now,
     });
     document.getElementById('addJobNoteModal')?.remove();
-    loadJobNotes(conCurrentJobId);
+    _noteTargetJobId = null;
+    if (jobId === conCurrentJobId) loadJobNotes(jobId);
+    if (fromPicker) { const j = conJobs.find(x => x.id === jobId); alert('✅ Note saved to ' + (j ? jobTitle(j) : 'the job') + '.'); }
   } catch(e) {
     alert('Error saving note: ' + e.message);
   }
@@ -16950,6 +16972,7 @@ function renderTodos() {
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;align-items:center">
+        <button onclick="openAddJobNote({pick:true, jobId:'${todo.jobId||''}'})" title="Add a job note" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.9rem;padding:2px 4px">📝</button>
         <button onclick="openEditTodo('${todo.id}')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.9rem;padding:2px 4px">✏️</button>
         <button onclick="deleteTodo('${todo.id}')" style="background:none;border:none;color:rgba(239,83,80,.4);cursor:pointer;font-size:.9rem;padding:2px 4px">🗑</button>
       </div>
