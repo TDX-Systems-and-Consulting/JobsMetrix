@@ -2687,7 +2687,7 @@ function renderPlans(plans) {
       const thumb = isImg
         ? `<img src="${p.dataUrl}" style="width:100%;height:120px;object-fit:cover;border-radius:8px 8px 0 0" />`
         : `<div style="height:120px;display:flex;align-items:center;justify-content:center;font-size:2rem;background:rgba(110,145,210,.08);border-radius:8px 8px 0 0">📄</div>`;
-      const open = p.dataUrl ? `onclick="openPlanDoc('${p.id}')" style="cursor:pointer"` : '';
+      const open = (p.dataUrl || p.storageUrl) ? `onclick="openPlanDoc('${p.id}')" style="cursor:pointer"` : '';
       return `<div class="kt-card" style="padding:0;overflow:clip;position:relative" ${open}>
         <button onclick="event.stopPropagation();deletePlan('${p.id}')" title="Delete" style="position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(8,14,28,.85);color:#ef5350;font-size:.8rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;line-height:1">✕</button>
         ${thumb}
@@ -2729,7 +2729,7 @@ async function handlePlanUpload(fileList) {
   if (list) list.innerHTML = '<div class="small muted" style="padding:12px">Uploading…</div>';
   for (const file of files) {
     try {
-      let dataUrl = null;
+      let dataUrl = null, _bigUrl = '', _bigPath = '';
       let size = file.size;
       const isImage = file.type.startsWith('image/');
 
@@ -2746,7 +2746,11 @@ async function handlePlanUpload(fileList) {
         }
       }
       if (!isImage && file.size > DOC_SIZE_LIMIT) {
-        if (!confirm(`"${file.name}" is ${formatFileSize(file.size)}. Files over 500KB cannot be stored in JOBSMETRIX yet. Save name only (no download)?`)) continue;
+        // LARGE_DOCS_V1: big plan PDFs go to file storage on the job.
+        if (conStorage && file.size <= 50 * 1024 * 1024) {
+          _bigPath = `companies/${currentCompanyId}/jobs/${conCurrentJobId}/photos/doc_${Date.now()}_${file.name.replace(/[^\w.-]+/g, '_')}`;
+          _bigUrl = await uploadToStorage(_bigPath, file);
+        } else if (!confirm(`"${file.name}" is ${formatFileSize(file.size)}. Files over 50MB can't be stored yet. Save name only (no download)?`)) continue;
         dataUrl = null;
       } else if (!isImage) {
         dataUrl = await fileToBase64(file);
@@ -2755,6 +2759,7 @@ async function handlePlanUpload(fileList) {
       await coll('documents').add({
         name: file.name, type: file.type||'application/octet-stream', size,
         category: 'Plan', jobId: conCurrentJobId, jobName: job?.name || '', dataUrl,
+        ...(_bigUrl ? { storageUrl: _bigUrl, storagePath: _bigPath } : {}),
         uploadedAt: firebase.firestore.FieldValue.serverTimestamp(),
         uploadedDate: new Date().toISOString().split('T')[0],
         uploadedBy: conCurrentUser?.email || ''
@@ -19868,7 +19873,7 @@ async function handleDocUpload(input, context) {
     if (barEl) barEl.style.width = `${(i/files.length)*100}%`;
 
     try {
-      let dataUrl = null;
+      let dataUrl = null, _bigUrl = '', _bigPath = '';
       let size = file.size;
       const isImage = file.type.startsWith('image/');
 
@@ -19884,9 +19889,16 @@ async function handleDocUpload(input, context) {
           dataUrl = null; // fall through to metadata-only below
         }
       } else if (!isImage && file.size > DOC_SIZE_LIMIT) {
-        // Non-image (PDF, docx, etc.) too large — metadata only with prompt
-        if (!confirm(`"${file.name}" is ${formatFileSize(file.size)}. Files over 500KB cannot be stored in JOBSMETRIX yet. Store metadata only (no download)?`)) continue;
-        dataUrl = null;
+        // LARGE_DOCS_V1 (Travis 12/4/26): big PDFs (Xactimate estimates,
+        // plans) go to file storage on the job instead of being dropped.
+        if (jobId && conStorage && file.size <= 50 * 1024 * 1024) {
+          const path = `companies/${currentCompanyId}/jobs/${jobId}/photos/doc_${Date.now()}_${file.name.replace(/[^\w.-]+/g, '_')}`;
+          _bigUrl = await uploadToStorage(path, file); _bigPath = path;
+          dataUrl = null;
+        } else {
+          if (!confirm(`"${file.name}" is ${formatFileSize(file.size)}. ${jobId ? 'Files over 50MB' : 'Large files not attached to a job'} can't be stored yet. Store metadata only (no download)?`)) continue;
+          dataUrl = null;
+        }
       } else {
         dataUrl = await fileToBase64(file);
       }
@@ -19900,6 +19912,7 @@ async function handleDocUpload(input, context) {
         jobId: jobId || '',
         jobName: job?.name || '',
         dataUrl, // null if too large
+        ...(_bigUrl ? { storageUrl: _bigUrl, storagePath: _bigPath } : {}),
         uploadedAt: firebase.firestore.FieldValue.serverTimestamp(),
         uploadedDate: new Date().toISOString().split('T')[0],
         uploadedBy: conCurrentUser?.email || '',
@@ -19947,6 +19960,7 @@ function promptDocCategory() {
 // Embedding the same data: URL in an iframe isn't a top-level navigation,
 // so it isn't subject to that restriction.
 function openDocInNewTab(doc) {
+  if (!doc.dataUrl && doc.storageUrl) { window.open(doc.storageUrl, '_blank'); return; }
   if (!doc.dataUrl) {
     alert(`"${doc.name}" was uploaded without file data (file was too large). Re-upload to view.`);
     return;
@@ -19971,6 +19985,7 @@ function openDocument(id) {
 
 function downloadDoc(id) {
   const doc = allDocuments.find(d => d.id === id);
+  if (!doc?.dataUrl && doc?.storageUrl) { window.open(doc.storageUrl, '_blank'); return; }
   if (!doc?.dataUrl) { alert('No file data available for download.'); return; }
   const a = document.createElement('a');
   a.href = doc.dataUrl;
@@ -39289,3 +39304,182 @@ function toggleLang() {
 window.toggleLang = toggleLang;
 window.esMessage = esMessage;
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', i18nStart); else i18nStart();
+
+// ════════════════════════════════════════════════════
+// XACTIMATE_IMPORT_V1 (Travis 12/4/26): NWI writes insurance estimates in
+// Xactimate. Estimate tab › "Import Xactimate PDF" reads the estimate PDF
+// in the browser (pdf.js), finds every numbered line item with its room,
+// quantity, unit, unit price and RCV, shows a preview to check, then
+// writes it as this job's estimate: one room per Xactimate room.
+// Pricing: unit cost = Xactimate unit price; price to the customer =
+// RCV ÷ quantity (so tax and O&P land as the margin). Xactimate's PDF
+// prices most lines with labor and material together: hourly lines come
+// in as Labor, remove/detach/clean-type lines as labor by area, the rest
+// as Materials, and each can be changed in the preview.
+// The PDF itself is also saved to the job's Files.
+// ════════════════════════════════════════════════════
+let _xact = null;
+function xactLoadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(window.pdfjsLib); };
+    s.onerror = () => rej(new Error('Could not load the PDF reader.'));
+    document.head.appendChild(s);
+  });
+}
+async function xactPdfLines(file) {
+  const lib = await xactLoadPdfJs();
+  const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const lines = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const tc = await (await pdf.getPage(p)).getTextContent();
+    const rows = {};
+    tc.items.forEach(it => { if (!it.str || !it.str.trim()) return; const y = Math.round(it.transform[5] / 2.5); (rows[y] = rows[y] || []).push({ x: it.transform[4], w: it.width || 0, s: it.str }); });
+    Object.keys(rows).map(Number).sort((a, b) => b - a).forEach(y => {
+      const r = rows[y].sort((a, b) => a.x - b.x); let out = '', end = null;
+      r.forEach(c => { if (end !== null) out += (c.x - end > 4 ? '   ' : (c.x - end > 0.8 ? ' ' : '')); out += c.s; end = c.x + c.w; });
+      lines.push(out.replace(/\s+$/, ''));
+    });
+  }
+  return lines;
+}
+const XACT_UNITS = 'SF|LF|SY|SQ|EA|HR|CY|CF|GL|DA|WK|MO|LS|BX|RL|TN|PR|ST|KT|CT|SH|BD|PK';
+function xactNum(t) { if (!t) return 0; const neg = /^[(<-]/.test(t); const n = parseFloat(t.replace(/[(),<>$\s]/g, '').replace(/^-/, '')) || 0; return neg ? -n : n; }
+function xactParse(lines) {
+  const items = []; let room = 'Xactimate', cand = '', pending = null, pdfTotal = 0;
+  const skip = /^(DESCRIPTION|QUANTITY|QTY|Page:|Page \d|Totals?:|Total:|Line Item Totals|CONTINUED|Insured:|Property:|Home:|Claim|Policy|Type of Loss|Date|Estimator|Price List|Restoration|Main Level|Grand Total|Summary|Recap|Coverage|Notes:|Subroom|Missing Wall|Opens into)/i;
+  const isRoomish = s => s.length <= 48 && /[A-Za-z]{3}/.test(s) && !/\d+\.\d{2}/.test(s) && !skip.test(s) && !/^\d+\.\s/.test(s) && !/(SF|LF) (Walls|Ceiling|Floor)|Perimeter|Height:|x\s*\d+'/i.test(s);
+  const finish = (num, text, force) => {
+    const m = text.match(new RegExp('^(.*?)\\s+([\\d,]+\\.\\d{1,2})\\s*(' + XACT_UNITS + ')\\b(.*)$'));
+    if (!m) return false;
+    const desc = m[1].trim(), qty = xactNum(m[2]), unit = m[3];
+    const nums = (m[4].match(/[(<]?-?\$?[\d,]+\.\d{2}[)>]?/g) || []).map(xactNum);
+    if (nums.length < 2 && !force) return false;
+    const unitPrice = nums[0] || 0, base = qty * unitPrice; let rcv = 0, acc = 0;
+    for (let k = 1; k < nums.length; k++) { if (Math.abs(nums[k] - (base + acc)) <= Math.max(0.06, base * 0.004)) { rcv = nums[k]; break; } acc += nums[k]; }
+    if (!rcv) rcv = base;
+    const labor = unit === 'HR' ? 'Labor' : (/^(remove|detach|tear\s*out|labor|clean|final clean|haul|mask|content manipulation|supervision|mitigation|monitor|apply anti|apply plant|negative air|equipment setup)/i.test(desc) || /detach\s*&\s*reset|labor only|remove only|- remove\b/i.test(desc)) ? 'Other' : 'Materials';
+    items.push({ num, room, desc, qty, unit, unitPrice, rcv: Math.round(rcv * 100) / 100, type: labor, on: true });
+    return true;
+  };
+  for (let raw of lines) {
+    const s = raw.trim(); if (!s) continue;
+    const tot = s.match(/(Line Item Totals|Replacement Cost Value)[^\d]*([\d,]+\.\d{2})/i);
+    if (tot && /Replacement Cost Value/i.test(tot[1])) pdfTotal = pdfTotal || xactNum(tot[2]);
+    const cont = s.match(/^CONTINUED\s*[-–]\s*(.+)$/i); if (cont) { room = cont[1].trim(); cand = ''; continue; }
+    const it = s.match(/^(\d{1,4})\.\s+(.*)$/);
+    if (it) {
+      if (pending) finish(pending.num, pending.text, true);
+      pending = null;
+      if (cand) { room = cand; cand = ''; }
+      if (!finish(+it[1], it[2])) pending = { num: +it[1], text: it[2] };
+      continue;
+    }
+    if (pending) { pending.text += ' ' + s; if (finish(pending.num, pending.text)) pending = null; else if (pending.text.length > 400) pending = null; continue; }
+    if (/^Totals?:\s*/i.test(s)) { cand = ''; continue; }
+    { const head = s.split(/\s{3,}|Height:/i)[0].trim(); if (head && isRoomish(head)) cand = head; }
+  }
+  if (pending) finish(pending.num, pending.text, true);
+  return { items, pdfTotal };
+}
+function openXactImport() {
+  if (!conCurrentJobId) { alert('Open a job first.'); return; }
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf';
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    xactModal('<div style="padding:30px;text-align:center;color:#94a3b8">Reading the Xactimate PDF…</div>');
+    try {
+      const lines = await xactPdfLines(f);
+      const r = xactParse(lines);
+      _xact = { file: f, ...r, lines };
+      if (!r.items.length) { xactModal(`<div style="padding:24px"><div style="font-weight:800;font-size:1.05rem;margin-bottom:8px">No line items found</div><div class="small muted" style="margin-bottom:14px">This PDF didn’t look like an Xactimate estimate report (numbered lines with quantity, unit and price). Make sure it’s the full estimate, not the summary page. The PDF can still be saved to the job’s Files.</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="xactClose()">Close</button><button class="btn-amber" onclick="xactSavePdfOnly()">Save PDF to Files</button></div></div>`); return; }
+      xactPreview();
+    } catch (e) { xactModal(`<div style="padding:24px">Could not read that PDF: ${esc(e.message)}<div style="text-align:right;margin-top:12px"><button class="btn" onclick="xactClose()">Close</button></div></div>`); }
+  };
+  inp.click();
+}
+window.openXactImport = openXactImport;
+function xactModal(inner) {
+  let m = document.getElementById('xactModal');
+  if (!m) { m = document.createElement('div'); m.id = 'xactModal'; m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px'; document.body.appendChild(m); }
+  m.innerHTML = `<div style="background:#0d1f35;border:1px solid var(--line);border-radius:14px;max-width:1100px;width:100%;max-height:92vh;display:flex;flex-direction:column;color:#eaf0fb">${inner}</div>`;
+}
+function xactClose() { document.getElementById('xactModal')?.remove(); _xact = null; }
+window.xactClose = xactClose;
+function xactPreview() {
+  const x = _xact, on = x.items.filter(i => i.on), tot = on.reduce((a, i) => a + i.rcv, 0), cost = on.reduce((a, i) => a + i.qty * i.unitPrice, 0);
+  const match = x.pdfTotal ? Math.abs(x.pdfTotal - x.items.reduce((a, i) => a + i.rcv, 0)) < 1 : null;
+  const rooms = [...new Set(x.items.map(i => i.room))];
+  const td = 'padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.06);font-size:.8rem;vertical-align:top';
+  const typeSel = (i, k) => `<select onchange="_xact.items[${k}].type=this.value;xactPreview()" style="font-size:.76rem;padding:3px;background:#081325;color:#eaf0fb;border:1px solid var(--line);border-radius:6px">${[['Materials', 'Materials'], ['Labor', 'Labor (hours)'], ['Other', 'Labor by area'], ['Subcontractor', 'Subcontractor']].map(([v, l]) => `<option value="${v}" ${i.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  xactModal(`
+    <div style="padding:16px 20px;border-bottom:1px solid var(--line)">
+      <div style="font-weight:900;font-size:1.1rem">📥 Import Xactimate estimate</div>
+      <div class="small muted">${esc(x.file.name)} · ${x.items.length} line items in ${rooms.length} room${rooms.length === 1 ? '' : 's'}. Check it over, then import.</div>
+      <div style="margin-top:8px;font-size:.85rem">${match === true ? `<span style="color:#1dbb87;font-weight:700">✓ Matches the PDF’s Replacement Cost Value: ${fmtMoney(x.pdfTotal)}</span>` : match === false ? `<span style="color:#f59e0b;font-weight:700">⚠ PDF says ${fmtMoney(x.pdfTotal)} RCV; lines found add up to ${fmtMoney(x.items.reduce((a, i) => a + i.rcv, 0))}. Check for missed lines before importing.</span>` : '<span class="muted">Couldn’t find the PDF’s RCV total to cross-check.</span>'}</div>
+    </div>
+    <div style="overflow:auto;flex:1;padding:0 10px"><table style="width:100%;border-collapse:collapse">
+      <thead><tr style="text-align:left;color:#94a3b8;font-size:.7rem;text-transform:uppercase"><th style="${td}"></th><th style="${td}">Room</th><th style="${td}">#</th><th style="${td}">Description</th><th style="${td};text-align:right">Qty</th><th style="${td};text-align:right">Unit $</th><th style="${td};text-align:right">RCV</th><th style="${td}">Type</th></tr></thead>
+      <tbody>${x.items.map((i, k) => `<tr style="${i.on ? '' : 'opacity:.4'}"><td style="${td}"><input type="checkbox" ${i.on ? 'checked' : ''} onchange="_xact.items[${k}].on=this.checked;xactPreview()"></td><td style="${td};white-space:nowrap">${esc(i.room)}</td><td style="${td}">${i.num}</td><td style="${td}">${esc(i.desc)}</td><td style="${td};text-align:right;white-space:nowrap">${i.qty} ${esc(i.unit)}</td><td style="${td};text-align:right">${fmtMoney(i.unitPrice)}</td><td style="${td};text-align:right;font-weight:700">${fmtMoney(i.rcv)}</td><td style="${td}">${typeSel(i, k)}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <div style="padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:240px;font-size:.85rem">Importing <b>${on.length}</b> lines · Cost <b>${fmtMoney(cost)}</b> · Price (RCV) <b>${fmtMoney(tot)}</b> · Margin <b>${tot ? Math.round((tot - cost) / tot * 1000) / 10 : 0}%</b></div>
+      <label style="font-size:.82rem;display:flex;gap:6px;align-items:center"><input type="checkbox" id="xactSavePdf" checked> Save the PDF to Files</label>
+      <label style="font-size:.82rem;display:flex;gap:6px;align-items:center"><input type="checkbox" id="xactReplace"> Replace the current estimate</label>
+      <button class="btn" onclick="xactClose()">Cancel</button>
+      <button class="btn-amber" id="xactGo" onclick="xactImport()" style="padding:10px 22px;font-weight:800">Import ${on.length} lines</button>
+    </div>`);
+}
+window.xactPreview = xactPreview;
+async function xactSaveFile(jobId, file) {
+  const job = conJobs.find(j => j.id === jobId);
+  const path = `companies/${currentCompanyId}/jobs/${jobId}/photos/doc_${Date.now()}_${file.name.replace(/[^\w.-]+/g, '_')}`;
+  const url = await uploadToStorage(path, file);
+  await coll('documents').add({ name: file.name, type: file.type || 'application/pdf', size: file.size, category: 'Insurance', notes: 'Xactimate estimate', jobId, jobName: job?.name || '', dataUrl: null, storageUrl: url, storagePath: path,
+    uploadedAt: firebase.firestore.FieldValue.serverTimestamp(), uploadedDate: new Date().toISOString().split('T')[0], uploadedBy: conCurrentUser?.email || '', uploadedByName: myName() || conCurrentUser?.email || '' });
+}
+async function xactSavePdfOnly() {
+  try { await xactSaveFile(conCurrentJobId, _xact.file); alert('✅ PDF saved to this job’s Files.'); xactClose(); if (typeof loadJobDocs === 'function') loadJobDocs(conCurrentJobId); }
+  catch (e) { alert('Could not save the PDF: ' + e.message); }
+}
+window.xactSavePdfOnly = xactSavePdfOnly;
+async function xactImport() {
+  const x = _xact, jobId = conCurrentJobId; if (!x || !jobId) return;
+  const on = x.items.filter(i => i.on); if (!on.length) { alert('No lines selected.'); return; }
+  const btn = document.getElementById('xactGo'); if (btn) { btn.disabled = true; btn.textContent = 'Importing…'; }
+  const replace = document.getElementById('xactReplace')?.checked, savePdf = document.getElementById('xactSavePdf')?.checked;
+  try {
+    const gcol = coll('jobs').doc(jobId).collection('estimateGroups');
+    if (replace) {
+      if (!confirm('Replace the current estimate? Every room and line on this job’s estimate will be removed first.')) { if (btn) { btn.disabled = false; btn.textContent = 'Import'; } return; }
+      const gs = await gcol.get();
+      for (const g of gs.docs) {
+        const [it, sg] = await Promise.all([g.ref.collection('items').get(), g.ref.collection('subgroups').get()]);
+        for (const d of it.docs) await d.ref.delete();
+        for (const s of sg.docs) { const si = await s.ref.collection('items').get(); for (const d of si.docs) await d.ref.delete(); await s.ref.delete(); }
+        await g.ref.delete();
+      }
+    }
+    const start = (await gcol.get()).size;
+    const rooms = [...new Set(on.map(i => i.room))];
+    for (let r = 0; r < rooms.length; r++) {
+      const g = await gcol.add({ name: rooms[r], order: start + r, sprintEnabled: true, scopeNotes: 'Imported from Xactimate', source: 'xactimate', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      const sg = await g.collection('subgroups').add({ name: rooms[r], order: 0, status: 'not-started', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      const its = on.filter(i => i.room === rooms[r]);
+      await Promise.all(its.map((i, k) => {
+        const qty = i.qty || 1, unitCost = Math.round(i.unitPrice * 100) / 100, unitPrice = Math.round((i.rcv / qty) * 10000) / 10000;
+        return sg.collection('items').add({ desc: i.desc, qty, unit: i.unit.toLowerCase() === 'sf' ? 'sqft' : i.unit.toLowerCase(), costType: i.type, unitCost, unitPrice,
+          markup: unitCost > 0 ? Math.round((unitPrice / unitCost - 1) * 1000) / 10 : 0, notes: 'Xactimate line ' + i.num + (i.type === 'Other' ? ' · labor' : ''), taskStatus: 'todo', order: k, source: 'xactimate',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      }));
+    }
+    let pdfMsg = '';
+    if (savePdf) { try { await xactSaveFile(jobId, x.file); pdfMsg = ' The PDF is saved in Files.'; } catch (e) { pdfMsg = ' (The PDF could not be saved to Files: ' + e.message + ')'; } }
+    xactClose();
+    if (typeof loadEstimate === 'function') loadEstimate(jobId);
+    alert(`✅ Imported ${on.length} Xactimate lines into ${rooms.length} room${rooms.length === 1 ? '' : 's'}.${pdfMsg}`);
+  } catch (e) { alert('Import stopped: ' + e.message); if (btn) { btn.disabled = false; btn.textContent = 'Try again'; } }
+}
+window.xactImport = xactImport;
