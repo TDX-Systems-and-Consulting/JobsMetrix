@@ -1688,13 +1688,20 @@ function conRenderStats() {
   // Active Jobs — amber (neutral count)
   setTile('statActiveJobs', 'statActiveJobsTile', active.length, '#4d8dff', '#4d8dff');
 
+  // DASH_VALUE_V1 (Travis 12/4/26): a sold job with no signed proposal in the
+  // app (NWI signs on paper) has no contractValue, so margin, contract value
+  // and average job value all read 0. For jobs past the sale, fall back to
+  // the estimate's price; leads and open bids still count as $0 here.
+  const SOLD_ST = ['Awaiting Deposit', 'To Be Scheduled', 'Permitting', 'Scheduled', 'In Progress', 'Customer Inspection', 'Inspection Pending', 'Complete'];
+  const dashVal = j => getJobValue(j) || (SOLD_ST.includes(j.status) ? Number(j.estPrice || 0) : 0);
   // Avg Margin
-  const margins = active.filter(j => getJobValue(j) > 0 && j.estCost > 0)
-    .map(j => (getJobValue(j) - j.estCost) / getJobValue(j) * 100);
-  const avgMargin = margins.length ? margins.reduce((a,b) => a+b,0) / margins.length : 0;
-  const marginColor = avgMargin >= 20 ? '#1dbb87' : avgMargin >= 15 ? '#f59e0b' : '#ef5350';
-  setTile('statAvgMargin', 'statAvgMarginTile', avgMargin.toFixed(1) + '%', marginColor);
-  _pulseAvgMargin = Math.round(avgMargin * 10) / 10;
+  const margins = active.filter(j => dashVal(j) > 0 && j.estCost > 0)
+    .map(j => (dashVal(j) - j.estCost) / dashVal(j) * 100);
+  const avgMargin = margins.length ? margins.reduce((a,b) => a+b,0) / margins.length : null;
+  const marginColor = avgMargin === null ? '#94a3b8' : avgMargin >= 20 ? '#1dbb87' : avgMargin >= 15 ? '#f59e0b' : '#ef5350';
+  setTile('statAvgMargin', 'statAvgMarginTile', avgMargin === null ? '—' : avgMargin.toFixed(1) + '%', marginColor);
+  { const t = document.getElementById('statAvgMarginTile'); if (t) t.title = avgMargin === null ? 'No active job has both a price (signed proposal or estimate) and an estimated cost yet.' : `Average across ${margins.length} active job${margins.length === 1 ? '' : 's'} with a price and an estimated cost.`; }
+  _pulseAvgMargin = avgMargin === null ? null : Math.round(avgMargin * 10) / 10;
 
   // Estimates Pending — proposals in 'pending' status, both count and
   // total dollar value (Outstanding Estimate Value). Same query, just
@@ -1785,7 +1792,7 @@ function conRenderStats() {
   // ── Row 2: Money ──
 
   // Contract Value — amber (reference)
-  const totalContract = active.reduce((s,j) => s + getJobValue(j), 0);
+  const totalContract = active.reduce((s,j) => s + dashVal(j), 0);
   setTile('statContractTotal', 'statContractWrap',
     '$' + Math.round(totalContract).toLocaleString(), '#f59e0b');
 
@@ -1794,7 +1801,7 @@ function conRenderStats() {
   // leads still at $0), which understated the real average — a single
   // $4,000 job showed as $667 when divided across 6 jobs, 5 of which
   // had no estimate value at all yet.
-  const jobsWithValue = active.filter(j => getJobValue(j) > 0);
+  const jobsWithValue = active.filter(j => dashVal(j) > 0);
   const avgJobVal = jobsWithValue.length ? totalContract / jobsWithValue.length : 0;
   const ajvColor = avgJobVal >= 8000 ? '#1dbb87' : avgJobVal >= 3000 ? '#f59e0b' : '#ef5350';
   setTile('statAvgJobVal', 'statAvgJobValTile',
