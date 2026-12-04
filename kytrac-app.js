@@ -38897,6 +38897,24 @@ function wnToKey(v) {
 }
 function wnShift(n) { _wnOffset = n === 0 ? 0 : Math.min(0, _wnOffset + n); renderWeeklyNumbers(); }
 window.wnShift = wnShift;
+// WN_PERIODS_V1 (Travis 12/4/26): one bad week hid a great one, so the page
+// also reads by month and by year (current month/year = to date), and a strip
+// at the top always shows this week, month to date and year to date together.
+let _wnMode = 'week';
+function wnSetMode(m) { _wnMode = m; _wnOffset = 0; renderWeeklyNumbers(); }
+window.wnSetMode = wnSetMode;
+function wnPeriods(mode, offset) {
+  const now = new Date(), out = [];
+  if (mode === 'month') {
+    for (let i = 11; i >= 0; i--) { const s = new Date(now.getFullYear(), now.getMonth() + offset - i, 1); const e = new Date(s.getFullYear(), s.getMonth() + 1, 0); out.push({ start: wnKey(s), end: wnKey(e), s, e }); }
+  } else if (mode === 'year') {
+    for (let i = 2; i >= 0; i--) { const y = now.getFullYear() + offset - i; const s = new Date(y, 0, 1), e = new Date(y, 11, 31); out.push({ start: wnKey(s), end: wnKey(e), s, e }); }
+  } else {
+    const mon0 = wnMonday(now);
+    for (let i = 7; i >= 0; i--) { const s = new Date(mon0); s.setDate(s.getDate() - 7 * (i - offset)); const e = new Date(s); e.setDate(e.getDate() + 6); out.push({ start: wnKey(s), end: wnKey(e), s, e }); }
+  }
+  return out;
+}
 
 async function wnLoadAll() {
   const jobs = conJobs.filter(j => !j.archived);
@@ -38962,13 +38980,10 @@ async function renderWeeklyNumbers() {
   if (!page.dataset.loaded) page.innerHTML = '<div class="small muted" style="padding:20px">Adding up the week…</div>';
   const data = await wnLoadAll();
   page.dataset.loaded = '1';
-  const mon0 = wnMonday(new Date());
-  const weeks = [];
-  for (let i = 7; i >= 0; i--) {
-    const s = new Date(mon0); s.setDate(s.getDate() - 7 * (i - _wnOffset));
-    const e = new Date(s); e.setDate(e.getDate() + 6);
-    weeks.push({ start: wnKey(s), end: wnKey(e), s, e });
-  }
+  const weeks = wnPeriods(_wnMode, _wnOffset);
+  const M = _wnMode, cur = _wnOffset === 0;
+  const unit = M === 'month' ? 'month' : M === 'year' ? 'year' : 'week';
+  const thisU = (cur ? 'this ' : 'that ') + unit;
   const sum = (w, type, jobId) => data.rows.filter(r => r.type === type && r.date >= w.start && r.date <= w.end && (jobId === undefined || r.jobId === jobId)).reduce((a, r) => a + r.amt, 0);
   const cnt = (w, type) => data.rows.filter(r => r.type === type && r.date >= w.start && r.date <= w.end).length;
   const calc = w => {
@@ -38980,6 +38995,11 @@ async function renderWeeklyNumbers() {
   const W = weeks[weeks.length - 1];
   const c = calc(W);
   const fmtD = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const pLabel = w => M === 'month' ? w.s.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : M === 'year' ? String(w.s.getFullYear()) : 'Week of ' + fmtD(w.s) + ' – ' + fmtD(w.e);
+  const rowLabel = w => M === 'month' ? w.s.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : M === 'year' ? String(w.s.getFullYear()) : fmtD(w.s);
+  const nowP = m => wnPeriods(m, 0).slice(-1)[0];
+  const snap = [['This week', calc(nowP('week'))], ['Month to date', calc(nowP('month'))], ['Year to date', calc(nowP('year'))]];
+  const segBtn = (m, l) => `<button class="btn" onclick="wnSetMode('${m}')" style="${M === m ? 'background:var(--amber);color:#111;border-color:var(--amber);font-weight:800' : ''}">${l}</button>`;
   const margin = c.moneyIn > 0 ? Math.round(c.net / c.moneyIn * 100) : null;
   const tile = (label, val, color, sub) => `<div class="kt-card" style="padding:14px 16px;margin:0">
       <div style="font-size:1.5rem;font-weight:900;color:${color};font-variant-numeric:tabular-nums">${val}</div>
@@ -38998,23 +39018,28 @@ async function renderWeeklyNumbers() {
   page.innerHTML = `
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
     <div>
-      <div style="font-size:1.15rem;font-weight:900">Week of ${fmtD(W.s)} – ${fmtD(W.e)}</div>
-      <div class="small muted">Cash in and cash out for the week, Monday to Sunday.</div>
+      <div style="font-size:1.15rem;font-weight:900">${pLabel(W)}${cur && M !== 'week' ? ' (to date)' : ''}</div>
+      <div class="small muted">Cash in and cash out for the ${unit}${M === 'week' ? ', Monday to Sunday' : ''}.</div>
     </div>
-    <div style="display:flex;gap:6px">
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${segBtn('week', 'Week')}${segBtn('month', 'Month')}${segBtn('year', 'Year')}
+      <span style="width:8px"></span>
       <button class="btn" onclick="wnShift(-1)">‹ Previous</button>
-      <button class="btn" onclick="wnShift(0)" ${_wnOffset === 0 ? 'disabled' : ''}>This week</button>
+      <button class="btn" onclick="wnShift(0)" ${_wnOffset === 0 ? 'disabled' : ''}>This ${unit}</button>
       <button class="btn" onclick="wnShift(1)" ${_wnOffset === 0 ? 'disabled' : ''}>Next ›</button>
     </div>
   </div>
+  <div class="kt-card" style="margin:0 0 14px;padding:10px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+    ${snap.map(([l, x]) => `<div><div class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:.68rem">${l} profit</div><div style="font-size:1.2rem;font-weight:900;font-variant-numeric:tabular-nums;color:${x.net >= 0 ? '#1dbb87' : '#ef5350'}">${wnMoney(x.net)}</div><div class="small muted">${wnMoney(x.moneyIn)} in · ${wnMoney(x.out)} out · ${wnMoney(x.signed)} sold</div></div>`).join('')}
+  </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px">
-    ${tile('Sold this week', wnMoney(c.signed), 'var(--amber)', `${c.signedCt} proposal${c.signedCt === 1 ? '' : 's'} signed`)}
+    ${tile('Sold ' + thisU, wnMoney(c.signed), 'var(--amber)', `${c.signedCt} proposal${c.signedCt === 1 ? '' : 's'} signed`)}
     ${tile('Money in', wnMoney(c.moneyIn), '#1dbb87', 'Payments received')}
     ${tile('Money out', wnMoney(c.out), '#f59e0b', 'Materials, subs, bills')}
-    ${tile('Profit this week', wnMoney(c.net), c.net >= 0 ? '#1dbb87' : '#ef5350', margin === null ? 'No money in yet' : margin + '% of money in')}
+    ${tile('Profit ' + thisU, wnMoney(c.net), c.net >= 0 ? '#1dbb87' : '#ef5350', margin === null ? 'No money in yet' : margin + '% of money in')}
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:14px">
-    <div class="kt-card" style="margin:0"><div class="kt-card-head" style="padding:12px 16px 8px"><h3 style="font-size:.9rem">🎯 Sales this week</h3></div>
+    <div class="kt-card" style="margin:0"><div class="kt-card-head" style="padding:12px 16px 8px"><h3 style="font-size:.9rem">🎯 Sales ${thisU}</h3></div>
       <div style="padding:6px 16px 14px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:.88rem">
         <span>New leads</span><strong>${c.leadsNew}</strong>
         <span>Proposals sent</span><strong>${c.sentCt} · ${wnMoney(c.sent)}</strong>
@@ -39029,15 +39054,15 @@ async function renderWeeklyNumbers() {
         <span style="border-top:1px solid var(--line);padding-top:6px;font-weight:700">Total out</span><strong style="border-top:1px solid var(--line);padding-top:6px">${wnMoney(c.out)}</strong>
       </div></div>
   </div>
-  <div class="kt-card" style="margin-bottom:14px"><div class="kt-card-head" style="padding:12px 16px 8px"><h3 style="font-size:.9rem">🔧 By job this week</h3></div>
+  <div class="kt-card" style="margin-bottom:14px"><div class="kt-card-head" style="padding:12px 16px 8px"><h3 style="font-size:.9rem">🔧 By job ${thisU}</h3></div>
     <div style="overflow-x:auto;padding:0 6px 10px">${jobRows.length ? `<table style="width:100%;border-collapse:collapse;font-size:.84rem">
       <thead><tr style="text-align:left;color:var(--muted);font-size:.72rem;text-transform:uppercase"><th style="${td}">Job</th><th style="${td};text-align:right">In</th><th style="${td};text-align:right">Out</th><th style="${td};text-align:right">Net</th></tr></thead>
       <tbody>${jobRows.map(r => `<tr onclick="openJobDetail('${r.j ? r.j.id : ''}')" style="cursor:pointer"><td style="${td}">${esc(r.j ? jobTitle(r.j) : 'Other')}</td><td style="${td};text-align:right">${wnMoney(r.i)}</td><td style="${td};text-align:right">${wnMoney(r.o)}</td><td style="${td};text-align:right;color:${r.n >= 0 ? '#1dbb87' : '#ef5350'};font-weight:700">${wnMoney(r.n)}</td></tr>`).join('')}</tbody></table>`
-      : '<div class="small muted" style="padding:10px">No money moved on any job this week.</div>'}</div></div>
-  <div class="kt-card" style="margin-bottom:14px"><div class="kt-card-head" style="padding:12px 16px 8px"><h3 style="font-size:.9rem">📈 Last 8 weeks</h3></div>
+      : `<div class="small muted" style="padding:10px">No money moved on any job ${thisU}.</div>`}</div></div>
+  <div class="kt-card" style="margin-bottom:14px"><div class="kt-card-head" style="padding:12px 16px 8px"><h3 style="font-size:.9rem">📈 ${M === 'month' ? 'Last 12 months' : M === 'year' ? 'Last 3 years' : 'Last 8 weeks'}</h3></div>
     <div style="overflow-x:auto;padding:0 6px 10px"><table style="width:100%;border-collapse:collapse;font-size:.84rem;min-width:560px">
-      <thead><tr style="text-align:left;color:var(--muted);font-size:.72rem;text-transform:uppercase"><th style="${td}">Week of</th><th style="${td};text-align:right">Sold</th><th style="${td};text-align:right">In</th><th style="${td};text-align:right">Out</th><th style="${td};text-align:right">Profit</th><th style="${td}">In vs. out</th></tr></thead>
-      <tbody>${trend.slice().reverse().map(t => `<tr style="${t.w === W ? 'background:rgba(217,119,6,.08)' : ''}"><td style="${td}">${fmtD(t.w.s)}</td><td style="${td};text-align:right">${wnMoney(t.signed)}</td><td style="${td};text-align:right">${wnMoney(t.moneyIn)}</td><td style="${td};text-align:right">${wnMoney(t.out)}</td><td style="${td};text-align:right;font-weight:700;color:${t.net >= 0 ? '#1dbb87' : '#ef5350'}">${wnMoney(t.net)}</td>
+      <thead><tr style="text-align:left;color:var(--muted);font-size:.72rem;text-transform:uppercase"><th style="${td}">${M === 'month' ? 'Month' : M === 'year' ? 'Year' : 'Week of'}</th><th style="${td};text-align:right">Sold</th><th style="${td};text-align:right">In</th><th style="${td};text-align:right">Out</th><th style="${td};text-align:right">Profit</th><th style="${td}">In vs. out</th></tr></thead>
+      <tbody>${trend.slice().reverse().map(t => `<tr style="${t.w === W ? 'background:rgba(217,119,6,.08)' : ''}"><td style="${td}">${rowLabel(t.w)}</td><td style="${td};text-align:right">${wnMoney(t.signed)}</td><td style="${td};text-align:right">${wnMoney(t.moneyIn)}</td><td style="${td};text-align:right">${wnMoney(t.out)}</td><td style="${td};text-align:right;font-weight:700;color:${t.net >= 0 ? '#1dbb87' : '#ef5350'}">${wnMoney(t.net)}</td>
         <td style="${td};min-width:140px"><div style="height:6px;border-radius:3px;background:#1dbb87;width:${Math.round(t.moneyIn / maxIn * 100)}%;margin-bottom:3px"></div><div style="height:6px;border-radius:3px;background:#f59e0b;width:${Math.round(t.out / maxIn * 100)}%"></div></td></tr>`).join('')}</tbody></table></div></div>
   <div class="small muted" style="padding:0 4px 20px">How it's counted: money in is payments received (invoices and card-paid change orders) on the day they were paid. Money out is materials purchases and receipts, subcontractor payments marked Paid, and vendor bills paid. Overhead like rent isn't included unless it's entered as a vendor bill.</div>`;
 }
