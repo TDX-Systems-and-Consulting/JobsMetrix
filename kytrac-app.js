@@ -39173,3 +39173,119 @@ function applyTenantMode() {
   try { fillReceiptPaidWith(); } catch (e) {}   // RECEIPT_CARDS_V1
 }
 window.applyTenantMode = applyTenantMode;
+
+// ════════════════════════════════════════════════════
+// SPANISH_MODE_V1 (Travis 12/4/26): per-person English / Español switch.
+// NWI's crews are ~80% Spanish speaking. The button in the top bar sets
+// this phone's language (kept on the device; a phone already set to
+// Spanish starts in Spanish). Translation is a phrase dictionary applied
+// to the screen as it renders: only exact UI labels change, so what
+// people type (notes, logs, job names) stays as written. Emoji and
+// symbols around a label are kept. Pop-up messages are translated too.
+// ════════════════════════════════════════════════════
+const ES_DICT = {
+// navigation & pages
+'Main':'Principal','Home':'Inicio','Notes':'Notas','Messages':'Mensajes','Change Orders':'Órdenes de cambio','Leads':'Prospectos','Jobs':'Trabajos','To-Dos':'Pendientes','To-Do':'Pendientes','Daily Logs':'Reportes diarios','Daily Log':'Reporte diario','Calendar':'Calendario','Master Schedule':'Programa general','Time':'Horas','Crew Map':'Mapa de cuadrilla','Documents':'Documentos','Customers':'Clientes','Vendors':'Proveedores','Contractors':'Contratistas','Financials':'Finanzas','Job Costing':'Costos del trabajo','Cost Catalog':'Catálogo de costos','Invoicing':'Facturación','Reports':'Reportes','Company Receipts':'Recibos de la empresa','Purchase Orders':'Órdenes de compra','Account':'Cuenta','Company Settings':'Configuración','Weekly Numbers':'Números de la semana','Sign Out':'Cerrar sesión','Sign out':'Cerrar sesión','Search jobs...':'Buscar trabajos...','Loading...':'Cargando...','Loading':'Cargando','Close':'Cerrar','Cancel':'Cancelar','Save':'Guardar','Save Changes':'Guardar cambios','Edit':'Editar','Delete':'Borrar','Add':'Agregar','Back':'Atrás','Next':'Siguiente','Done':'Listo','Yes':'Sí','No':'No','OK':'Aceptar','Accept':'Aceptar','Refresh':'Actualizar','Search':'Buscar','Filter':'Filtrar','All':'Todos','None':'Ninguno','Other':'Otro','Optional':'Opcional','Required':'Obligatorio','Date':'Fecha','Today':'Hoy','Yesterday':'Ayer','Status':'Estado','Address':'Dirección','Description':'Descripción','Amount':'Monto','Total':'Total','Photos':'Fotos','Photo':'Foto','Add Photo':'Agregar foto','Files':'Archivos','Close Map':'Cerrar mapa',
+// field tech home
+'Clock in / out':'Registrar entrada / salida','My Job':'Mi trabajo','Directions':'Cómo llegar','Get Directions':'Cómo llegar','Job Site Weather':'Clima en la obra','No job assigned yet':'Todavía no tienes trabajo asignado','Your schedule':'Tu horario','Talk to the office':'Habla con la oficina','Your tasks':'Tus tareas','No address on your job yet — ask the office':'Tu trabajo aún no tiene dirección; pregunta a la oficina','Partly cloudy':'Parcialmente nublado','Rain':'Lluvia','Showers':'Chubascos','Snow':'Nieve','Storms':'Tormentas',
+// time
+'Clock In':'Registrar entrada','Clock Out':'Registrar salida','Clock In / Out':'Registrar entrada / salida','CLOCKED IN':'EN TURNO','Not clocked in':'Sin registrar entrada','Job':'Trabajo','Select a job...':'Elige un trabajo...','Select job...':'Elige un trabajo...','Phase / Task':'Fase / tarea','Select a phase (optional)':'Elige una fase (opcional)','No phase':'Sin fase','Notes (optional)':'Notas (opcional)','My Hours Today':'Mis horas hoy','Team On Site':'Equipo en la obra','Log Time Manually':'Registrar horas a mano','Hours':'Horas','Crew Member':'Miembro de la cuadrilla','Myself':'Yo','Log Hours':'Registrar horas','Weekly Overtime':'Horas extra de la semana','Time Log':'Registro de horas','All Team':'Todo el equipo','Employee':'Empleado','Phase':'Fase','Weekly Crew Pay':'Pago semanal de la cuadrilla','Crew':'Cuadrilla','Edit Time Entry':'Editar horas','Location unavailable':'Ubicación no disponible','Please select a job or Office first.':'Primero elige un trabajo u Oficina.','Error clocking in:':'Error al registrar entrada:','Before you clock out, add today\'s Daily Log for this job (crew, notes, and photos if you have any). Save it to finish clocking out.':'Antes de registrar tu salida, agrega el reporte diario de hoy para este trabajo (cuadrilla, notas y fotos si tienes). Guárdalo para terminar tu salida.','Location access is required to clock in. Please enable location services for this site and try again.':'Se necesita acceso a tu ubicación para registrar entrada. Activa la ubicación para este sitio e inténtalo de nuevo.','Location access is required to clock out. Please enable location services for this site and try again.':'Se necesita acceso a tu ubicación para registrar salida. Activa la ubicación para este sitio e inténtalo de nuevo.','Field Technician':'Técnico de campo','Team Lead':'Líder de cuadrilla','Office':'Oficina','Owner':'Dueño','Office Manager':'Gerente de oficina','Day rate':'Pago por día','Per day':'Por día',
+// daily logs
+'Add Log':'Agregar reporte','Total Logs':'Reportes totales','Logged Today':'Reportes de hoy','Jobs Active':'Trabajos activos','Issues Flagged':'Problemas reportados','All Jobs':'Todos los trabajos','All Crew':'Toda la cuadrilla','Weather':'Clima','Partly Cloudy':'Parcialmente nublado','Storm':'Tormenta','Snow/Ice':'Nieve / hielo','High Wind':'Viento fuerte','Crew on Site':'Cuadrilla en la obra','Work Performed':'Trabajo realizado','Issues / Delays':'Problemas / retrasos','Save Log':'Guardar reporte','Names or headcount':'Nombres o número de personas','Describe work completed today...':'Describe el trabajo que se hizo hoy...','Any problems, delays, or safety concerns...':'Problemas, retrasos o temas de seguridad...','Create a job first before adding daily logs.':'Primero crea un trabajo para agregar reportes diarios.','Date is required.':'La fecha es obligatoria.',
+// to-dos
+'What are you working on?':'¿En qué estás trabajando?','What was done?':'¿Qué se hizo?','Normal':'Normal','Medium':'Media','High':'Alta','High Priority':'Prioridad alta','No job linked':'Sin trabajo','Unassigned':'Sin asignar','Add Note':'Agregar nota','Mine':'Míos','Everyone':'Todos','All hats':'Todos los roles','Open':'Abiertos','Completed':'Terminados','Due Today':'Para hoy','Add a to-do... (press Enter)':'Agrega un pendiente... (presiona Enter)','Due date':'Fecha límite','Add a note to a job':'Agregar una nota a un trabajo','No to-dos yet. Add your first one above.':'Todavía no hay pendientes. Agrega el primero arriba.','No to-dos match this filter.':'Ningún pendiente coincide con este filtro.','Add a job note':'Agregar nota al trabajo','Add a to-do for this job…':'Agrega un pendiente para este trabajo…',
+// notes
+'Job Notes':'Notas del trabajo','Loading notes…':'Cargando notas…','Log Note':'Agregar nota','Category (optional)':'Categoría (opcional)','General Note':'Nota general','Customer Call':'Llamada del cliente','Customer Request':'Pedido del cliente','Crew Instruction':'Instrucción a la cuadrilla','Site Observation':'Observación en la obra','Change Order Note':'Nota de orden de cambio','Issue / Concern':'Problema / preocupación','Material Note':'Nota de material','Vendor / Sub Note':'Nota de proveedor / subcontratista','Note':'Nota','Save Note':'Guardar nota','Timestamped and attributed to you. Cannot be edited after saving.':'Con fecha, hora y tu nombre. No se puede editar después de guardar.','Type @ and a name to tag someone. They get an email and a to-do.':'Escribe @ y un nombre para etiquetar a alguien. Recibe un correo y un pendiente.','Please enter a note.':'Escribe una nota.','Please choose a job for this note.':'Elige un trabajo para esta nota.','Choose a job':'Elige un trabajo','Tagged':'Etiquetados','No notes yet.':'Todavía no hay notas.',
+// receipts
+'Receipts':'Recibos','Upload a receipt':'Subir un recibo','Take / choose receipt photo':'Tomar / elegir foto del recibo','Type':'Tipo','Purchase':'Compra','Return / refund (money back)':'Devolución (te regresan dinero)','Store / vendor':'Tienda / proveedor','Paid with':'Pagado con','Company card':'Tarjeta de la empresa','Personal card / cash':'Tarjeta personal / efectivo','What was it for?':'¿Para qué fue?','Upload receipt':'Subir recibo','Receipts on this job':'Recibos de este trabajo','Loading receipts…':'Cargando recibos…','No receipts uploaded for this job yet.':'Todavía no hay recibos en este trabajo.','Receipt photo':'Foto del recibo','Receipt':'Recibo','Return':'Devolución','Materials':'Materiales','Labor':'Mano de obra','e.g. Home Depot':'p. ej. Home Depot','e.g. drywall screws, mud, tape':'p. ej. tornillos para tablaroca, pasta, cinta','waiting on review':'esperando revisión','needs reimbursement':'falta reembolso','Reimbursed':'Reembolsado','Personal (reimburse)':'Personal (reembolsar)','Not for this job → company expense':'No es de este trabajo → gasto de la empresa','Add a company expense':'Agregar gasto de la empresa','Category':'Categoría','Save company expense':'Guardar gasto de la empresa','Company expenses':'Gastos de la empresa',
+// job tabs & header
+'Dashboard':'Resumen','Estimate':'Presupuesto','Range Estimate':'Presupuesto por rango','Invoices':'Facturas','Schedule':'Programa','Selections':'Selecciones','Specifications':'Especificaciones','Plans':'Planos','Subs':'Subcontratistas','Activity':'Actividad','Entry Info':'Acceso','Retrospective':'Revisión final','Collapse':'Contraer','Portal':'Portal','Duplicate':'Duplicar','Job Type':'Tipo de trabajo','Sales Rep':'Vendedor','Project Manager':'Gerente de proyecto','Start Date':'Fecha de inicio','Target End':'Fecha de entrega','Access Info':'Info de acceso','Assigned Crew':'Cuadrilla asignada','Loading activity...':'Cargando actividad...','Loading map...':'Cargando mapa...','Weather at Job Site':'Clima en la obra','Loading weather...':'Cargando clima...','Activity Feed':'Actividad',
+// entry info
+'Entry Information':'Información de acceso','Lockbox Code':'Código de la caja de llaves','Alarm Code':'Código de alarma','Access / Entry Instructions':'Instrucciones de acceso','Save Entry Information':'Guardar información de acceso','Saved':'Guardado','e.g. 4-digit code':'p. ej. código de 4 dígitos','If applicable':'Si aplica',
+// selections / specs / plans
+'Customer Selections':'Selecciones del cliente','Material & finish choices by room — track what the customer picked':'Materiales y acabados por cuarto: lo que eligió el cliente','Selection':'Selección','Design Files':'Archivos de diseño','Upload designs':'Subir diseños','Materials and finishes — pulled from the estimate, broken down by room':'Materiales y acabados del presupuesto, por cuarto','Plans & Blueprints':'Planos','Upload site plans, blueprints, and drawings for the crew':'Sube planos y dibujos para la cuadrilla',
+// statuses
+'New Lead':'Prospecto nuevo','Appointment Set':'Cita agendada','Building Estimate':'Haciendo presupuesto','Submitted':'Enviado','Signed – Awaiting Deposit':'Firmado – esperando anticipo','Awaiting Deposit':'Esperando anticipo','To Be Scheduled':'Por programar','Permitting':'Permisos','Scheduled':'Programado','In Progress':'En proceso','Customer Inspection':'Inspección del cliente','Occupancy Inspection':'Inspección de ocupación','Inspection Pending':'Inspección pendiente','Complete – Awaiting Final Payment':'Terminado – esperando pago final','Complete':'Terminado','Closed Completed':'Cerrado – terminado','Closed Lost':'Cerrado – perdido',
+// trades
+'General Labor':'Trabajo general','Electrical':'Electricidad','Plumbing':'Plomería','Drywall':'Tablaroca','Flooring':'Pisos','Painting':'Pintura','Roofing':'Techos','Masonry':'Albañilería','Framing':'Estructura','Concrete':'Concreto','Insulation':'Aislamiento','Tile':'Azulejo','Cabinets':'Gabinetes','Windows & Doors':'Ventanas y puertas','Excavation':'Excavación','Supplier':'Proveedor',
+// misc
+'Error:':'Error:','Error':'Error','Error saving note:':'Error al guardar la nota:','Could not update receipt:':'No se pudo actualizar el recibo:','Could not load receipts:':'No se pudieron cargar los recibos:',
+};
+const ES_LOWER = {}; for (const k in ES_DICT) ES_LOWER[k.toLowerCase()] = ES_DICT[k];
+function jmLang() { try { const v = localStorage.getItem('jmLang'); if (v) return v; } catch (e) {} return /^es/i.test(navigator.language || '') ? 'es' : 'en'; }
+let _jmLang = jmLang();
+function esPhrase(t) {
+  if (!t || t.length > 400) return null;
+  // peel leading emoji / symbols, keep them
+  let lead = '';
+  for (;;) {
+    const m = t.match(/^(\s| |[+✓✕●⏱⧉⟳▲▼•·→←›‹⏻]|\p{Extended_Pictographic}|️|‍|[←-⇿])/u);
+    if (!m) break; lead += m[0]; t = t.slice(m[0].length);
+  }
+  const tm = t.match(/[\s :*…?.!]*$/); const tail = tm ? tm[0] : ''; const core = t.slice(0, t.length - tail.length);
+  if (!core) return null;
+  const hit = ES_DICT[core] || ES_LOWER[core.toLowerCase()] || ES_DICT[core + tail.trim()] ;
+  if (!hit) return null;
+  return lead + hit + (ES_DICT[core + tail.trim()] ? '' : tail);
+}
+function esMessage(msg) {
+  if (typeof msg !== 'string') return msg;
+  const whole = esPhrase(msg); if (whole) return whole;
+  return msg.split('\n').map(line => {
+    const p = esPhrase(line); if (p) return p;
+    const m = line.match(/^([^:]{3,60}:)\s(.*)$/); // "Error clocking in: <detail>"
+    if (m) { const h = esPhrase(m[1]); if (h) return h + ' ' + m[2]; }
+    return line;
+  }).join('\n');
+}
+const _i18nOrig = new WeakMap(), _i18nDone = new WeakSet();
+function i18nNode(n) {
+  if (n.nodeType === 3) {
+    if (_i18nDone.has(n)) return;
+    const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) || p.closest('[data-no-i18n],[contenteditable="true"]')) return;
+    const tr = esPhrase(n.nodeValue);
+    if (tr && tr !== n.nodeValue) { _i18nOrig.set(n, n.nodeValue); n.nodeValue = tr; }
+    _i18nDone.add(n);
+    return;
+  }
+  if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.nodeName) || (n.closest && n.closest('[data-no-i18n]'))) return;
+  ['placeholder', 'title', 'aria-label'].forEach(a => {
+    const v = n.getAttribute && n.getAttribute(a); if (!v) return;
+    const tr = esPhrase(v); if (tr && tr !== v) n.setAttribute(a, tr);
+  });
+  if (n.nodeName === 'INPUT' && /^(button|submit)$/i.test(n.type) && n.value) { const tr = esPhrase(n.value); if (tr) n.value = tr; }
+  const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let c; while ((c = w.nextNode())) { if (c.nodeType === 3) i18nNode(c); else if (c !== n) ['placeholder', 'title', 'aria-label'].forEach(a => { const v = c.getAttribute(a); if (v) { const tr = esPhrase(v); if (tr && tr !== v) c.setAttribute(a, tr); } }); }
+}
+let _i18nObs = null, _i18nQueue = new Set(), _i18nTick = false;
+function i18nStart() {
+  document.documentElement.lang = _jmLang === 'es' ? 'es' : 'en';
+  i18nPaintToggle();
+  if (_jmLang !== 'es') return;
+  i18nNode(document.body);
+  _i18nObs = new MutationObserver(muts => {
+    muts.forEach(m => {
+      if (m.type === 'characterData') { _i18nDone.delete(m.target); _i18nQueue.add(m.target); }
+      else if (m.type === 'attributes') _i18nQueue.add(m.target);
+      else m.addedNodes.forEach(x => _i18nQueue.add(x));
+    });
+    if (_i18nTick) return; _i18nTick = true;
+    requestAnimationFrame(() => { _i18nTick = false; const q = [..._i18nQueue]; _i18nQueue.clear(); q.forEach(x => { if (x.isConnected) i18nNode(x); }); _i18nObs.takeRecords(); });
+  });
+  _i18nObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title'] });
+  const A = window.alert.bind(window), C = window.confirm.bind(window), P = window.prompt.bind(window);
+  window.alert = m => A(esMessage(m)); window.confirm = m => C(esMessage(m)); window.prompt = (m, d) => P(esMessage(m), d);
+}
+function i18nPaintToggle() {
+  const b = document.getElementById('ktLangBtn'); if (!b) return;
+  b.textContent = _jmLang === 'es' ? '🌐 English' : '🌐 Español';
+  b.title = _jmLang === 'es' ? 'Switch to English' : 'Cambiar a español';
+}
+function toggleLang() {
+  _jmLang = _jmLang === 'es' ? 'en' : 'es';
+  try { localStorage.setItem('jmLang', _jmLang); } catch (e) {}
+  location.reload();
+}
+window.toggleLang = toggleLang;
+window.esMessage = esMessage;
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', i18nStart); else i18nStart();
