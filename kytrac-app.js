@@ -8572,7 +8572,8 @@ function renderJobNotes(notes) {
         </div>
         ${(currentUserRole === 'Owner' || window._hasFullAccess) ? `<button onclick="deleteJobNote('${n.id}')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem;padding:4px" title="Delete note">✕</button>` : ''}
       </div>
-      <div style="font-size:.9rem;color:#eaf0fb;line-height:1.6;white-space:pre-wrap;word-break:break-word">${esc(n.text || '')}</div>
+      <div style="font-size:.9rem;color:#eaf0fb;line-height:1.6;white-space:pre-wrap;word-break:break-word">${esc(n.text || '').replace(/(^|\s)(@[A-Za-z][\w'-]*)/g, '$1<span style="color:#f59e0b;font-weight:700">$2</span>')}</div>
+      ${(n.mentions && n.mentions.length) ? `<div style="font-size:.72rem;color:#60a5fa;margin-top:6px">🔔 Tagged: ${n.mentions.map(m => esc(m.name || m.email)).join(', ')}</div>` : ''}
       ${n.category ? `<div style="margin-top:8px"><span style="background:rgba(217,119,6,.15);color:#f59e0b;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700">${esc(n.category)}</span></div>` : ''}
     </div>`;
   }).join('');
@@ -8624,8 +8625,12 @@ function openAddJobNote(opts) {
 
       <div style="margin-bottom:20px">
         <label style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block;margin-bottom:6px">Note *</label>
-        <textarea id="jobNoteText" rows="6" placeholder="Document what happened, what was said, who was involved, and any relevant details..."
+        <div style="position:relative">
+        <textarea id="jobNoteText" rows="6" oninput="noteMentionInput(this)" placeholder="Document what happened, what was said, who was involved, and any relevant details... Type @ to tag someone."
           style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.88rem;box-sizing:border-box;resize:vertical;line-height:1.55"></textarea>
+        <div id="noteMentionDropdown" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:5;background:#0d1f35;border:1px solid var(--line);border-radius:10px;max-height:220px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.4)"></div>
+        </div>
+        <div style="font-size:.72rem;color:var(--muted);margin-top:6px">Type <b>@</b> and a name to tag someone. They get an email and a to-do.</div>
       </div>
 
       <div style="display:flex;gap:10px;justify-content:flex-end">
@@ -8638,6 +8643,60 @@ function openAddJobNote(opts) {
 }
 window.openAddJobNote = openAddJobNote;
 
+// NOTE_MENTIONS_V1 (Travis 12/4/26): @mention a teammate in a job note.
+// Each tagged person gets an email with the note and a to-do on their
+// To-Dos page linked to the job. The note keeps who was tagged.
+let _noteTeam = [];
+async function noteTeamList() {
+  if (!_noteTeam.length) _noteTeam = (await fetchTeamMembersFlat(conDb, currentCompanyId)).filter(m => m && (m.email || m.name));
+  return _noteTeam;
+}
+async function noteMentionInput(ta) {
+  const dd = document.getElementById('noteMentionDropdown'); if (!dd) return;
+  const m = ta.value.slice(0, ta.selectionStart).match(/@([A-Za-z][\w'-]*)?$/);
+  if (!m) { dd.style.display = 'none'; return; }
+  const q = (m[1] || '').toLowerCase();
+  const list = (await noteTeamList()).filter(x => (x.name || x.email || '').toLowerCase().split(/\s+/).some(w => w.startsWith(q))).slice(0, 8);
+  if (!list.length) { dd.style.display = 'none'; return; }
+  dd.innerHTML = list.map((x, i) => `<div data-i="${i}" style="padding:9px 12px;cursor:pointer;display:flex;gap:10px;align-items:center;border-bottom:1px solid rgba(255,255,255,.05)" onmouseover="this.style.background='rgba(245,158,11,.12)'" onmouseout="this.style.background='transparent'"><div style="width:26px;height:26px;border-radius:50%;background:var(--amber);color:#111;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.75rem">${esc((x.name || x.email)[0].toUpperCase())}</div><div><div style="font-weight:700;font-size:.85rem;color:#eaf0fb">${esc(x.name || x.email)}</div><div style="font-size:.7rem;color:var(--muted)">${esc(x.role || '')}${x.email ? ' · ' + esc(x.email) : ''}</div></div></div>`).join('');
+  dd.style.display = 'block';
+  dd.querySelectorAll('[data-i]').forEach(el => el.onmousedown = e => {
+    e.preventDefault();
+    const x = list[+el.dataset.i]; const first = (x.name || x.email).split(/[\s@]/)[0];
+    const before = ta.value.slice(0, ta.selectionStart).replace(/@([A-Za-z][\w'-]*)?$/, '@' + first + ' ');
+    ta.value = before + ta.value.slice(ta.selectionStart);
+    ta.setSelectionRange(before.length, before.length); ta.focus(); dd.style.display = 'none';
+  });
+}
+window.noteMentionInput = noteMentionInput;
+async function noteNotifyMentions(text, jobId, category) {
+  const tokens = (text.match(/@([A-Za-z][\w'-]*)/g) || []).map(t => t.slice(1).toLowerCase());
+  if (!tokens.length) return [];
+  const team = await noteTeamList();
+  const me = (conCurrentUser?.email || '').toLowerCase();
+  const tagged = team.filter(m => { const f = (m.name || m.email || '').trim().split(/[\s@]/)[0].toLowerCase(); return f && tokens.includes(f) && m.email && m.email.toLowerCase() !== me; });
+  const job = conJobs.find(j => j.id === jobId) || {};
+  const label = jobTitle(job) + (job.address && !String(jobTitle(job)).includes(job.address) ? ' — ' + job.address : '');
+  const who = myName() || conCurrentUser?.email || 'A teammate';
+  const short = text.length > 140 ? text.slice(0, 137) + '…' : text;
+  for (const m of tagged) {
+    coll('todos').add({
+      text: `📝 ${who} tagged you on ${label}: ${short}`, priority: category === 'Issue / Concern' ? 'high' : 'normal', dueDate: '',
+      jobId, jobName: job.name || '', assignee: m.email, assigneeName: m.name || m.email, done: false, source: 'note_mention',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdBy: conCurrentUser?.email || '', createdByName: who,
+    }).catch(() => {});
+    try {
+      await (conFunctions || firebase.functions()).httpsCallable('sendJobspanEmail')({
+        to: m.email, toName: m.name || '', jobId, docType: 'note',
+        subject: `${who} tagged you on ${jobTitle(job)}`,
+        bodyHtml: `<p>Hi ${esc((m.name || '').split(' ')[0] || 'there')},</p><p><b>${esc(who)}</b> tagged you in a note on <b>${esc(label)}</b>${category ? ' (' + esc(category) + ')' : ''}:</p><blockquote style="border-left:4px solid #d97706;margin:12px 0;padding:8px 14px;background:#fff7eb;white-space:pre-wrap">${esc(text)}</blockquote><p><a href="https://jobsmetrix.com" style="color:#d97706;font-weight:700">Open JobsMetrix →</a> It's also on your To-Dos.</p>`,
+        bodyText: `${who} tagged you in a note on ${label}:\n\n${text}\n\nOpen JobsMetrix: https://jobsmetrix.com (it's also on your To-Dos).`,
+      });
+    } catch (e) { console.warn('Note mention email failed:', e.message); }
+  }
+  return tagged.map(m => ({ name: m.name || m.email, email: m.email }));
+}
+
 async function saveJobNote() {
   const text = document.getElementById('jobNoteText')?.value.trim();
   const category = document.getElementById('jobNoteCategory')?.value || '';
@@ -8649,9 +8708,11 @@ async function saveJobNote() {
 
   const now = Date.now();
   try {
+    const tagged = await noteNotifyMentions(text, jobId, category).catch(() => []);
     await coll('jobs').doc(jobId).collection('jobNotes').add({
       text,
       category,
+      mentions: tagged,
       authorEmail: conCurrentUser?.email || '',
       authorName: myName() || conCurrentUser?.email || '',
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -8660,7 +8721,7 @@ async function saveJobNote() {
     document.getElementById('addJobNoteModal')?.remove();
     _noteTargetJobId = null;
     if (jobId === conCurrentJobId) loadJobNotes(jobId);
-    if (fromPicker) { const j = conJobs.find(x => x.id === jobId); alert('✅ Note saved to ' + (j ? jobTitle(j) : 'the job') + '.'); }
+    if (fromPicker || tagged.length) { const j = conJobs.find(x => x.id === jobId); alert('✅ Note saved to ' + (j ? jobTitle(j) : 'the job') + '.' + (tagged.length ? '\nTagged and notified: ' + tagged.map(t => t.name).join(', ') : '')); }
   } catch(e) {
     alert('Error saving note: ' + e.message);
   }
