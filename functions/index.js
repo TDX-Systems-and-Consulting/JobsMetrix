@@ -2466,7 +2466,7 @@ async function autoEmailInvoice(companyId, jobId, invoiceId, xeroOnlineUrl) {
 }
 function invNum0(id) { return '#' + String(id || '').slice(-6).toUpperCase(); }
 
-exports.changeOrderAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'GMAIL_SERVICE_ACCOUNT_KEY'], timeoutSeconds: 180 }).firestore
+exports.changeOrderAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'GMAIL_SERVICE_ACCOUNT_KEY', 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'], timeoutSeconds: 180 }).firestore
   .document('companies/{companyId}/jobs/{jobId}/changeorders/{coId}')
   .onWrite(async (change, context) => {
     const { companyId, jobId, coId } = context.params;
@@ -2706,7 +2706,7 @@ exports.createStripePaymentLinkForCO = functions.https.onCall(async (data, conte
 // Raw HTTP endpoint - Stripe calls this directly (no Firebase Auth
 // context at all), so this must verify the request really came from
 // Stripe using the webhook signing secret, not rely on any auth check.
-exports.stripeWebhook = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'GMAIL_SERVICE_ACCOUNT_KEY'] }).https.onRequest(async (req, res) => { // XERO_V1: secrets for the Xero sync after a card payment
+exports.stripeWebhook = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'GMAIL_SERVICE_ACCOUNT_KEY', 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'] }).https.onRequest(async (req, res) => { // XERO_V1: secrets for the Xero sync after a card payment
   // Which company this event belongs to determines which webhook
   // secret verifies it -- so peek at the unverified payload first just
   // to find companyId, then verify properly with that company's own
@@ -2918,7 +2918,7 @@ async function handlePaymentIntentSucceeded(event, companyId, res, stripe) {
 
     // Sync to QBO for bookkeeping - best-effort.
     try {
-      await syncInvoiceToQbo(companyId, jobId, invoiceId);
+      if (await qboConnected(companyId)) await syncInvoiceToQbo(companyId, jobId, invoiceId);
     } catch (e) {
       console.error('stripeWebhook: QBO sync failed (payment still recorded in JOBSMETRIX):', e.message);
     }
