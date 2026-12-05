@@ -14349,9 +14349,14 @@ async function emailInvoiceToCustomer(jobId, invId) {
   // With "Use Xero's pay page" on, the email's Pay Now is Xero's page;
   // otherwise (or if Xero fails) it stays the Stripe link.
   // QBO_RESTORE_V1: a company on QuickBooks gets the invoice there before it's emailed.
+  // QBO_PAYLINK_V1 (Travis 12/4/26): on QuickBooks, the Pay Now button is
+  // QuickBooks Payments' own page for this invoice; Stripe is only a
+  // fallback when QuickBooks gives no link.
+  let qbPayLink = '';
   if (payOnline && window._qbStatus && window._qbStatus.connected && conFunctions) {
     try {
-      await conFunctions.httpsCallable('qbCreateInvoice')({ companyId: currentCompanyId, jobId, invoiceId: invId });
+      const qr = await conFunctions.httpsCallable('qbCreateInvoice')({ companyId: currentCompanyId, jobId, invoiceId: invId });
+      qbPayLink = (qr && qr.data && qr.data.qbPaymentLink) || '';
       logInvoiceActivity(jobId, 'qbo_synced', `Invoice ${invNumSafe(inv)}sent to QuickBooks.`);
     } catch (e) {
       console.warn('QuickBooks push before email failed:', e.message);
@@ -14370,7 +14375,8 @@ async function emailInvoiceToCustomer(jobId, invId) {
     }
   }
   const useXeroPage = !!(xeroReady() && _xeroStatus.usePayPage && xeroUrl && balanceOwed > 0);
-  if (payOnline && conFunctions && balanceOwed > 0 && !useXeroPage) {
+  const useQbPage = !!(qbPayLink && balanceOwed > 0 && !useXeroPage);
+  if (payOnline && conFunctions && balanceOwed > 0 && !useXeroPage && !useQbPage) {
     try {
       const createLink = conFunctions.httpsCallable('createStripePaymentLink');
       const result = await createLink({ companyId: currentCompanyId, jobId, invoiceId: invId });
@@ -14381,11 +14387,12 @@ async function emailInvoiceToCustomer(jobId, invId) {
     }
   }
 
-  if (payOnline && balanceOwed > 0 && !stripePayLink && !useXeroPage) {
-    alert('Could not generate a Stripe payment link for this invoice.\n\n'
+  if (payOnline && balanceOwed > 0 && !stripePayLink && !useXeroPage && !useQbPage) {
+    const onQb = !!(window._qbStatus && window._qbStatus.connected);
+    alert((onQb ? 'QuickBooks did not give a pay link for this invoice' : 'Could not generate a Stripe payment link for this invoice') + '.\n\n'
       + 'The invoice was NOT sent (to avoid emailing it with no way to pay).\n\n'
-      + (stripeErrorMsg ? ('Actual error: ' + stripeErrorMsg + '\n\n') : '')
-      + 'Check that Stripe is connected under Settings, then try again.');
+      + (stripeErrorMsg && !onQb ? ('Actual error: ' + stripeErrorMsg + '\n\n') : '')
+      + (onQb ? 'Check that QuickBooks Payments is turned on and approved in QuickBooks (Settings › Payments), and that this job has a customer email. Then try again.' : 'Check that Stripe is connected under Settings, then try again.'));
     return;
   }
 
@@ -14394,7 +14401,7 @@ async function emailInvoiceToCustomer(jobId, invId) {
   const invNum = inv.number || 'Invoice';
   const total = (inv.total || 0).toLocaleString(undefined, {minimumFractionDigits:2});
   const due = inv.dueDate || '';
-  const rawPayLink = !payOnline ? '' : (useXeroPage ? xeroUrl : stripePayLink); // XERO_V1
+  const rawPayLink = !payOnline ? '' : (useXeroPage ? xeroUrl : useQbPage ? qbPayLink : stripePayLink); // XERO_V1 + QBO_PAYLINK_V1
   // INVOICE_OPEN_TRACK_V1 (Travis 12/2/26): the email's Pay Now goes through
   // JobsMetrix first so the 👁 Viewed eye lights up, then forwards to the
   // Xero pay page or Stripe. If the token can't be saved, use the raw link.

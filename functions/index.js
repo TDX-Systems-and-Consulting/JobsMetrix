@@ -1361,11 +1361,13 @@ async function syncInvoiceToQbo(companyId, jobId, invoiceId) {
     // without the exact token it last handed out (optimistic locking).
     const current = await qboFetch(companyId, 'GET', `invoice/${qbInvoiceId}`);
     const syncToken = current?.Invoice?.SyncToken;
-    const updated = await qboFetch(companyId, 'POST', 'invoice', {
+    const updated = await qboFetch(companyId, 'POST', 'invoice?include=invoiceLink&minorversion=75', {
       Id: qbInvoiceId,
       SyncToken: syncToken,
       sparse: true,
       CustomerRef: { value: qbCustomerId },
+      AllowOnlineCreditCardPayment: true, AllowOnlineACHPayment: true,
+      ...((job.email || job.clientEmail) ? { BillEmail: { Address: job.email || job.clientEmail } } : {}),
       Line: [{
         Amount: total,
         DetailType: 'SalesItemLineDetail',
@@ -1378,9 +1380,15 @@ async function syncInvoiceToQbo(companyId, jobId, invoiceId) {
     const linkNow = updated?.Invoice?.InvoiceLink || current?.Invoice?.InvoiceLink;
     if (linkNow) await invRef.update({ qbPaymentLink: linkNow });
   } else {
-    const created = await qboFetch(companyId, 'POST', 'invoice', {
+    const created = await qboFetch(companyId, 'POST', 'invoice?include=invoiceLink&minorversion=75', {
       CustomerRef: { value: qbCustomerId },
       DueDate: inv.dueDate || undefined,
+      // QBO_PAYLINK_V1: let the customer pay this invoice online through
+      // QuickBooks Payments (card + bank), and give it the customer email
+      // QuickBooks needs before it hands out the invoice's pay link.
+      AllowOnlineCreditCardPayment: true, AllowOnlineACHPayment: true,
+      ...((job.email || job.clientEmail) ? { BillEmail: { Address: job.email || job.clientEmail } } : {}),
+      DocNumber: (inv.number || '').slice(0, 21) || undefined,
       Line: [{
         Amount: total,
         DetailType: 'SalesItemLineDetail',
@@ -1430,7 +1438,16 @@ async function syncInvoiceToQbo(companyId, jobId, invoiceId) {
     });
   }
 
-  return { success: true, qbInvoiceId };
+  // QBO_PAYLINK_V1: hand back QuickBooks' own pay page for this invoice.
+  let qbPaymentLink = freshInv.qbPaymentLink || '';
+  if (!qbPaymentLink || freshInv.qbRealmId !== _realmI) {
+    try {
+      const g = await qboFetch(companyId, 'GET', `invoice/${qbInvoiceId}?include=invoiceLink&minorversion=75`);
+      qbPaymentLink = g?.Invoice?.InvoiceLink || '';
+      if (qbPaymentLink) await invRef.update({ qbPaymentLink });
+    } catch (e) { console.warn('QuickBooks pay link lookup failed:', e.message); }
+  }
+  return { success: true, qbInvoiceId, qbPaymentLink };
 }
 
 // ════════════════════════════════════════════════════
@@ -1592,6 +1609,7 @@ async function importQboInvoices(companyId) {
 
 async function pullQboPayments(companyId) {
   const db = admin.firestore();
+  const _realmP = await qboRealm(companyId);
   // QBO_INVOICE_IMPORT_V1: bring in invoices made directly in QuickBooks
   // first, so their payments are picked up by the pull below too.
   let importResult = { imported: [], unmatched: 0 };
@@ -1606,6 +1624,7 @@ async function pullQboPayments(companyId) {
     invSnap.forEach(d => {
       const inv = d.data();
       if (!inv.qbInvoiceId || inv.status === 'Paid' || inv.status === 'Void') return;
+      if (inv.qbRealmId !== _realmP) return; // QBO_REALM_V1: an Id from the old QuickBooks company
       if ((Number(inv.total) || 0) - (Number(inv.amtPaid) || 0) <= 0.009) return;
       targets.push({ jobRef: jd.ref, jobId: jd.id, job, invRef: d.ref, invId: d.id, inv });
     });
@@ -2398,8 +2417,10 @@ async function autoEmailInvoice(companyId, jobId, invoiceId, xeroOnlineUrl) {
     const payOnline = comp.invoicePayOnline !== false;
     let payLink = '';
     if (payOnline && balance > 0) {
-      const xeroUrl = xeroOnlineUrl || inv.xeroOnlineUrl || '';
+      const xeroUrl = (xeroOnlineUrl && !xeroOnlineUrl.startsWith('QBO:') ? xeroOnlineUrl : '') || inv.xeroOnlineUrl || '';
+      const qbLink = (xeroOnlineUrl && xeroOnlineUrl.startsWith('QBO:') ? xeroOnlineUrl.slice(4) : '') || inv.qbPaymentLink || '';
       if (xs.connected && xs.setupDone && xs.usePayPage && xeroUrl) payLink = xeroUrl;
+      else if (qbLink && (await qboConnected(companyId))) payLink = qbLink; // QBO_PAYLINK_V1
       else {
         try {
           const stripe = await getStripeClientForCompany(companyId);
@@ -2518,7 +2539,7 @@ exports.changeOrderAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID',
     try {
       const s = await xeroGetSettings(companyId);
       if (s.connected && s.setupDone) { const r = await syncInvoiceToXero(companyId, jobId, invRef.id); xeroOnlineUrl = (r && r.onlineUrl) || ''; xeroNote = ' and sent to Xero' + (r && r.number ? ' (' + r.number + ')' : ''); }
-      else if (await qboConnected(companyId)) { await syncInvoiceToQbo(companyId, jobId, invRef.id); xeroNote = ' and sent to QuickBooks'; } // QBO_JOBS_V1
+      else if (await qboConnected(companyId)) { const q = await syncInvoiceToQbo(companyId, jobId, invRef.id); xeroNote = ' and sent to QuickBooks'; if (q && q.qbPaymentLink) xeroOnlineUrl = 'QBO:' + q.qbPaymentLink; } // QBO_JOBS_V1
     } catch (e) { xeroNote = ' — could not send to Xero: ' + e.message; console.error('CO auto-invoice Xero push failed:', e.message); }
     await jobRef.collection('logs').add({
       date: today, type: 'invoice_created', userName: 'Change order (auto)', companyId,
@@ -5598,3 +5619,18 @@ exports.qbSyncJobs = functions.runWith({ secrets: ['QBO_CLIENT_ID', 'QBO_CLIENT_
   }
   return { created, already, failed };
 });
+
+// QBO_PAYLINK_V1: customers pay on QuickBooks' page, so check QuickBooks
+// for payments every 30 minutes and mark JobsMetrix invoices paid.
+exports.qboPaymentPullScheduled = functions.runWith({ secrets: ['QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'], timeoutSeconds: 300 }).pubsub
+  .schedule('every 30 minutes').onRun(async () => {
+    const companies = await admin.firestore().collection('companies').get();
+    for (const c of companies.docs) {
+      try {
+        if (!(await qboConnected(c.id))) continue;
+        const r = await pullQboPayments(c.id);
+        if (r.updated.length) console.log('QuickBooks payments pulled', c.id, r.updated.length);
+      } catch (e) { console.error('QuickBooks scheduled pull failed for', c.id, e.message); }
+    }
+    return null;
+  });
