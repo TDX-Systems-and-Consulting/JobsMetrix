@@ -15381,7 +15381,7 @@ function checkQBConnectionStatus() {
   coll('settings').doc('quickbooks').get()
     .then(doc => {
       const data = doc.exists ? doc.data() : {};
-      window._qbStatus = { connected: !!(data.connected && data.realmId) && isCoreTenant(), environment: data.environment || '' }; // QBO_RESTORE_V1 (licensed companies; JTXD uses Xero)
+      window._qbStatus = { connected: !!(data.connected && data.realmId), environment: data.environment || '' }; // QBO_RESTORE_V1 (licensed companies; JTXD uses Xero)
       if (data.connected && data.realmId) {
         el.innerHTML = '<span style="color:#1dbb87;font-weight:700">✓ Connected</span> — Realm ID: ' + esc(data.realmId) +
           (data.environment === 'sandbox' ? ' <span style="color:#f59e0b">(Sandbox — test mode)</span>' : '');
@@ -15390,6 +15390,10 @@ function checkQBConnectionStatus() {
           btnEl.className = 'btn';
           btnEl.onclick = disconnectQuickBooks;
         }
+        el.innerHTML += `<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px">
+          <div style="font-weight:700;margin-bottom:4px">Jobs in QuickBooks</div>
+          <div class="small muted" style="margin-bottom:8px">Each signed job is created in QuickBooks as a job under its customer (named “street address – job number”), so receipts and Home Depot charges can be tagged to it. New jobs go over automatically when they’re signed; this button sends every current signed job.</div>
+          <button class="btn" onclick="qbSyncAllJobs(this)">🔄 Send all signed jobs to QuickBooks</button></div>`;
       } else {
         el.innerHTML = '<span style="color:#9ca3af">Not connected yet.</span>';
         if (btnEl) {
@@ -15402,6 +15406,16 @@ function checkQBConnectionStatus() {
     .catch(() => { el.innerHTML = '<span style="color:#9ca3af">Not connected yet.</span>'; });
 }
 window.checkQBConnectionStatus = checkQBConnectionStatus;
+async function qbSyncAllJobs(btn) {
+  if (!conFunctions) return;
+  const t = btn.textContent; btn.disabled = true; btn.textContent = 'Sending jobs to QuickBooks…';
+  try {
+    const r = (await conFunctions.httpsCallable('qbSyncJobs')({})).data || {};
+    alert(`QuickBooks jobs: ${r.created || 0} created, ${r.already || 0} already there.` + ((r.failed || []).length ? `\n\nCould not create ${r.failed.length}:\n` + r.failed.slice(0, 10).map(f => f.job + ': ' + f.error).join('\n') : ''));
+  } catch (e) { alert('Could not sync jobs: ' + e.message); }
+  btn.disabled = false; btn.textContent = t;
+}
+window.qbSyncAllJobs = qbSyncAllJobs;
 
 // ════════════════════════════════════════════════════
 // ── XERO_V1 (client, 2026-10-22) ─────────────────────
@@ -39160,7 +39174,7 @@ window.renderWeeklyNumbers = renderWeeklyNumbers;
 function applyTenantMode() {
   const core = isCoreTenant();
   document.body.classList.toggle('core-tenant', core);
-  { const qc = document.getElementById('qbSettingsCard'); if (qc) qc.style.display = core ? '' : 'none'; } // QBO_RESTORE_V1
+  { const qc = document.getElementById('qbSettingsCard'); if (qc) qc.style.display = ''; } // QBO_RESTORE_V1 + QBO_JOBS_V1: JTXD moved to QuickBooks too (12/4/26)
   if (core) {
     // Partner pay lines are JTXD's arrangement; another company's job
     // math starts without them.

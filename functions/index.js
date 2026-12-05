@@ -1115,17 +1115,23 @@ function qboEsc(str) { return String(str || '').replace(/'/g, "\\'"); }
 // See the v1 simplification note at the top of this section - caches
 // the chosen Item's Id on settings/quickbooks after the first lookup
 // so every subsequent push skips the query.
+// QBO_REALM_V1 (Travis 12/4/26): JTXD moved to a brand-new QuickBooks
+// company. Every QuickBooks Id JobsMetrix saved belongs to one company
+// (realm), so each cached Id now carries its realm and is ignored when
+// the connected company is a different one.
+async function qboRealm(companyId) { return String((await ensureQboAccessToken(companyId)).realmId || ''); }
 async function getDefaultQboItemId(companyId) {
   const db = admin.firestore();
   const cfgRef = db.collection('companies').doc(companyId).collection('settings').doc('quickbooks');
   const cfgDoc = await cfgRef.get();
-  if (cfgDoc.exists && cfgDoc.data().defaultItemId) return cfgDoc.data().defaultItemId;
+  const realm = await qboRealm(companyId);
+  if (cfgDoc.exists && cfgDoc.data().defaultItemId && cfgDoc.data().defaultItemRealm === realm) return cfgDoc.data().defaultItemId;
 
   const result = await qboFetch(companyId, 'GET',
     `query?query=${encodeURIComponent("SELECT * FROM Item WHERE Type IN ('Service','NonInventory') MAXRESULTS 1")}`);
   const item = result?.QueryResponse?.Item?.[0];
   if (!item) throw new Error('No usable Item found in QuickBooks to bill against - create at least one Service item in QuickBooks first, then try again.');
-  await cfgRef.set({ defaultItemId: item.Id, defaultItemName: item.Name }, { merge: true });
+  await cfgRef.set({ defaultItemId: item.Id, defaultItemName: item.Name, defaultItemRealm: realm }, { merge: true });
   return item.Id;
 }
 
@@ -1142,14 +1148,15 @@ async function ensureQboCustomer(companyId, customerId) {
   const custDoc = await custRef.get();
   if (!custDoc.exists) throw new Error('Customer record not found for this job - open the job and confirm it has a linked Customer.');
   const cust = custDoc.data();
-  if (cust.qbCustomerId) return cust.qbCustomerId;
+  const realm = await qboRealm(companyId);
+  if (cust.qbCustomerId && cust.qbRealmId === realm) return cust.qbCustomerId;
 
   const name = cust.name || 'Unknown Customer';
   const existing = await qboFetch(companyId, 'GET',
     `query?query=${encodeURIComponent(`SELECT * FROM Customer WHERE DisplayName = '${qboEsc(name)}'`)}`);
   const found = existing?.QueryResponse?.Customer?.[0];
   if (found) {
-    await custRef.update({ qbCustomerId: found.Id });
+    await custRef.update({ qbCustomerId: found.Id, qbRealmId: realm });
     return found.Id;
   }
 
@@ -1160,8 +1167,55 @@ async function ensureQboCustomer(companyId, customerId) {
   const created = await qboFetch(companyId, 'POST', 'customer', payload);
   const qbId = created?.Customer?.Id;
   if (!qbId) throw new Error('QuickBooks did not return a Customer Id.');
-  await custRef.update({ qbCustomerId: qbId });
+  await custRef.update({ qbCustomerId: qbId, qbRealmId: realm });
   return qbId;
+}
+
+// QBO_JOBS_V1 (Travis 12/4/26): each signed job becomes a QuickBooks
+// sub-customer (a "Project"-style job under the customer) so Home Depot
+// and other charges can be tagged to the job in QuickBooks. Name =
+// "<street address> - <job number>" (unique; QuickBooks requires it).
+// A job with no linked Customer record gets its parent by the job's
+// client name. Returns the sub-customer Id; invoices and estimates use it.
+async function ensureQboParentByName(companyId, name, job) {
+  const nm = (name || 'Unknown Customer').slice(0, 100);
+  const ex = await qboFetch(companyId, 'GET', `query?query=${encodeURIComponent(`SELECT * FROM Customer WHERE DisplayName = '${qboEsc(nm)}'`)}`);
+  const f = ex?.QueryResponse?.Customer?.[0]; if (f) return f.Id;
+  const payload = { DisplayName: nm };
+  if (job.email) payload.PrimaryEmailAddr = { Address: job.email };
+  if (job.phone) payload.PrimaryPhone = { FreeFormNumber: job.phone };
+  const c = await qboFetch(companyId, 'POST', 'customer', payload);
+  if (!c?.Customer?.Id) throw new Error('QuickBooks did not return a Customer Id.');
+  return c.Customer.Id;
+}
+async function ensureQboJob(companyId, jobId) {
+  const db = admin.firestore();
+  const jobRef = db.collection('companies').doc(companyId).collection('jobs').doc(jobId);
+  const jd = await jobRef.get(); if (!jd.exists) throw new Error('Job not found.');
+  const job = jd.data(); const realm = await qboRealm(companyId);
+  if (job.qbJobId && job.qbJobRealm === realm) return job.qbJobId;
+  let parentId = null;
+  if (job.customerId) { try { parentId = await ensureQboCustomer(companyId, job.customerId); } catch (e) { parentId = null; } }
+  if (!parentId) parentId = await ensureQboParentByName(companyId, job.client || job.name, job);
+  const street = String(job.address || job.name || 'Job').split(',')[0].trim();
+  const display = `${street} - ${job.jobNumber || jobId.slice(-6)}`.replace(/[:\t\n]/g, ' ').slice(0, 100);
+  const ex = await qboFetch(companyId, 'GET', `query?query=${encodeURIComponent(`SELECT * FROM Customer WHERE DisplayName = '${qboEsc(display)}'`)}`);
+  let id = ex?.QueryResponse?.Customer?.[0]?.Id;
+  if (!id) {
+    const payload = { DisplayName: display, Job: true, ParentRef: { value: parentId }, BillWithParent: true };
+    if (job.address) payload.BillAddr = { Line1: job.address };
+    if (job.email) payload.PrimaryEmailAddr = { Address: job.email };
+    const c = await qboFetch(companyId, 'POST', 'customer', payload);
+    id = c?.Customer?.Id;
+    if (!id) throw new Error('QuickBooks did not return a job Id.');
+  }
+  await jobRef.update({ qbJobId: id, qbJobName: display, qbJobRealm: realm, qbJobSyncedAt: admin.firestore.FieldValue.serverTimestamp() });
+  return id;
+}
+const QBO_SOLD_STATUSES = ['Awaiting Deposit', 'To Be Scheduled', 'Permitting', 'Scheduled', 'In Progress', 'Customer Inspection', 'Occupancy Inspection', 'Inspection Pending', 'Complete'];
+async function qboConnected(companyId) {
+  const d = await admin.firestore().collection('companies').doc(companyId).collection('quickbooksTokens').doc('connection').get();
+  return d.exists && !!d.data().refreshTokenEncrypted;
 }
 
 // ensureQboEstimate
@@ -1177,7 +1231,8 @@ async function ensureQboEstimate(companyId, jobId, qbCustomerId) {
   if (propSnap.empty) return null;
   const propDoc = propSnap.docs[0];
   const prop = propDoc.data();
-  if (prop.qbEstimateId) return prop.qbEstimateId;
+  const _realmE = await qboRealm(companyId);
+  if (prop.qbEstimateId && prop.qbRealmId === _realmE) return prop.qbEstimateId;
 
   const itemId = await getDefaultQboItemId(companyId);
 
@@ -1226,7 +1281,7 @@ async function ensureQboEstimate(companyId, jobId, qbCustomerId) {
   const payload = { CustomerRef: { value: qbCustomerId }, Line: lines };
   const created = await qboFetch(companyId, 'POST', 'estimate', payload);
   const qbId = created?.Estimate?.Id;
-  if (qbId) await propDoc.ref.update({ qbEstimateId: qbId });
+  if (qbId) await propDoc.ref.update({ qbEstimateId: qbId, qbRealmId: _realmE });
   return qbId;
 }
 
@@ -1254,13 +1309,8 @@ exports.qbPushEstimate = functions.runWith({ secrets: ['QBO_CLIENT_ID', 'QBO_CLI
   const jobDoc = await db.collection('companies').doc(companyId).collection('jobs').doc(jobId).get();
   if (!jobDoc.exists) throw new functions.https.HttpsError('not-found', 'Job not found.');
   const job = jobDoc.data();
-  if (!job.customerId) {
-    throw new functions.https.HttpsError('failed-precondition',
-      'This job has no linked Customer record — open the job and set a Customer before pushing to QuickBooks.');
-  }
-
   try {
-    const qbCustomerId = await ensureQboCustomer(companyId, job.customerId);
+    const qbCustomerId = await ensureQboJob(companyId, jobId); // QBO_JOBS_V1
     const qbEstimateId = await ensureQboEstimate(companyId, jobId, qbCustomerId);
     if (!qbEstimateId) {
       throw new Error('No proposal found for this job to push.');
@@ -1294,12 +1344,8 @@ async function syncInvoiceToQbo(companyId, jobId, invoiceId) {
   const job = jobDoc.data();
   const inv = invDoc.data();
 
-  if (!job.customerId) {
-    throw new Error('This job has no linked Customer record - open the job and set a Customer before pushing to QuickBooks.');
-  }
-
-  // 1. Customer
-  const qbCustomerId = await ensureQboCustomer(companyId, job.customerId);
+  // 1. Customer: the job's own sub-customer under its customer (QBO_JOBS_V1)
+  const qbCustomerId = await ensureQboJob(companyId, jobId);
 
   // 2. Estimate (best-effort - a missing proposal doesn't block the invoice)
   try { await ensureQboEstimate(companyId, jobId, qbCustomerId); }
@@ -1308,7 +1354,8 @@ async function syncInvoiceToQbo(companyId, jobId, invoiceId) {
   // 3. Invoice
   const itemId = await getDefaultQboItemId(companyId);
   const total = inv.total || 0;
-  let qbInvoiceId = inv.qbInvoiceId;
+  const _realmI = await qboRealm(companyId);
+  let qbInvoiceId = inv.qbRealmId === _realmI ? inv.qbInvoiceId : null;
   if (qbInvoiceId) {
     // Updating requires the current SyncToken - QBO rejects updates
     // without the exact token it last handed out (optimistic locking).
@@ -1348,7 +1395,7 @@ async function syncInvoiceToQbo(companyId, jobId, invoiceId) {
     // on the connected company. Stored separately from the manual
     // paymentLink field (never overwritten) - the client falls back
     // to this automatically only when paymentLink is blank.
-    const update = { qbInvoiceId };
+    const update = { qbInvoiceId, qbRealmId: _realmI };
     if (created?.Invoice?.InvoiceLink) update.qbPaymentLink = created.Invoice.InvoiceLink;
     await invRef.update(update);
   }
@@ -2471,6 +2518,7 @@ exports.changeOrderAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID',
     try {
       const s = await xeroGetSettings(companyId);
       if (s.connected && s.setupDone) { const r = await syncInvoiceToXero(companyId, jobId, invRef.id); xeroOnlineUrl = (r && r.onlineUrl) || ''; xeroNote = ' and sent to Xero' + (r && r.number ? ' (' + r.number + ')' : ''); }
+      else if (await qboConnected(companyId)) { await syncInvoiceToQbo(companyId, jobId, invRef.id); xeroNote = ' and sent to QuickBooks'; } // QBO_JOBS_V1
     } catch (e) { xeroNote = ' — could not send to Xero: ' + e.message; console.error('CO auto-invoice Xero push failed:', e.message); }
     await jobRef.collection('logs').add({
       date: today, type: 'invoice_created', userName: 'Change order (auto)', companyId,
@@ -5506,4 +5554,47 @@ exports.invoiceOpen = functions.runWith({ timeoutSeconds: 30 }).https.onRequest(
     console.error('invoiceOpen failed', e.message);
     return res.redirect(302, fallback);
   }
+});
+
+// QBO_JOBS_V1: when a job becomes signed (moves into a sold status), make
+// its QuickBooks job right away. Quiet if QuickBooks isn't connected;
+// a failure is written to the job log.
+exports.qboJobOnSigned = functions.runWith({ secrets: ['QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'], timeoutSeconds: 60 })
+  .firestore.document('companies/{companyId}/jobs/{jobId}').onWrite(async (change, ctx) => {
+    if (!change.after.exists) return null;
+    const after = change.after.data(), before = change.before.exists ? change.before.data() : {};
+    if (!QBO_SOLD_STATUSES.includes(after.status) || QBO_SOLD_STATUSES.includes(before.status)) return null;
+    const { companyId, jobId } = ctx.params;
+    if (!(await qboConnected(companyId))) return null;
+    try {
+      const id = await ensureQboJob(companyId, jobId);
+      await change.after.ref.collection('logs').add({ date: new Date().toISOString().split('T')[0], type: 'qbo_job', companyId, jobId, userName: 'QuickBooks',
+        notes: `Job created in QuickBooks as "${(await change.after.ref.get()).data().qbJobName || id}".`, createdAt: admin.firestore.FieldValue.serverTimestamp() });
+    } catch (e) {
+      console.error('qboJobOnSigned failed', e.message);
+      await change.after.ref.collection('logs').add({ date: new Date().toISOString().split('T')[0], type: 'qbo_job_failed', companyId, jobId, userName: 'QuickBooks',
+        notes: 'Could not create this job in QuickBooks: ' + e.message, createdAt: admin.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+    }
+    return null;
+  });
+
+// QBO_JOBS_V1: one-time (repeatable) backfill — every signed/active job
+// gets its QuickBooks job. Owner / Office Manager only.
+exports.qbSyncJobs = functions.runWith({ secrets: ['QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'], timeoutSeconds: 300 }).https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  const companyId = context.auth.token.companyId;
+  const role = context.auth.token.role || '';
+  if (!companyId || (!['Owner', 'Office Manager'].includes(role) && context.auth.token.fullAccessOverride !== true)) throw new functions.https.HttpsError('permission-denied', 'Only an Owner or Office Manager can sync jobs to QuickBooks.');
+  if (!(await qboConnected(companyId))) throw new functions.https.HttpsError('failed-precondition', 'QuickBooks is not connected — connect it in Settings first.');
+  const snap = await admin.firestore().collection('companies').doc(companyId).collection('jobs').get();
+  const realm = await qboRealm(companyId);
+  let created = 0, already = 0; const failed = [];
+  for (const d of snap.docs) {
+    const j = d.data();
+    if (!QBO_SOLD_STATUSES.includes(j.status)) continue;
+    if (j.qbJobId && j.qbJobRealm === realm) { already++; continue; }
+    try { await ensureQboJob(companyId, d.id); created++; }
+    catch (e) { failed.push({ job: j.jobNumber || d.id, error: e.message }); }
+  }
+  return { created, already, failed };
 });
