@@ -5525,7 +5525,29 @@ exports.todoHatCOApproved = functions.firestore
 // (Xero's online invoice or Stripe). A Stripe checkout link expires after
 // 24h, so an expired/finished one is replaced with a fresh session for the
 // current balance. Bad or old links fall back to the JobsMetrix site.
-exports.invoiceOpen = functions.runWith({ timeoutSeconds: 30 }).https.onRequest(async (req, res) => {
+// PAY_FALLBACK_V1: when the invoice's online pay link can't work (Stripe or
+// Xero disconnected, or an expired Stripe session that can't be refreshed),
+// show the customer a clean page with the amount and how to pay instead of
+// a dead link, and alert the company right away.
+function payFallbackPage(co, inv, balance) {
+  const e = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const name = co.companyName || 'Your contractor';
+  const amt = '$' + Number(balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const payTo = String(co.checkPayableTo || co.companyName || '').trim();
+  const phone = String(co.phone || '').trim();
+  const email = String(co.email || '').trim();
+  const addr = String(co.address || '').trim();
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invoice ${e(inv.number || '')} - ${e(name)}</title>
+<style>body{margin:0;background:#f4f4f5;font-family:-apple-system,Segoe UI,Arial,sans-serif;color:#111827}.w{max-width:520px;margin:32px auto;padding:0 16px}.c{background:#fff;border-radius:14px;padding:28px;box-shadow:0 1px 3px rgba(0,0,0,.08)}h1{font-size:1.25rem;margin:0 0 4px}.m{color:#6b7280;font-size:.9rem}.amt{font-size:2rem;font-weight:800;color:#d97706;margin:18px 0 4px}.b{background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin-top:18px;font-size:.92rem;line-height:1.5}a{color:#d97706;font-weight:700}</style></head>
+<body><div class="w"><div class="c"><h1>${e(name)}</h1><div class="m">Invoice ${e(inv.number || '')}</div>
+<div class="amt">${amt}</div><div class="m">Amount due</div>
+<div class="b"><strong>Online payment is being updated right now.</strong><br>Thank you for trying to pay. We've been notified and will send you a new payment link shortly. Nothing was charged.</div>
+${(phone || email) ? `<div class="b"><strong>Questions or want to pay now?</strong><br>${phone ? `Call or text <a href="tel:${e(phone.replace(/[^0-9+]/g, ''))}">${e(phone)}</a>` : ''}${phone && email ? '<br>' : ''}${email ? `Email <a href="mailto:${e(email)}">${e(email)}</a>` : ''}</div>` : ''}
+${payTo ? `<div class="b"><strong>Pay by check</strong><br>Make checks payable to <strong>${e(payTo)}</strong>${addr ? `<br>Mail to: ${e(addr)}` : ''}<br><span class="m">Please write the invoice number on your check.</span></div>` : ''}
+</div></div></body></html>`;
+}
+
+exports.invoiceOpen = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_KEY'], timeoutSeconds: 30 }).https.onRequest(async (req, res) => {
   const fallback = 'https://jobsmetrix.com/';
   try {
     const [companyId, jobId, invoiceId, tok] = String(req.query.t || '').split('~');
@@ -5542,11 +5564,15 @@ exports.invoiceOpen = functions.runWith({ timeoutSeconds: 30 }).https.onRequest(
     if (first) upd.viewedAt = admin.firestore.FieldValue.serverTimestamp();
     let target = inv.payTarget;
     const balance = Math.round(((inv.total || 0) - (inv.amtPaid || 0)) * 100) / 100;
-    if (/checkout\.stripe\.com/.test(target) && inv.stripeCheckoutSessionId && balance > 0 && inv.status !== 'Paid') {
+    const unpaid = balance > 0 && inv.status !== 'Paid';
+    let payOk = true;
+    if (unpaid && /checkout\.stripe\.com/.test(target)) {
+      payOk = false;
       try {
         const stripe = await getStripeClientForCompany(companyId);
-        const sess = await stripe.checkout.sessions.retrieve(inv.stripeCheckoutSessionId);
-        if (sess.status !== 'open') {
+        const sess = inv.stripeCheckoutSessionId ? await stripe.checkout.sessions.retrieve(inv.stripeCheckoutSessionId) : { status: 'expired' };
+        if (sess.status === 'open') payOk = true;
+        else {
           const jobDoc = await jobRef.get(); const job = jobDoc.data() || {};
           const ns = await stripe.checkout.sessions.create({
             mode: 'payment', payment_method_types: ['card', 'us_bank_account'],
@@ -5559,8 +5585,40 @@ exports.invoiceOpen = functions.runWith({ timeoutSeconds: 30 }).https.onRequest(
           });
           target = ns.url;
           Object.assign(upd, { payTarget: ns.url, paymentLink: ns.url, stripeCheckoutSessionId: ns.id, stripeCheckoutSessionCreatedAt: admin.firestore.FieldValue.serverTimestamp() });
+          payOk = true;
         }
       } catch (e) { console.warn('invoiceOpen: Stripe refresh failed', e.message); }
+    } else if (unpaid && /xero\.com/i.test(target)) {
+      const xr = await xeroRef(companyId).get().catch(() => null);
+      payOk = !!(xr && xr.exists);
+    }
+    if (!payOk) {
+      const cs = await db.collection('companies').doc(companyId).collection('settings').doc('company').get().catch(() => null);
+      const co = (cs && cs.exists) ? cs.data() : {};
+      const jobDoc = await jobRef.get().catch(() => null); const job = (jobDoc && jobDoc.exists) ? jobDoc.data() : {};
+      const lastAlert = inv.payUnavailableAlertAt && inv.payUnavailableAlertAt.toMillis ? inv.payUnavailableAlertAt.toMillis() : 0;
+      upd.payUnavailableAt = admin.firestore.FieldValue.serverTimestamp();
+      if (Date.now() - lastAlert > 60 * 60 * 1000) {
+        upd.payUnavailableAlertAt = admin.firestore.FieldValue.serverTimestamp();
+        const amt = '$' + balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const who = job.client || 'A customer';
+        await jobRef.collection('logs').add({
+          date: new Date().toISOString().split('T')[0], type: 'pay_link_unavailable', companyId, jobId, userName: 'Customer',
+          notes: `${who} tried to pay invoice ${inv.number || ''} (${amt}) but online payment isn't connected. Send them a new payment link.`,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        }).catch(() => {});
+        if (co.email) {
+          await sendBrandedEmail(companyId, {
+            to: co.email, toName: co.companyName || '', jobId, docType: 'alert', sentBy: 'JobsMetrix',
+            subject: `ACTION NEEDED: ${who} tried to pay ${amt} and couldn't`,
+            bodyHtml: `<p><strong>${who}</strong> just opened the Pay Now link for invoice <strong>${inv.number || ''}</strong> on <strong>${job.name || ''}</strong> (${amt} due), but online payment isn't connected right now (the old Stripe/Xero link no longer works).</p><p>They were shown a page saying a new payment link is coming, with your phone, email and check instructions. Connect QuickBooks Payments and resend the invoice, or reach out to them directly.</p>`,
+            bodyText: `${who} tried to pay invoice ${inv.number || ''} on ${job.name || ''} (${amt}) but online payment isn't connected. Connect QuickBooks Payments and resend the invoice, or contact them directly.`,
+          }).catch(e => console.warn('invoiceOpen: alert email failed', e.message));
+        }
+      }
+      await invRef.update(upd).catch(e => console.warn('invoiceOpen: update failed', e.message));
+      res.set('Cache-Control', 'no-store');
+      return res.status(200).send(payFallbackPage(co, inv, balance));
     }
     await invRef.update(upd).catch(e => console.warn('invoiceOpen: update failed', e.message));
     if (first) {
