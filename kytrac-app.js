@@ -39506,3 +39506,118 @@ async function xactImport() {
   } catch (e) { alert('Import stopped: ' + e.message); if (btn) { btn.disabled = false; btn.textContent = 'Try again'; } }
 }
 window.xactImport = xactImport;
+
+// FIN_SNAPSHOT_V1 (Travis 12/7/26): one-tap Financial Snapshot -- every job's
+// contract value, invoiced / collected / still owed, cost, and the locked
+// waterfall (JTXD Pool, Retained Earnings, Travis pay) -- as a PDF plus a CSV,
+// so the numbers can be handed to an outside tool (or an accountant) without
+// giving anyone a login.
+async function openFinancialSnapshot(btn) {
+  if (currentUserRole !== 'Owner') { alert('Only an Owner can export the Financial Snapshot.'); return; }
+  const orig = btn ? btn.innerHTML : '';
+  const busy = t => { if (btn) btn.innerHTML = '<span class="kt-nav-icon">⏳</span> ' + t; };
+  try {
+    busy('Gathering jobs…');
+    const SOLD = ['Awaiting Deposit', 'To Be Scheduled', 'Permitting', 'Scheduled', 'In Progress', 'Customer Inspection', 'Inspection Pending', 'Complete', 'Closed Won', 'Closed', 'Paid'];
+    const jobs = (conJobs || []).filter(j => j && j.status !== 'Closed Lost' && j.jobType !== 'TRAINING' && !/^TRAINING/i.test(j.name || ''));
+    const n = v => Number(v) || 0;
+    const money = v => (v < 0 ? '-' : '') + '$' + Math.abs(Math.round(v)).toLocaleString('en-US');
+    const today = new Date();
+    const monthKey = d => d.slice(0, 7);
+    const months = []; for (let i = 11; i >= 0; i--) { const d = new Date(today.getFullYear(), today.getMonth() - i, 1); months.push(d.toISOString().slice(0, 7)); }
+    const cashByMonth = Object.fromEntries(months.map(m => [m, 0]));
+    const rows = [];
+    let i = 0;
+    for (const j of jobs) {
+      i++; busy(`Job ${i} of ${jobs.length}…`);
+      const value = (typeof getJobValue === 'function' ? n(getJobValue(j)) : 0) || (SOLD.includes(j.status) ? n(j.estPrice) : 0);
+      const invSnap = await coll('jobs').doc(j.id).collection('invoices').get().catch(() => null);
+      let invoiced = 0, collected = 0;
+      (invSnap ? invSnap.docs : []).forEach(d => {
+        const v = d.data(); if (v.status === 'Void') return;
+        invoiced += n(v.total); collected += n(v.amtPaid);
+        const pd = String(v.paidDate || '');
+        if (n(v.amtPaid) > 0 && pd && cashByMonth[monthKey(pd)] !== undefined) cashByMonth[monthKey(pd)] += n(v.amtPaid);
+      });
+      let mb = null;
+      if (SOLD.includes(j.status)) { try { mb = await getJobMarginBoth(j.id, false); } catch (e) {} }
+      const tm = mb ? (j.status === 'Complete' || j.status === 'Closed' || j.status === 'Paid' ? mb.tmA : mb.tmE) : null;
+      rows.push({
+        number: j.jobNumber || j.name || '', address: j.address || j.name || '', client: j.client || '', status: j.status || '',
+        sold: SOLD.includes(j.status), value, invoiced, collected, owed: Math.max(0, invoiced - collected),
+        notInvoiced: Math.max(0, value - invoiced), estCost: n(j.estCost),
+        spent: mb && mb.info ? n(mb.info.spentToDate) : 0,
+        pool: tm ? n(tm.jtxdActual) : 0, retained: tm ? n(tm.retainedEarnings) : 0, travisPay: tm ? n(tm.travisDraw) : 0,
+        basis: tm ? (tm === mb.tmA ? 'Actual' : 'Estimate') : '',
+      });
+    }
+    const sold = rows.filter(r => r.sold), open = rows.filter(r => !r.sold);
+    const sum = (a, k) => a.reduce((s, r) => s + r[k], 0);
+    const T = {
+      soldValue: sum(sold, 'value'), invoiced: sum(rows, 'invoiced'), collected: sum(rows, 'collected'), owed: sum(rows, 'owed'),
+      notInvoiced: sum(sold, 'notInvoiced'), spent: sum(sold, 'spent'), pool: sum(sold, 'pool'), retained: sum(sold, 'retained'), travisPay: sum(sold, 'travisPay'),
+      openBids: sum(open, 'value') || open.reduce((s, r) => s + 0, 0),
+    };
+    const last3 = months.slice(-3).reduce((s, m) => s + cashByMonth[m], 0) / 3;
+    let co = 'JTXD Contracting'; try { const cd = await coll('settings').doc('company').get(); if (cd.exists && cd.data().companyName) co = cd.data().companyName; } catch (e) {}
+    const stamp = today.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const kpi = (l, v, s) => `<div class="k"><div class="kl">${l}</div><div class="kv">${v}</div>${s ? `<div class="ks">${s}</div>` : ''}</div>`;
+    const html = `<div id="fsRoot" style="font-family:Arial,Helvetica,sans-serif;color:#111;width:780px;padding:6px">
+<style>#fsRoot h1{font-size:20px;margin:0}#fsRoot h2{font-size:14px;margin:18px 0 6px;border-bottom:2px solid #d97706;padding-bottom:3px}
+#fsRoot .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#fsRoot .k{border:1px solid #ddd;border-radius:6px;padding:7px}
+#fsRoot .kl{font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#666}#fsRoot .kv{font-size:16px;font-weight:700}#fsRoot .ks{font-size:9px;color:#666}
+#fsRoot table{width:100%;border-collapse:collapse;font-size:9px}#fsRoot th{background:#f3f4f6;text-align:left;padding:4px}#fsRoot td{padding:3px 4px;border-bottom:1px solid #eee}
+#fsRoot td.r,#fsRoot th.r{text-align:right}#fsRoot p{font-size:10px;line-height:1.45;margin:4px 0}#fsRoot tr{page-break-inside:avoid}</style>
+<h1>${esc(co)} — Financial Snapshot</h1><div style="font-size:11px;color:#555">From JobsMetrix · ${stamp}</div>
+<h2>Summary</h2><div class="g">
+${kpi('Sold work (contract value)', money(T.soldValue), sold.length + ' signed jobs')}
+${kpi('Collected to date', money(T.collected), 'all invoices')}
+${kpi('Invoiced, not yet paid', money(T.owed), 'accounts receivable')}
+${kpi('Sold, not yet invoiced', money(T.notInvoiced), 'future billing')}
+${kpi('Spent on sold jobs', money(T.spent), 'receipts, bills, subs, labor')}
+${kpi('JTXD Pool (sold jobs)', money(T.pool), 'labor billed − real labor − Jason − fees')}
+${kpi('Retained Earnings (sold jobs)', money(T.retained), 'after overhead, marketing, flex, taxes')}
+${kpi('Travis pay from these jobs', money(T.travisPay), 'locked formula share of Retained Earnings')}
+</div>
+<h2>Cash collected by month (last 12 months)</h2>
+<table><tr>${months.map(m => `<th class="r">${m.slice(5)}/${m.slice(2, 4)}</th>`).join('')}</tr><tr>${months.map(m => `<td class="r">${money(cashByMonth[m])}</td>`).join('')}</tr></table>
+<p>Average collected per month, last 3 months: <b>${money(last3)}</b>.</p>
+<h2>Sold jobs</h2>
+<table><tr><th>Job</th><th>Client</th><th>Status</th><th class="r">Value</th><th class="r">Collected</th><th class="r">Owed</th><th class="r">Not invoiced</th><th class="r">Spent</th><th class="r">Ret. Earnings</th><th class="r">Travis pay</th><th>Basis</th></tr>
+${sold.map(r => `<tr><td>${esc(r.number)}<br><span style="color:#666">${esc(r.address)}</span></td><td>${esc(r.client)}</td><td>${esc(r.status)}</td><td class="r">${money(r.value)}</td><td class="r">${money(r.collected)}</td><td class="r">${money(r.owed)}</td><td class="r">${money(r.notInvoiced)}</td><td class="r">${money(r.spent)}</td><td class="r">${money(r.retained)}</td><td class="r">${money(r.travisPay)}</td><td>${r.basis}</td></tr>`).join('')}
+</table>
+${open.length ? `<h2>Open bids and leads (not sold)</h2><table><tr><th>Job</th><th>Client</th><th>Status</th><th class="r">Estimate</th></tr>${open.map(r => `<tr><td>${esc(r.number)} · ${esc(r.address)}</td><td>${esc(r.client)}</td><td>${esc(r.status)}</td><td class="r">${money(n((jobs.find(j => (j.jobNumber || j.name) === r.number) || {}).estPrice))}</td></tr>`).join('')}</table>` : ''}
+<h2>What this does NOT include</h2>
+<p>Company bills outside of jobs (rent, insurance, software, vehicles, loans), bank balances, and payroll that isn't charged to a job. Those live in QuickBooks and the bank. For a true "can I afford to pay myself" answer, pair this with the QuickBooks Profit &amp; Loss, A/P Aging and current bank balances.</p>
+<p>"Basis": Estimate = the job's estimate run through the locked formulas; Actual = real costs recorded on a completed job.</p>
+</div>`;
+    // CSV for spreadsheets / AI tools
+    busy('Making files…');
+    const csvCell = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const cols = ['number', 'address', 'client', 'status', 'sold', 'value', 'invoiced', 'collected', 'owed', 'notInvoiced', 'estCost', 'spent', 'pool', 'retained', 'travisPay', 'basis'];
+    const csv = [cols.join(',')].concat(rows.map(r => cols.map(c => csvCell(typeof r[c] === 'number' ? Math.round(r[c] * 100) / 100 : r[c])).join(','))).join('\n')
+      + '\n\nMonth,Collected\n' + months.map(m => m + ',' + Math.round(cashByMonth[m] * 100) / 100).join('\n');
+    const base = 'Financial_Snapshot_' + today.toISOString().slice(0, 10);
+    const csvFile = new File([csv], base + '.csv', { type: 'text/csv' });
+    await loadHtml2Pdf();
+    const holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:-10000px;top:0;background:#fff'; holder.innerHTML = html; document.body.appendChild(holder);
+    let pdfBlob;
+    try {
+      pdfBlob = await window.html2pdf().set({ margin: [8, 8, 10, 8], filename: base + '.pdf', image: { type: 'jpeg', quality: 0.95 },
+        html2canvas: { scale: 2, backgroundColor: '#ffffff', windowWidth: 800 }, jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.k'] } }).from(holder.firstElementChild).outputPdf('blob');
+    } finally { holder.remove(); }
+    const pdfFile = new File([pdfBlob], base + '.pdf', { type: 'application/pdf' });
+    const files = [pdfFile, csvFile];
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files, title: 'Financial Snapshot' }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+  } catch (e) {
+    alert('Could not make the Financial Snapshot: ' + e.message);
+  } finally { if (btn) btn.innerHTML = orig; }
+}
+window.openFinancialSnapshot = openFinancialSnapshot;
+// FIN_SNAPSHOT_V1: show the nav button to Owners only, once the role is known.
+(function () { const t = setInterval(() => { if (typeof currentUserRole !== 'undefined' && currentUserRole) { const b = document.getElementById('navFinSnapshot'); if (b) b.style.display = currentUserRole === 'Owner' ? '' : 'none'; clearInterval(t); } }, 1000); })();
