@@ -303,7 +303,10 @@ service cloud.firestore {
         // keep working exactly as they do today - no more open than the
         // current (rules-less) deployment, while the authenticated
         // team-member side below is the part that's actually tightened.
-        allow read: if inCompany(companyId) || request.auth == null;
+        // SEC_PORTAL_LOCK_V1 (12/7/26): anonymous visitors may GET a single job
+        // by its id (the portal), but may never LIST a company's jobs.
+        allow get: if inCompany(companyId) || request.auth == null;
+        allow list: if inCompany(companyId);
         // Any authenticated team member can update job fields (status,
         // notes - daily logs live under here too). Anonymous portal
         // writes are scoped narrowly in the specific subcollections
@@ -338,6 +341,9 @@ service cloud.firestore {
           // (marking paid, etc.) stay team-only.
           allow read: if inCompany(companyId) && hasFullAccess() || request.auth == null;
           allow write: if inCompany(companyId) && hasFullAccess();
+          // SEC_PORTAL_LOCK_V1: the portal only records that the customer saw it.
+          allow update: if request.auth == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt']);
         }
         match /expenses/{expenseId} {
           // Materials purchases (e.g. a team member buying drywall at
@@ -357,13 +363,21 @@ service cloud.firestore {
         match /changeorders/{coId} {
           allow read: if inCompany(companyId) && hasFullAccess() || request.auth == null;
           allow write: if inCompany(companyId) && hasFullAccess();
+          // SEC_PORTAL_LOCK_V1: customer can view, approve (sign) or decline -- no price/scope edits.
+          allow update: if request.auth == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt', 'lastPortalToken', 'status', 'signedByName', 'signatureDataUrl', 'respondedAt', 'declineReason'])
+            && (request.resource.data.status == resource.data.status || request.resource.data.status in ['Approved', 'Declined']);
         }
         match /proposals/{propId} {
           // Portal both reads (view proposal) AND writes (e-signature
           // capture, decline) here anonymously - same bearer-token
           // caveat as the job doc above applies to both directions.
           allow read: if inCompany(companyId) && hasFullAccess() || request.auth == null;
-          allow write: if (inCompany(companyId) && hasFullAccess()) || request.auth == null;
+          allow write: if inCompany(companyId) && hasFullAccess();
+          // SEC_PORTAL_LOCK_V1: customer can view, sign or decline -- no create/delete, no price edits.
+          allow update: if request.auth == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt', 'lastPortalToken', 'status', 'signedByName', 'signatureDataUrl', 'respondedAt', 'declineReason'])
+            && (request.resource.data.status == resource.data.status || request.resource.data.status in ['approved', 'declined']);
         }
         match /lienWaivers/{waiverId} {
           // Team members create waivers; portal visitors (anonymous) update
@@ -417,7 +431,15 @@ service cloud.firestore {
         // (phases, logs) and writes (messages) here anonymously, same
         // bearer-token caveat as above.
         match /{subcollection}/{docId} {
-          allow read, write: if !(jobId in ['_owner', '_company']) && (inCompany(companyId) || request.auth == null);
+          allow read, write: if !(jobId in ['_owner', '_company']) && inCompany(companyId);
+          // SEC_PORTAL_LOCK_V1 (12/7/26): anonymous portal visitors can read only
+          // the timeline (phases), activity (logs) and messages, and can only ADD
+          // a log entry or a customer message. They can no longer write to
+          // invoices, sub payments, change orders, receipts or anything else.
+          allow read: if !(jobId in ['_owner', '_company']) && request.auth == null
+            && subcollection in ['phases', 'logs', 'messages'];
+          allow create: if !(jobId in ['_owner', '_company']) && request.auth == null
+            && (subcollection == 'logs' || (subcollection == 'messages' && request.resource.data.fromCustomer == true));
           // OWNER_PORTAL_V1: jobs/_owner (Owner Portal: EOS, V/TO, meetings)
           // and jobs/_company (Company Receipts) are virtual job ids with no
           // job doc -- readable and writable ONLY by Travis and Jason.
@@ -448,7 +470,10 @@ service cloud.firestore {
     match /portalTokens/{token} {
       // Anonymous portal visitors read by knowing the token (bearer-token
       // model - see the caveat on the jobs match above).
-      allow read: if true;
+      // SEC_PORTAL_LOCK_V1: anyone holding a token can GET it; nobody can LIST
+      // all tokens without signing in (that leaked every job id).
+      allow get: if true;
+      allow list: if signedIn();
       // shareCustomerPortal() in kytrac-app.js writes these directly from
       // the browser when a team member generates a share link - NOT via
       // a Cloud Function as originally assumed here, which is what broke
