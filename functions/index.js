@@ -5661,7 +5661,11 @@ exports.qboJobOnSigned = functions.runWith({ secrets: ['QBO_CLIENT_ID', 'QBO_CLI
 
 // QBO_JOBS_V1: one-time (repeatable) backfill — every signed/active job
 // gets its QuickBooks job. Owner / Office Manager only.
-exports.qbSyncJobs = functions.runWith({ secrets: ['QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'], timeoutSeconds: 300 }).https.onCall(async (data, context) => {
+// QBO_SYNC_CLOSED_V1 (Travis 12/7/26): {includeClosed:true} also sends finished
+// jobs (Closed Won / Closed Completed) so past customers exist in QuickBooks
+// for bank reconciliation. Closed Lost and leads are never sent.
+const QBO_CLOSED_STATUSES = ['Closed Won', 'Closed Completed', 'Closed', 'Paid', 'Completed'];
+exports.qbSyncJobs = functions.runWith({ secrets: ['QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'], timeoutSeconds: 540 }).https.onCall(async (data, context) => {
   if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
   const companyId = context.auth.token.companyId;
   const role = context.auth.token.role || '';
@@ -5672,7 +5676,7 @@ exports.qbSyncJobs = functions.runWith({ secrets: ['QBO_CLIENT_ID', 'QBO_CLIENT_
   let created = 0, already = 0; const failed = [];
   for (const d of snap.docs) {
     const j = d.data();
-    if (!QBO_SOLD_STATUSES.includes(j.status)) continue;
+    if (!QBO_SOLD_STATUSES.includes(j.status) && !(data && data.includeClosed && QBO_CLOSED_STATUSES.includes(j.status))) continue;
     if (j.qbJobId && j.qbJobRealm === realm) { already++; continue; }
     try { await ensureQboJob(companyId, d.id); created++; }
     catch (e) { failed.push({ job: j.jobNumber || d.id, error: e.message }); }
