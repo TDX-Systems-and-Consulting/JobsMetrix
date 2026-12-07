@@ -5698,3 +5698,195 @@ exports.qboPaymentPullScheduled = functions.runWith({ secrets: ['QBO_CLIENT_ID',
     }
     return null;
   });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// L10_PACKET_V1 (Travis 12/7/26): the Friday Level 10 meeting, prepared before
+// anyone opens JobsMetrix. Every Friday 6:30 AM Central (and on demand from the
+// Level 10 page) this builds a packet -- Scorecard (auto numbers recomputed
+// server-side and saved into this week's column), headlines (payments, signed,
+// finished, new leads), money (collected, owed, A/R, sold-not-invoiced),
+// next-14-days schedule by team, Rocks, To-Dos and open Issues -- stores it at
+// jobs/_owner/l10Packets/{week} and emails it to settings/l10Packet.to.
+// Bank balances stay typed in by hand (no Bluevine connection).
+// ─────────────────────────────────────────────────────────────────────────────
+const L10_ACTIVE = ['Awaiting Deposit', 'To Be Scheduled', 'Permitting', 'Scheduled', 'In Progress', 'Customer Inspection', 'Occupancy Inspection', 'Inspection Pending'];
+function l10ChiDate(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d || new Date()); }
+function l10AddDays(ymd, n) { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function l10WeekRange(todayYmd) {
+  const d = new Date(todayYmd + 'T12:00:00Z'); const dow = d.getUTCDay();
+  const start = l10AddDays(todayYmd, dow === 0 ? -6 : 1 - dow), end = l10AddDays(start, 6);
+  return { start, end, startMs: Date.parse(start + 'T06:00:00Z'), endMs: Date.parse(l10AddDays(end, 1) + 'T05:59:59Z') };
+}
+function l10Ms(v) { if (!v) return 0; if (typeof v === 'number') return v; if (v.toMillis) return v.toMillis(); const t = Date.parse(v); return isNaN(t) ? 0 : t; }
+const l10Esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const l10Money = v => (v < 0 ? '-' : '') + '$' + Math.abs(Math.round(Number(v) || 0)).toLocaleString('en-US');
+
+async function buildL10Packet(companyId) {
+  const db = admin.firestore();
+  const co = db.collection('companies').doc(companyId);
+  const today = l10ChiDate();
+  const wr = l10WeekRange(today);
+  const jobsSnap = await co.collection('jobs').get();
+  const jobs = jobsSnap.docs.filter(d => d.id !== '_owner').map(d => ({ id: d.id, ...d.data() })).filter(j => !j.archived);
+  const jobVal = j => Number(j.contractValue) || Number(j.estPrice) || 0;
+  const label = j => (j.address || j.name || j.jobNumber || '').split(',')[0];
+
+  // Invoices for jobs that can carry money
+  const moneyJobs = jobs.filter(j => L10_ACTIVE.includes(j.status) || ['Complete', 'Closed Completed', 'Closed Won'].includes(j.status));
+  let collectedWk = 0, dueUnpaid = 0, owedFinished = 0, arTotal = 0, soldNotInvoiced = 0;
+  const payments = [];
+  await Promise.all(moneyJobs.map(async j => {
+    const s = await co.collection('jobs').doc(j.id).collection('invoices').get().catch(() => null);
+    let invoiced = 0;
+    (s ? s.docs : []).forEach(d => {
+      const inv = d.data();
+      if (String(inv.status || '').toLowerCase() === 'draft' || inv.voided || inv.status === 'Void') return;
+      const total = Number(inv.total) || 0, paid = Number(inv.amtPaid) || 0, bal = Math.max(0, total - paid);
+      invoiced += total;
+      if (inv.paidDate && inv.paidDate >= wr.start && inv.paidDate <= wr.end && paid > 0) { collectedWk += paid; payments.push({ who: j.client || '', job: label(j), num: inv.number || '', amt: paid }); }
+      if (bal > 0.005 && inv.dueDate && inv.dueDate <= wr.end) dueUnpaid += bal;
+      if (bal > 0.005) arTotal += bal;
+      if (bal > 0.005 && ['Customer Inspection', 'Occupancy Inspection', 'Inspection Pending', 'Complete', 'Closed Completed'].includes(j.status)) owedFinished += bal;
+    });
+    if (L10_ACTIVE.includes(j.status)) soldNotInvoiced += Math.max(0, jobVal(j) - invoiced);
+  }));
+
+  // Scorecard auto numbers (same rules as the Level 10 page)
+  const inProg = jobs.filter(j => j.status === 'In Progress');
+  const auto = {};
+  if (collectedWk + dueUnpaid > 0) auto.pctCollected = Math.round(collectedWk / (collectedWk + dueUnpaid) * 100);
+  auto.moneyOwed = Math.round(owedFinished);
+  auto.jobsDelayed = inProg.filter(j => j.endDate && j.endDate < today).length;
+  auto.awaitingInspect = jobs.filter(j => ['Customer Inspection', 'Inspection Pending', 'Occupancy Inspection'].includes(j.status)).length;
+  const byLead = {};
+  jobs.filter(j => ['Scheduled', 'In Progress', 'Permitting'].includes(j.status) && j.endDate).forEach(j => {
+    const lead = j.superintendent || j.teamLead || 'Unassigned';
+    if (!byLead[lead] || j.endDate > byLead[lead]) byLead[lead] = j.endDate;
+  });
+  const dd = Object.values(byLead).map(e => Math.max(0, Math.round((Date.parse(e + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 864e5)));
+  auto.daysBooked = dd.length ? Math.min(...dd) : 0;
+  let missing = 0;
+  await Promise.all(inProg.map(async j => {
+    const ref = co.collection('jobs').doc(j.id);
+    const [r, e] = await Promise.all([ref.collection('receipts').get().catch(() => null), ref.collection('expenses').get().catch(() => null)]);
+    let hit = false;
+    if (r) r.forEach(d => { const ms = l10Ms(d.data().createdAt); if (ms >= wr.startMs && ms <= wr.endMs) hit = true; });
+    if (e) e.forEach(d => { const x = d.data(); if (x.date && x.date >= wr.start && x.date <= wr.end) hit = true; });
+    if (!hit) missing++;
+  }));
+  auto.missingReceipts = missing;
+  const leadsSnap = await co.collection('leads').get().catch(() => null);
+  let appts = 0, hips = 0, won = 0; const newLeads = [];
+  (leadsSnap ? leadsSnap.docs : []).forEach(d => {
+    const l = d.data();
+    (l.activity || []).forEach(a => { if (a.at >= wr.startMs && a.at <= wr.endMs && a.by !== 'auto') { if (a.type === 'appt' || a.type === 'lunch') appts++; if (a.type === 'hipshot') hips++; } });
+    if (!l.isActivityLog && l.wonAt >= wr.startMs && l.wonAt <= wr.endMs) won++;
+    const c = l10Ms(l.createdAt) || ((l.activity || [])[0] || {}).at || 0;
+    if (!l.isActivityLog && c >= wr.startMs && c <= wr.endMs) newLeads.push(l.name || l.contactName || l.company || 'New lead');
+  });
+  auto.salesAppts = appts; auto.hipshots = hips; auto.salesClosed = won;
+
+  // Owner-portal data
+  const op = co.collection('jobs').doc('_owner');
+  const [mS, rS, tS, iS] = await Promise.all(['metrics', 'rocks', 'todos', 'issues'].map(n => op.collection(n).get().catch(() => ({ docs: [] }))));
+  const metrics = mS.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
+  for (const m of metrics) {
+    const v = m.auto ? auto[m.auto] : undefined;
+    if (v === undefined || v === null || Number.isNaN(v)) continue;
+    if ((m.values || {})[wr.start] === v) continue;
+    await op.collection('metrics').doc(m.id).update({ ['values.' + wr.start]: v, autoUpdatedMs: Date.now() }).catch(() => {});
+    m.values = { ...(m.values || {}), [wr.start]: v };
+  }
+  const q = (() => { const [y, mo] = today.split('-').map(Number); return y + '-Q' + (Math.floor((mo - 1) / 3) + 1); })();
+  const rocks = rS.docs.map(d => d.data()).filter(r => !r.quarter || r.quarter === q);
+  const todosAll = tS.docs.map(d => d.data());
+  const todosOpen = todosAll.filter(t => !t.done);
+  const todosDone = todosAll.filter(t => t.done && t.doneAt && t.doneAt >= l10AddDays(wr.start, -7));
+  const issues = iS.docs.map(d => d.data()).filter(i => i.status !== 'Solved' && i.list !== 'Long-term').sort((a, b) => (a.priority || 99) - (b.priority || 99) || (a.createdAtMs || 0) - (b.createdAtMs || 0));
+
+  // Headlines
+  const signed = jobs.filter(j => { const ms = l10Ms(j.signedAt); return ms >= wr.startMs && ms <= wr.endMs; });
+  const finished = jobs.filter(j => { const ms = l10Ms(j.completedAt); return ms >= wr.startMs && ms <= wr.endMs; });
+
+  // Schedule, next 14 days
+  const horizon = l10AddDays(today, 14);
+  const sched = jobs.filter(j => ['Scheduled', 'In Progress', 'Permitting', 'To Be Scheduled'].includes(j.status) && j.startDate && j.startDate <= horizon && (!j.endDate || j.endDate >= today))
+    .sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
+  const unscheduled = jobs.filter(j => ['To Be Scheduled', 'Awaiting Deposit'].includes(j.status) && !j.startDate);
+
+  // HTML
+  const on = (m, v) => { if (v === undefined || v === null || v === '' || m.goal === '' || m.goal == null) return null; const g = Number(m.goal); return m.higherIsBetter === false ? Number(v) <= g : Number(v) >= g; };
+  const fmt = (m, v) => v === undefined || v === null || v === '' ? '—' : (m.unit === '$' ? l10Money(v) : m.unit === '%' ? v + '%' : String(v));
+  const th = 'style="text-align:left;padding:6px 8px;background:#f3f4f6;font-size:12px;border-bottom:1px solid #e5e7eb"';
+  const td = 'style="padding:6px 8px;font-size:13px;border-bottom:1px solid #f0f0f0;vertical-align:top"';
+  const tdr = 'style="padding:6px 8px;font-size:13px;border-bottom:1px solid #f0f0f0;text-align:right;white-space:nowrap"';
+  const h2 = t => `<h2 style="font-size:16px;color:#b45309;border-bottom:2px solid #d97706;padding-bottom:4px;margin:22px 0 8px">${t}</h2>`;
+  const pill = (t, c) => `<span style="font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid ${c};color:${c}">${l10Esc(t)}</span>`;
+  const sc = metrics.map(m => { const v = (m.values || {})[wr.start]; const ok = on(m, v);
+    return `<tr><td ${td}>${l10Esc(m.name)}${m.auto ? ' <span style="color:#2563eb;font-size:11px">⚡</span>' : ''}</td><td ${td}>${l10Esc(m.owner || '')}</td><td ${tdr}>${m.higherIsBetter === false ? '≤' : '≥'} ${l10Esc(fmt(m, m.goal))}</td><td ${tdr}><b style="color:${ok === false ? '#dc2626' : ok ? '#059669' : '#6b7280'}">${l10Esc(fmt(m, v))}</b></td></tr>`; }).join('');
+  const offTrack = metrics.filter(m => on(m, (m.values || {})[wr.start]) === false).length;
+  const blanks = metrics.filter(m => { const v = (m.values || {})[wr.start]; return v === undefined || v === null || v === ''; }).map(m => m.name);
+  const kpi = (l, v) => `<td style="padding:8px 10px;border:1px solid #e5e7eb;border-radius:6px"><div style="font-size:11px;color:#6b7280;text-transform:uppercase">${l}</div><div style="font-size:18px;font-weight:800">${v}</div></td>`;
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#111;max-width:760px">
+<h1 style="font-size:22px;margin:0">Level 10 — Friday ${l10Esc(today)}</h1>
+<div style="color:#6b7280;font-size:13px">Week of ${wr.start} to ${wr.end} · prepared automatically by JobsMetrix</div>
+${h2('At a glance')}
+<table cellspacing="6" style="width:100%"><tr>${kpi('Collected this week', l10Money(collectedWk))}${kpi('Owed on finished jobs', l10Money(owedFinished))}${kpi('All unpaid invoices', l10Money(arTotal))}${kpi('Sold, not yet invoiced', l10Money(soldNotInvoiced))}</tr></table>
+${h2(`Scorecard · ${metrics.length - offTrack - blanks.length} on track · ${offTrack} off track`)}
+${metrics.length ? `<table style="width:100%;border-collapse:collapse"><tr><th ${th}>Measurable</th><th ${th}>Owner</th><th ${th}>Goal</th><th ${th}>This week</th></tr>${sc}</table>` : '<p>No measurables set up.</p>'}
+${blanks.length ? `<p style="font-size:12px;color:#b45309">Fill in during the meeting: ${blanks.map(l10Esc).join(', ')}</p>` : ''}
+${h2('Headlines')}
+<ul style="font-size:13px;line-height:1.6;margin:0;padding-left:18px">
+${payments.length ? payments.map(p => `<li>💵 ${l10Esc(p.who || p.job)} paid ${l10Money(p.amt)} (${l10Esc(p.num)})</li>`).join('') : '<li>No payments recorded this week.</li>'}
+${signed.map(j => `<li>✍️ Signed: ${l10Esc(label(j))}${j.client ? ' — ' + l10Esc(j.client) : ''} (${l10Money(jobVal(j))})</li>`).join('')}
+${finished.map(j => `<li>✅ Finished: ${l10Esc(label(j))}</li>`).join('')}
+${newLeads.length ? `<li>📥 ${newLeads.length} new lead${newLeads.length === 1 ? '' : 's'}: ${newLeads.slice(0, 8).map(l10Esc).join(', ')}</li>` : ''}
+</ul>
+${h2('Schedule — next 14 days')}
+${sched.length ? `<table style="width:100%;border-collapse:collapse"><tr><th ${th}>Job</th><th ${th}>Team</th><th ${th}>Start</th><th ${th}>End</th><th ${th}>Status</th></tr>${sched.map(j => `<tr><td ${td}>${l10Esc(label(j))}<br><span style="color:#6b7280;font-size:11px">${l10Esc(j.jobNumber || '')}</span></td><td ${td}>${l10Esc(j.superintendent || j.teamLead || j.crew || 'Unassigned')}</td><td ${td}>${l10Esc(j.startDate)}</td><td ${td}>${l10Esc(j.endDate || '')}</td><td ${td}>${j.status === 'In Progress' && j.endDate && j.endDate < today ? pill('Past end date', '#dc2626') : l10Esc(j.status)}</td></tr>`).join('')}</table>` : '<p style="font-size:13px">Nothing scheduled in the next 14 days.</p>'}
+${unscheduled.length ? `<p style="font-size:13px"><b>Sold but not on the schedule:</b> ${unscheduled.map(j => l10Esc(label(j))).join(', ')}</p>` : ''}
+${h2(`Rocks · ${q}`)}
+${rocks.length ? `<table style="width:100%;border-collapse:collapse"><tr><th ${th}>Rock</th><th ${th}>Owner</th><th ${th}>Due</th><th ${th}>Status</th></tr>${rocks.map(r => `<tr><td ${td}>${l10Esc(r.title)}</td><td ${td}>${l10Esc(r.owner || '')}</td><td ${td}>${l10Esc(r.due || '')}</td><td ${td}>${pill(r.status || 'On Track', r.status === 'Done' ? '#059669' : r.status === 'Off Track' || r.status === 'Not Done' ? '#dc2626' : '#2563eb')}</td></tr>`).join('')}</table>` : '<p style="font-size:13px">No Rocks for this quarter.</p>'}
+${h2(`To-Dos · ${todosOpen.length} open`)}
+${todosOpen.length ? `<table style="width:100%;border-collapse:collapse"><tr><th ${th}>To-Do</th><th ${th}>Who</th><th ${th}>Due</th></tr>${todosOpen.map(t => `<tr><td ${td}>${l10Esc(t.text)}</td><td ${td}>${l10Esc(t.owner || '')}</td><td ${td}>${t.due && t.due < today ? `<b style="color:#dc2626">${l10Esc(t.due)}</b>` : l10Esc(t.due || '')}</td></tr>`).join('')}</table>` : '<p style="font-size:13px">No open to-dos.</p>'}
+${todosDone.length ? `<p style="font-size:12px;color:#059669">Done since last meeting: ${todosDone.map(t => l10Esc(t.text)).join('; ')}</p>` : ''}
+${h2(`Issues for IDS · ${issues.length} open`)}
+${issues.length ? `<ol style="font-size:13px;line-height:1.6;margin:0;padding-left:20px">${issues.slice(0, 15).map(i => `<li>${l10Esc(i.title)}${i.raisedBy ? ` <span style="color:#6b7280">(${l10Esc(i.raisedBy)})</span>` : ''}</li>`).join('')}</ol>` : '<p style="font-size:13px">No open issues.</p>'}
+<p style="font-size:11px;color:#9ca3af;margin-top:24px">Bank balances (checking, Retained Earnings and other buckets) aren't connected to JobsMetrix — enter them on the Scorecard during the meeting.</p>
+</div>`;
+  const packet = { week: wr.start, builtAt: admin.firestore.FieldValue.serverTimestamp(), builtFor: today, html,
+    summary: { collectedWk, owedFinished, arTotal, soldNotInvoiced, offTrack, blanks: blanks.length, payments: payments.length, signed: signed.length, finished: finished.length, newLeads: newLeads.length, openTodos: todosOpen.length, openIssues: issues.length } };
+  await op.collection('l10Packets').doc(wr.start).set(packet);
+  return packet;
+}
+
+async function emailL10Packet(companyId, packet, to) {
+  if (!to || !to.length) return false;
+  for (const addr of to) {
+    await sendBrandedEmail(companyId, { to: addr, toName: '', subject: `Level 10 packet — Friday ${packet.builtFor}`, bodyHtml: packet.html,
+      bodyText: `Your Level 10 packet for ${packet.builtFor} is ready in JobsMetrix (Owner Portal → Level 10).`, docType: 'l10', sentBy: 'JobsMetrix' })
+      .catch(e => console.warn('L10 packet email failed', addr, e.message));
+  }
+  return true;
+}
+
+exports.l10PacketWeekly = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_KEY'], timeoutSeconds: 300, memory: '512MB' }).pubsub
+  .schedule('30 6 * * 5').timeZone('America/Chicago').onRun(async () => {
+    const companies = await admin.firestore().collection('companies').get();
+    for (const c of companies.docs) {
+      const cfg = await c.ref.collection('settings').doc('l10Packet').get().catch(() => null);
+      if (!cfg || !cfg.exists || cfg.data().enabled !== true) continue;
+      try { const p = await buildL10Packet(c.id); await emailL10Packet(c.id, p, cfg.data().to || []); }
+      catch (e) { console.error('L10 packet failed for', c.id, e); }
+    }
+    return null;
+  });
+
+exports.l10PacketNow = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_KEY'], timeoutSeconds: 300, memory: '512MB' }).https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  const companyId = context.auth.token.companyId;
+  if (!companyId || (context.auth.token.role !== 'Owner' && context.auth.token.fullAccessOverride !== true)) throw new functions.https.HttpsError('permission-denied', 'Only an Owner can build the Level 10 packet.');
+  const p = await buildL10Packet(companyId);
+  if (data && data.email) { const cfg = await admin.firestore().collection('companies').doc(companyId).collection('settings').doc('l10Packet').get().catch(() => null); await emailL10Packet(companyId, p, (cfg && cfg.exists && cfg.data().to) || []); }
+  return { week: p.week, html: p.html, summary: p.summary };
+});

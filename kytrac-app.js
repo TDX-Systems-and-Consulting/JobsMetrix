@@ -28098,7 +28098,14 @@ function opRenderL10(body) {
   if (!_opL10) {
     const past = opData.meetings.filter(m => m.endedAt).slice(0, 8);
     const prep = opPreparedL10();
+    setTimeout(opLoadL10Packet, 0); // L10_PACKET_V1
     body.innerHTML = `
+      <div id="opL10Packet" style="${OP_CARD};margin-bottom:14px;border-color:#2563eb">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+          <div><div style="font-weight:800;font-size:1rem">📦 Friday packet</div><div class="small muted" id="opL10PacketMeta">Builds itself every Friday at 6:30 AM and emails it to you. Loading…</div></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" style="padding:6px 12px;font-size:.8rem" onclick="opShowL10Packet()">Open packet</button><button class="btn-amber" style="padding:6px 12px;font-size:.8rem" onclick="opBuildL10PacketNow(this)">↻ Build now</button></div>
+        </div>
+      </div>
       ${prep ? `<div style="${OP_CARD};margin-bottom:14px;border-color:var(--amber)">
         <div style="font-weight:800;font-size:1rem">📋 Prepared: Level 10 for ${esc(prep.date)}</div>
         <div class="small muted" style="margin:4px 0 8px">The prep notes show inside each section when you start the meeting${prep.date === opToday() ? '' : ' (Start uses them on ' + esc(prep.date) + ')'}.</div>
@@ -39621,3 +39628,37 @@ ${open.length ? `<h2>Open bids and leads (not sold)</h2><table><tr><th>Job</th><
 window.openFinancialSnapshot = openFinancialSnapshot;
 // FIN_SNAPSHOT_V1: show the nav button to Owners only, once the role is known.
 (function () { const t = setInterval(() => { if (typeof currentUserRole !== 'undefined' && currentUserRole) { const b = document.getElementById('navFinSnapshot'); if (b) b.style.display = currentUserRole === 'Owner' ? '' : 'none'; clearInterval(t); } }, 1000); })();
+
+
+// L10_PACKET_V1 (Travis 12/7/26): the Friday packet built server-side
+// (l10PacketWeekly / l10PacketNow) shows on the Level 10 page.
+let _opL10PacketCache = null;
+async function opLoadL10Packet() {
+  const meta = document.getElementById('opL10PacketMeta'); if (!meta) return;
+  try {
+    const s = await opColl('l10Packets').orderBy('week', 'desc').limit(1).get();
+    if (s.empty) { meta.textContent = 'No packet yet. The first one builds Friday at 6:30 AM, or tap Build now.'; _opL10PacketCache = null; return; }
+    const p = s.docs[0].data(); _opL10PacketCache = p;
+    const when = p.builtAt && p.builtAt.toDate ? p.builtAt.toDate().toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : p.builtFor;
+    const sm = p.summary || {};
+    meta.innerHTML = `Week of ${esc(p.week)} · built ${esc(when)} · collected ${fmtMoney ? fmtMoney(sm.collectedWk || 0) : '$' + Math.round(sm.collectedWk || 0)} · ${sm.offTrack || 0} scorecard off track · ${sm.openIssues || 0} issues`;
+  } catch (e) { meta.textContent = 'Could not load the packet: ' + e.message; }
+}
+function opShowL10Packet() {
+  const p = _opL10PacketCache;
+  if (!p) { alert('No packet yet — tap Build now.'); return; }
+  const w = document.createElement('div');
+  w.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px';
+  w.innerHTML = `<div style="background:#fff;color:#111;border-radius:12px;max-width:820px;width:100%;padding:20px 22px;position:relative"><button class="btn" style="position:sticky;top:0;float:right;padding:4px 12px" onclick="this.closest('div[style*=fixed]').remove()">✕ Close</button>${p.html}</div>`;
+  w.addEventListener('click', e => { if (e.target === w) w.remove(); });
+  document.body.appendChild(w);
+}
+async function opBuildL10PacketNow(btn) {
+  const t = btn.textContent; btn.textContent = 'Building…'; btn.disabled = true;
+  try {
+    await conFunctions.httpsCallable('l10PacketNow', { timeout: 300000 })({ email: false });
+    await opLoadL10Packet(); opShowL10Packet();
+  } catch (e) { alert('Could not build the packet: ' + e.message); }
+  finally { btn.textContent = t; btn.disabled = false; }
+}
+Object.assign(window, { opLoadL10Packet, opShowL10Packet, opBuildL10PacketNow });
