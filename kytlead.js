@@ -186,6 +186,7 @@ function klCard(l) {
     </div>
     ${l.value ? `<div style="font-size:.8rem;color:#a3f2d2;font-weight:700">${klMoney(l.value)}</div>` : ''}
     ${l.nextStep ? `<div style="font-size:.74rem;color:var(--text);margin-top:3px">${kl2ActionIcon(l)} ${esc(l.nextStep)}</div>` : ''}
+    ${(() => { const f = typeof customerContactFlag === 'function' ? customerContactFlag(l.name, l.email, l.phone) : null; return f === 'dnc' ? '<div style="font-size:.7rem;color:#ef4444;font-weight:800;margin-top:3px">🔴 Customer marked DO NOT CONTACT</div>' : f === 'unsub' ? '<div style="font-size:.7rem;color:#f59e0b;font-weight:700;margin-top:3px">🟡 Unsubscribed — no marketing email</div>' : ''; })()}
     ${l.duplicateOf ? `<div style="font-size:.7rem;color:#f59e0b;margin-top:3px">⚠ Possible duplicate of ${esc(l.duplicateOf.name || 'another lead')}</div>` : ''}
     ${l.cadence && l.cadence.status === 'active' ? `<div style="font-size:.68rem;color:#93c5fd;margin-top:3px">🤖 ${esc(l.cadence.name || 'Sequence')}</div>` : ''}
     <div style="display:flex;justify-content:space-between;gap:6px;margin-top:4px;align-items:center">

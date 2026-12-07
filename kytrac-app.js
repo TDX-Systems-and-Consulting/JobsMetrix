@@ -17227,16 +17227,30 @@ function renderCustomers() {
       )
     : allCustomers;
 
+  // CONTACT_PREF_V1: color filter
+  const prefCounts = { ok: 0, unsub: 0, dnc: 0 };
+  allCustomers.forEach(c => prefCounts[custPref(c)]++);
+  if (_custPrefFilter !== 'all') customers = customers.filter(c => custPref(c) === _custPrefFilter);
   if (countEl) countEl.textContent = `${allCustomers.length} customer${allCustomers.length!==1?'s':''} total`;
+  const chip = (k, label, color, n) => '<button onclick="setCustPrefFilter(\'' + k + '\')" style="padding:6px 12px;border-radius:999px;font-size:.78rem;font-weight:700;cursor:pointer;border:1px solid ' + color + ';' + (_custPrefFilter === k ? 'background:' + color + ';color:#0b1220' : 'background:transparent;color:' + color) + '">' + label + (n !== null ? ' · ' + n : '') + '</button>';
+  const prefBar = '<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px">' +
+    '<span style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Marketing</span>' +
+    chip('all', 'All', '#94a3b8', allCustomers.length) +
+    chip('ok', '🟢 OK to market', CUST_PREFS.ok.color, prefCounts.ok) +
+    chip('unsub', '🟡 Unsubscribed', CUST_PREFS.unsub.color, prefCounts.unsub) +
+    chip('dnc', '🔴 Do not contact', CUST_PREFS.dnc.color, prefCounts.dnc) +
+    '<button onclick="copyMarketingEmails()" style="margin-left:auto;padding:6px 12px;border-radius:8px;font-size:.78rem;font-weight:700;cursor:pointer;background:transparent;border:1px solid rgba(110,145,210,.3);color:#eaf0fb">📋 Copy green emails</button>' +
+    '</div>';
 
   if (!customers.length) {
-    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted);font-style:italic">
-      ${allCustomers.length === 0 ? 'No customers yet. Add your first customer above.' : 'No customers match your search.'}
+    grid.innerHTML = prefBar + `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted);font-style:italic">
+      ${allCustomers.length === 0 ? 'No customers yet. Add your first customer above.' : 'No customers match.'}
     </div>`;
     return;
   }
 
-  grid.innerHTML = customers.map(c => {
+  grid.innerHTML = prefBar + customers.map(c => {
+    const pref = custPref(c), pc = CUST_PREFS[pref];
     const customerJobs = conJobs.filter(j => j.client === c.name || j.customerId === c.id);
     const openJobs = customerJobs.filter(j => !['Closed Completed','Closed Lost'].includes(j.status));
     const jobCount = customerJobs.length;
@@ -17249,7 +17263,8 @@ function renderCustomers() {
       '<div style="font-size:.7rem;color:var(--muted)">#' + esc(jobNumSt(j)) + ' · ' + esc(j.status) + '</div></div>' +
       '<div style="font-size:.72rem;color:var(--amber);font-weight:700">→ Open</div></div>'
     ).join('');
-    return '<div class="customer-card">' +
+    const seg = (k) => '<button title="' + CUST_PREFS[k].label + '" onclick="event.stopPropagation();setCustPref(\'' + c.id + '\',\'' + k + '\')" style="flex:1;padding:5px 4px;font-size:.7rem;font-weight:800;cursor:pointer;border:1px solid ' + CUST_PREFS[k].color + ';border-radius:7px;' + (pref === k ? 'background:' + CUST_PREFS[k].color + ';color:#0b1220' : 'background:transparent;color:' + CUST_PREFS[k].color + ';opacity:.6') + '">' + CUST_PREFS[k].short + '</button>';
+    return '<div class="customer-card" style="border-left:5px solid ' + pc.color + ';box-shadow:inset 0 0 0 1px ' + pc.color + '33">' +
       '<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:10px">' +
       '<div class="customer-avatar">' + initials + '</div>' +
       '<div style="flex:1;min-width:0">' +
@@ -17271,6 +17286,9 @@ function renderCustomers() {
         jobsHtml +
         (openJobs.length > 3 ? '<div style="font-size:.74rem;color:var(--muted);padding:3px 6px">+' + (openJobs.length-3) + ' more open jobs</div>' : '') +
         '</div>' : '') +
+      '<div style="margin-top:10px">' +
+      '<div style="font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px">Marketing' + (c.contactPrefBy ? ' · set by ' + esc(c.contactPrefBy) : '') + '</div>' +
+      '<div style="display:flex;gap:5px">' + seg('ok') + seg('unsub') + seg('dnc') + '</div></div>' +
       '<div style="display:flex;gap:6px;margin-top:10px">' +
       '<button onclick="event.stopPropagation();openNewJobForCustomer(\'' + c.id + '\')" style="flex:1;padding:6px;background:linear-gradient(135deg,var(--amber),var(--amber2));border:none;border-radius:8px;color:#fff;font-size:.76rem;font-weight:700;cursor:pointer">+ New Job</button>' +
       '<button onclick="event.stopPropagation();openCustomerModal(\'' + c.id + '\')" style="padding:6px 10px;background:transparent;border:1px solid rgba(110,145,210,.2);border-radius:8px;color:var(--muted);font-size:.76rem;cursor:pointer">✏️ Edit</button>' +
@@ -39662,3 +39680,35 @@ async function opBuildL10PacketNow(btn) {
   finally { btn.textContent = t; btn.disabled = false; }
 }
 Object.assign(window, { opLoadL10Packet, opShowL10Packet, opBuildL10PacketNow });
+
+
+// CONTACT_PREF_V1 (Travis/Jason 12/7/26): every customer has a marketing
+// contact preference. Green = OK to market, Yellow = unsubscribed (no
+// marketing email; one check-in call a year), Red = do not contact.
+// Job emails (proposals, invoices) are not affected.
+const CUST_PREFS = {
+  ok:    { label: 'OK to market — marketing emails and calls', short: '🟢 OK', color: '#1dbb87' },
+  unsub: { label: 'Unsubscribed — no marketing emails; one check-in call a year', short: '🟡 Unsub', color: '#f59e0b' },
+  dnc:   { label: 'Do not contact — no marketing of any kind', short: '🔴 DNC', color: '#ef4444' },
+};
+let _custPrefFilter = 'all';
+function custPref(c) { return CUST_PREFS[c && c.contactPref] ? c.contactPref : 'ok'; }
+function setCustPrefFilter(k) { _custPrefFilter = k; renderCustomers(); }
+async function setCustPref(id, k) {
+  const c = allCustomers.find(x => x.id === id); if (!c || custPref(c) === k) return;
+  const who = (typeof conCurrentUser !== 'undefined' && conCurrentUser && (conCurrentUser.displayName || conCurrentUser.email)) || '';
+  try { await coll('customers').doc(id).update({ contactPref: k, contactPrefAt: Date.now(), contactPrefBy: who }); }
+  catch (e) { alert('Could not save: ' + e.message); }
+}
+function customerContactFlag(name, email, phone) {
+  const n = String(name || '').trim().toLowerCase(), e = String(email || '').trim().toLowerCase(), p = String(phone || '').replace(/\D/g, '').slice(-10);
+  const c = (allCustomers || []).find(x => (e && String(x.email || '').toLowerCase() === e) || (p && p.length === 10 && String(x.phone || '').replace(/\D/g, '').slice(-10) === p) || (n && String(x.name || '').trim().toLowerCase() === n));
+  return c ? custPref(c) : null;
+}
+async function copyMarketingEmails() {
+  const list = [...new Set((allCustomers || []).filter(c => custPref(c) === 'ok' && /@/.test(c.email || '')).map(c => c.email.trim().toLowerCase()))];
+  const skipped = (allCustomers || []).filter(c => custPref(c) !== 'ok').length;
+  try { await navigator.clipboard.writeText(list.join(', ')); alert(`Copied ${list.length} green email addresses.\n${skipped} yellow/red customers were left out.`); }
+  catch (e) { prompt('Copy these addresses:', list.join(', ')); }
+}
+Object.assign(window, { setCustPref, setCustPrefFilter, copyMarketingEmails, customerContactFlag });
