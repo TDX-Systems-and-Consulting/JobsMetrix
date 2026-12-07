@@ -15434,6 +15434,7 @@ window.qbSyncAllJobs = qbSyncAllJobs;
 let _xeroStatus = {};
 function xeroReady() { return !!(_xeroStatus.connected && _xeroStatus.setupDone); }
 function connectXero(legacy) {
+  alert('Xero has been turned off. JobsMetrix uses QuickBooks for invoices and payments.'); return; // PAYMENTS_QBO_ONLY_V1
   if (!currentCompanyId || !conCurrentUser) { alert('Not ready yet — try again in a moment.'); return; }
   const win = window.open('', '_blank', 'width=560,height=760');
   conCurrentUser.getIdToken().then(idToken => {
@@ -15601,6 +15602,7 @@ Object.assign(window, { connectXero, disconnectXero, xeroDoSetup, xeroSetDeposit
 // company just pastes their own secret key directly. Same
 // connect/disconnect/status-check shape otherwise.
 function connectStripe() {
+  alert('Stripe has been turned off. JobsMetrix uses QuickBooks Payments.'); return; // PAYMENTS_QBO_ONLY_V1
   const keyEl = document.getElementById('stripeSecretKeyInput');
   const whEl = document.getElementById('stripeWebhookSecretInput');
   const secretKey = keyEl?.value.trim();

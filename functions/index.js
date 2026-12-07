@@ -76,6 +76,7 @@ async function getStripeClientForCompany(companyId) {
 // as the existing QBO connect flow, just without an OAuth round trip
 // since Stripe secret keys work directly.
 exports.connectStripeAccount = functions.https.onCall(async (data, context) => {
+  throw new functions.https.HttpsError('failed-precondition', 'Stripe has been turned off. JobsMetrix uses QuickBooks Payments.'); // PAYMENTS_QBO_ONLY_V1
   if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Must be signed in.');
   const { companyId, secretKey, webhookSecret } = data;
   if (!companyId || !secretKey) {
@@ -1807,6 +1808,7 @@ function xeroPage(title, msg, ok) {
 }
 
 exports.xeroOAuthStart = functions.runWith({ secrets: XERO_SECRETS }).https.onRequest(async (req, res) => {
+  return res.status(410).send('Xero has been turned off. JobsMetrix uses QuickBooks for invoices and payments.'); // PAYMENTS_QBO_ONLY_V1
   const cfg = getXeroConfig();
   if (!cfg) { res.status(500).send(xeroPage('Xero is not set up yet', 'XERO_CLIENT_ID / XERO_CLIENT_SECRET are missing from Secret Manager.', false)); return; }
   const idToken = req.query.token;

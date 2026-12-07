@@ -2507,21 +2507,13 @@
         </div>
       </div>
 
-      <div class="settings-section">
-        <div class="settings-head">
-          <h3>📘 Xero</h3>
-          <p>Your books. Invoices go to Xero with the same number and the job attached; payments sync both ways.</p>
-        </div>
-        <div class="settings-body">
-          <div id="xeroConnectionStatus" style="margin-bottom:14px;white-space:normal;overflow-wrap:anywhere;min-width:0" class="small muted">Checking connection status...</div>
-          <div id="xeroActions"></div>
-        </div>
-      </div>
+      <!-- PAYMENTS_QBO_ONLY_V1: Xero card removed (QuickBooks only). Hidden holder keeps old status code from erroring. -->
+      <div hidden><div id="xeroConnectionStatus"></div><div id="xeroActions"></div></div>
 
       <div class="settings-section" id="qbSettingsCard" style="display:none">
         <div class="settings-head">
           <h3>📗 QuickBooks Online</h3>
-          <p>Use this instead of Xero if your books are in QuickBooks. Invoices go to QuickBooks when you email them (or with the 📗 button on an invoice), and payments recorded here are applied there.</p>
+          <p>Your books and payments. Invoices go to QuickBooks when you email them (or with the 📗 button on an invoice), and payments recorded here are applied there.</p>
         </div>
         <div class="settings-body">
           <div id="qbConnectionStatus" style="margin-bottom:14px;white-space:normal;overflow-wrap:anywhere;min-width:0" class="small muted">Checking connection status...</div>
@@ -2529,29 +2521,8 @@
         </div>
       </div>
 
-      <div class="settings-section">
-        <div class="settings-head">
-          <h3>💳 Stripe Connection</h3>
-          <p>Connect this company's own Stripe account so customer invoice payments go directly to YOUR bank, not anyone else's</p>
-        </div>
-        <div class="settings-body">
-          <div id="stripeConnectionStatus" style="margin-bottom:14px" class="small muted">Checking connection status...</div>
-          <div id="stripeConnectForm" style="display:none">
-            <div style="margin-bottom:10px">
-              <label id="stripeSecretKeyLabel" class="small muted" style="display:block;margin-bottom:5px">Stripe Secret Key</label>
-              <input id="stripeSecretKeyInput" type="password" placeholder="sk_live_... or sk_test_..." style="width:100%;max-width:420px" />
-              <div class="small muted" style="margin-top:4px">Find this in your Stripe Dashboard → Developers → API keys</div>
-            </div>
-            <div style="margin-bottom:10px">
-              <label class="small muted" style="display:block;margin-bottom:5px">Webhook Signing Secret (optional for now, required before going live)</label>
-              <input id="stripeWebhookSecretInput" type="password" placeholder="whsec_..." style="width:100%;max-width:420px" />
-              <div class="small muted" style="margin-top:4px">From Stripe Dashboard → Developers → Webhooks, after adding an endpoint pointing to this app's stripeWebhook function</div>
-            </div>
-            <button class="btn-amber" onclick="connectStripe()">💳 Connect Stripe</button>
-          </div>
-          <button class="btn" id="stripeDisconnectBtn" style="display:none" onclick="disconnectStripe()">Disconnect Stripe</button>
-        </div>
-      </div>
+      <!-- PAYMENTS_QBO_ONLY_V1: Stripe card removed (QuickBooks Payments only). -->
+      <div hidden><div id="stripeConnectionStatus"></div><div id="stripeConnectForm"><input id="stripeSecretKeyInput"><input id="stripeWebhookSecretInput"><span id="stripeSecretKeyLabel"></span></div><button id="stripeDisconnectBtn"></button></div>
 
       <div class="settings-section">
         <div class="settings-head">
@@ -5368,7 +5339,7 @@
 <div class="photo-queue-badge" style="display:none;position:fixed;bottom:18px;right:18px;z-index:9999;background:#d97706;color:#fff;border-radius:999px;padding:8px 16px;font-size:.8rem;font-weight:700;box-shadow:var(--shadow);align-items:center;gap:6px"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="kytrac-app.js?v=202612050047"></script>
+<script src="kytrac-app.js?v=202612070025"></script>
 <script src="kytlead.js?v=202611111110"></script>
 <script>
   // Register PWA service worker for installability + offline app-shell
