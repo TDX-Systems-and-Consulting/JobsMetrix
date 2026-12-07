@@ -785,7 +785,7 @@ exports.pushPhaseToGCal = functions.firestore
 //    Travis - not doable from the JOBSpan chat sandbox): see
 //    functions/DEPLOY_QBO.md for the full walkthrough.
 
-const QBO_AUTH_URL = 'https://appcenter.intuit.com/connect/oauth2';
+const QBO_AUTH_URL = 'https://appcenter.intuit.com/connect/oauth2'; // QBO_KEYS_V2: new Intuit app (Dec 6 2026) — secrets re-read on deploy
 const QBO_TOKEN_URL = 'https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer';
 const QBO_REVOKE_URL = 'https://developer.api.intuit.com/v2/oauth2/tokens/revoke';
 const QBO_FULL_ACCESS_ROLES = ['Owner', 'Project Manager', 'Accounting'];
