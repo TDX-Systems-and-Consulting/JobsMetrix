@@ -5354,8 +5354,9 @@ exports.kytleadJobCompleted = functions.firestore
       if (ld.stage !== 'complete') { await l.ref.update({ stage: 'complete', stageChangedAt: Date.now(), activity: admin.firestore.FieldValue.arrayUnion(kl2Act('stage', 'Job paid and closed → post-project follow-up')) }); return null; }
       // Already in Project Complete but held until payment: start it now.
       if (ld.cadence && ld.cadence.status === 'held') {
-        const cad = kl2Pick(await kl2Config(db, companyId), 'stage:complete', ld);
-        if (cad) await l.ref.update({ cadence: kl2Enroll(cad, Date.now()), activity: admin.firestore.FieldValue.arrayUnion(kl2Act('note', 'Job paid and closed → post-project follow-up started')) });
+        // Pick up where it paused (no repeat of steps already sent).
+        await l.ref.update({ 'cadence.status': 'active', 'cadence.nextAt': Date.now(), 'cadence.stopReason': admin.firestore.FieldValue.delete(),
+          activity: admin.firestore.FieldValue.arrayUnion(kl2Act('note', 'Job paid and closed → post-project follow-up resumed')) });
       }
       return null;
     }
