@@ -5254,7 +5254,10 @@ exports.kytleadOnWrite = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_KE
       }
       const owner = patch.owner || a.owner;
       const ctxName = co.exists ? (co.data().name || 'JTXD Contracting') : 'JTXD Contracting';
-      if (owner && a.createdBy !== owner) {
+      // POST_PROJECT_ON_PAID_V1: a lead the system made from a finished job is
+      // not a new sales lead -- no "New lead" alert to the salesperson.
+      const isNewSalesLead = a.createdBy !== 'auto' && ['new', 'attempted', 'contacted', undefined, ''].includes(a.stage);
+      if (owner && a.createdBy !== owner && isNewSalesLead) {
         await kl2Alert(owner, `New lead: ${a.name || '(no name)'}${a.source ? ' · ' + a.source : ''}`, [
           `New lead assigned to you: ${a.name || '(no name)'}`,
           [a.phone, a.email].filter(Boolean).join(' · '),
@@ -5339,14 +5342,21 @@ exports.kytleadJobCompleted = functions.firestore
   .onUpdate(async (change, context) => {
     const { companyId, jobId } = context.params;
     const a = change.after.data(), b = change.before.data();
-    const DONE = ['Complete', 'Closed Completed'];
-    if (!DONE.includes(a.status) || DONE.includes(b.status)) return null;
+    // POST_PROJECT_ON_PAID_V1 (12/8/26): post-project follow-up (thank-you,
+    // review ask, calls) starts only once the job is PAID and closed
+    // (Closed Completed) -- not at "Complete – Awaiting Final Payment".
+    if (a.status !== 'Closed Completed' || b.status === 'Closed Completed') return null;
     const db = admin.firestore();
     const leads = db.collection('companies').doc(companyId).collection('leads');
     const q = await leads.where('jobId', '==', jobId).limit(1).get();
     if (!q.empty) {
-      const l = q.docs[0];
-      if (l.data().stage !== 'complete') await l.ref.update({ stage: 'complete', stageChangedAt: Date.now(), activity: admin.firestore.FieldValue.arrayUnion(kl2Act('stage', 'Job completed → post-project follow-up')) });
+      const l = q.docs[0], ld = l.data();
+      if (ld.stage !== 'complete') { await l.ref.update({ stage: 'complete', stageChangedAt: Date.now(), activity: admin.firestore.FieldValue.arrayUnion(kl2Act('stage', 'Job paid and closed → post-project follow-up')) }); return null; }
+      // Already in Project Complete but held until payment: start it now.
+      if (ld.cadence && ld.cadence.status === 'held') {
+        const cad = kl2Pick(await kl2Config(db, companyId), 'stage:complete', ld);
+        if (cad) await l.ref.update({ cadence: kl2Enroll(cad, Date.now()), activity: admin.firestore.FieldValue.arrayUnion(kl2Act('note', 'Job paid and closed → post-project follow-up started')) });
+      }
       return null;
     }
     if (!a.phone && !a.email) return null;
