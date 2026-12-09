@@ -79,6 +79,8 @@ function jtxdBudgetPerCrewDay() {
 }
 window.jtxdBudgetPerCrewDay = jtxdBudgetPerCrewDay;
 function isPricingV2(job) {
+  // JTXD only: other companies (NWI etc.) keep the original formula.
+  if (typeof isJTXDCompany === 'function' && !isJTXDCompany()) return false;
   if (!job) return true;                       // a new, unsaved estimate prices on today's rules
   return job.pricingModel !== 'v1';
 }
@@ -24661,6 +24663,7 @@ function _scheduleEstimateRerender(jobId) {
     renderPaymentScheduleControls(jobId);
     renderFFDiscountControl(jobId);
     loadProposals(jobId);
+    if (typeof stdAfterRender === 'function') stdAfterRender(jobId); // STD_LINES_V1
   }, 60);
 }
 
@@ -30635,7 +30638,16 @@ window.logProposalEvent = logProposalEvent;
 
 let _pendingProposalEmail = null;
 
-function sendProposalViaEmail(btn) {
+// STD_LINES_V1: hard Go/No-Go — no proposal goes out on a NO GO job or with a
+// standard line missing.
+async function sendProposalViaEmail(btn) {
+  try {
+    const probs = await stdProblems(conCurrentJobId);
+    if (probs.length) { alert("This proposal can't go out yet:\n\n• " + probs.join('\n• ')); return; }
+  } catch (e) { console.warn('Go/No-Go check failed', e); alert('Could not run the Go/No-Go check: ' + e.message + '\nTry again.'); return; }
+  return _sendProposalViaEmail(btn);
+}
+function _sendProposalViaEmail(btn) {
   const job = conJobs.find(j => j.id === conCurrentJobId);
   if (!job) return;
   if (!job.email) { alert('This job has no customer email on file. Add one in the job details first.'); return; }
@@ -39944,3 +39956,162 @@ async function bankToggleReport(on) {
   catch (e) { alert('Could not change the report setting: ' + e.message); }
 }
 Object.assign(window, { connectBluevine, bankRefresh, bankShowReport, bankToggleReport });
+
+// ════════════════════════════════════════════════════
+// ── STD_LINES_V1 (Travis 12/9/26) ──
+// Jason's JobTread template had a "Global" block on every job (dumpster,
+// trash-out, final clean, permits). JobsMetrix only had them as optional
+// catalog items, so they got forgot and came out of profit. Now every
+// unsigned JTXD job gets a "Job Standards" group automatically, and a
+// proposal can't be emailed while a standard line is missing or the job is
+// a NO GO. A line that truly isn't needed is marked "Not needed" (kept at 0).
+// ════════════════════════════════════════════════════
+const STD_GROUP_NAME = 'Job Standards';
+const STD_MAT_MARKUP = 20, STD_LAB_MARKUP = 17;
+const KOALA_BASE = { '1bd/1ba': 125, '2bd/1ba': 160, '3bd/1ba': 200, '4bd/1ba': 250 };
+const KOALA_ADD = { fullBath: ['Extra full bath', 50], halfBath: ['Extra half bath', 25], room: ['Extra bed/bonus/family room', 40], stairs: ['Stairwell', 40], basement: ['Basement', 60] };
+const STD_DESIGN_EXEMPT = /\bslag\b|\bdyer\b/i;
+const STD_UNSIGNED = ['Submitted', 'Estimating', 'New Lead', 'Building Estimate', 'Lead', 'Appointment Set', ''];
+
+function stdDesignExempt(job) {
+  const s = [job && job.customerName, job && job.customer, job && job.company, job && job.name, job && job.clientName].filter(Boolean).join(' ');
+  return STD_DESIGN_EXEMPT.test(s);
+}
+function stdCleanCost(cfg) {
+  cfg = cfg || {};
+  let c = KOALA_BASE[cfg.base || '3bd/1ba'] || 200;
+  Object.keys(KOALA_ADD).forEach(k => { c += (Number(cfg[k]) || 0) * KOALA_ADD[k][1]; });
+  return c;
+}
+function stdCleanDesc(cfg) {
+  cfg = cfg || {};
+  const extras = Object.keys(KOALA_ADD).filter(k => Number(cfg[k]) > 0).map(k => (Number(cfg[k]) > 1 ? cfg[k] + '× ' : '') + KOALA_ADD[k][0].toLowerCase());
+  return 'Final professional clean (' + (cfg.base || '3bd/1ba') + (extras.length ? ' + ' + extras.join(', ') : '') + ')';
+}
+function stdLineDefs(job) {
+  const cl = (job && job.stdClean) || {};
+  const r2 = v => Math.round(v * 100) / 100;
+  const defs = [
+    { key: 'dumpster', desc: 'Dumpster rental', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 650, markup: STD_MAT_MARKUP },
+    { key: 'trashout', desc: 'Trash-out / haul-away labor', costType: 'Labor', unit: 'hr', qty: 8, unitCost: 100, markup: STD_LAB_MARKUP },
+    { key: 'clean', desc: stdCleanDesc(cl), costType: 'Materials', unit: 'ea', qty: 1, unitCost: stdCleanCost(cl), markup: STD_MAT_MARKUP },
+    { key: 'setup', desc: 'Job Setup & Protection', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 0, markup: 0, unitPrice: 250 },
+    { key: 'permitCoord', desc: 'Permit Coordination', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 500, markup: 0, unitPrice: 500 },
+    { key: 'permit', desc: 'Building permit', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 0, markup: 0, unitPrice: 0, pctOfJob: 0.016 },
+  ];
+  if (!stdDesignExempt(job)) defs.push({ key: 'design', desc: 'Design fee', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 0, markup: 0, unitPrice: 750, isFee: true });
+  defs.forEach(d => { if (d.unitPrice == null) d.unitPrice = r2(d.unitCost * (1 + d.markup / 100)); });
+  return defs;
+}
+async function stdGroupRef(jobId, create) {
+  const gs = await coll('jobs').doc(jobId).collection('estimateGroups').where('stdGroup', '==', true).limit(1).get();
+  if (!gs.empty) return gs.docs[0].ref;
+  if (!create) return null;
+  const all = await coll('jobs').doc(jobId).collection('estimateGroups').get();
+  return coll('jobs').doc(jobId).collection('estimateGroups').add({
+    name: STD_GROUP_NAME, stdGroup: true, order: -1,
+    scopeNotes: 'Dumpster, haul-away, final clean, job setup & protection, permit and permit coordination.',
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+  }).then(ref => ref);
+}
+// Adds any missing standard line; keeps the permit at 1.6% of the rest of the job.
+async function ensureStdLines(jobId, opts) {
+  opts = opts || {};
+  if (!isJTXDCompany()) return { skipped: 'not JTXD' };
+  const job = conJobs.find(j => j.id === jobId); if (!job) return { skipped: 'no job' };
+  if (!opts.force && !STD_UNSIGNED.includes(job.status || '')) return { skipped: 'signed' };
+  const gRef = await stdGroupRef(jobId, true);
+  const itSnap = await gRef.collection('items').get();
+  const have = {}; itSnap.forEach(d => { const x = d.data(); if (x.stdKey) have[x.stdKey] = { ref: d.ref, ...x }; });
+  const defs = stdLineDefs(job);
+  let added = 0, order = itSnap.size;
+  for (const d of defs) {
+    if (have[d.key]) continue;
+    await gRef.collection('items').add({ desc: d.desc, qty: d.qty, unit: d.unit, costType: d.costType, unitCost: d.unitCost, markup: d.markup, unitPrice: d.unitPrice,
+      isFee: !!d.isFee, stdKey: d.key, std: true, notes: '', order: order++, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    added++;
+  }
+  // Design fee removed if the customer is exempt (Slag LLC, Dyer).
+  if (have.design && stdDesignExempt(job) && !have.design.stdWaived) await have.design.ref.update({ qty: 0, stdWaived: true, notes: 'No design fee for this customer' });
+  await stdUpdatePermit(jobId, gRef);
+  return { added };
+}
+async function stdUpdatePermit(jobId, gRef) {
+  gRef = gRef || await stdGroupRef(jobId, false); if (!gRef) return;
+  const ps = await gRef.collection('items').where('stdKey', '==', 'permit').limit(1).get();
+  if (ps.empty) return;
+  const p = ps.docs[0]; const px = p.data();
+  if (px.stdWaived || px.permitManual) return;   // a real permit quote typed in wins
+  const items = await fetchEstimateItemsFlat(jobId);
+  const base = items.filter(it => it.stdKey !== 'permit').reduce((t, it) => {
+    const q = Number(it.qty) || 0, uc = Number(it.unitCost) || 0;
+    const up = (it.unitPrice != null && it.unitPrice !== '') ? Number(it.unitPrice) || 0 : uc * (1 + (Number(it.markup) || 0) / 100);
+    return t + q * up;
+  }, 0);
+  const v = Math.round(base * 0.016 * 100) / 100;
+  if (Math.abs((Number(px.unitPrice) || 0) - v) >= 1 || (Number(px.qty) || 0) !== 1)
+    await p.ref.update({ unitPrice: v, unitCost: v, qty: 1, desc: 'Building permit', notes: '1.6% of the job — type the real permit quote in to override' });
+}
+// What still blocks a proposal.
+async function stdProblems(jobId) {
+  const out = [];
+  if (!isJTXDCompany()) return out;
+  const job = conJobs.find(j => j.id === jobId); if (!job || !isPricingV2(job)) return out;
+  const gRef = await stdGroupRef(jobId, false);
+  const have = {};
+  if (gRef) (await gRef.collection('items').get()).forEach(d => { const x = d.data(); if (x.stdKey) have[x.stdKey] = x; });
+  stdLineDefs(job).forEach(d => { if (!have[d.key]) out.push('Missing: ' + d.desc); });
+  _jmEstCache[jobId] = null;
+  const b = await getJobMarginBoth(jobId, true);
+  if (b && b.tmE.goNoGo !== 'GO') {
+    const re = b.tmE.retainedEarnings, rev = b.tmE.revenue, need = GO_NO_GO_FLOOR * rev - re;
+    out.push(`NO GO: retained earnings are ${fhMoney(re)} (${(b.tmE.reOfRevenuePct * 100).toFixed(1)}% of ${fhMoney(rev)}). The floor is ${Math.round(GO_NO_GO_FLOOR * 100)}%, about ${fhMoney(Math.max(0, need))} short. Raise the price or cut cost before sending.`);
+  }
+  return out;
+}
+window.ensureStdLines = ensureStdLines; window.stdProblems = stdProblems;
+
+// Estimate-tab panel: status of the standard lines + the clean picker.
+let _stdEnsured = {};
+async function stdAfterRender(jobId) {
+  if (!isJTXDCompany() || !jobId) return;
+  const job = conJobs.find(j => j.id === jobId); if (!job || !isPricingV2(job)) { const p = document.getElementById('stdLinesPanel'); if (p) p.remove(); return; }
+  if (!_stdEnsured[jobId] && STD_UNSIGNED.includes(job.status || '')) {
+    _stdEnsured[jobId] = true;
+    try { await ensureStdLines(jobId); } catch (e) { console.warn('std lines', e.message); }
+  } else {
+    clearTimeout(stdAfterRender._t);
+    stdAfterRender._t = setTimeout(() => stdUpdatePermit(jobId).catch(() => {}), 1500);
+  }
+  const tree = document.getElementById('estimateTree'); if (!tree) return;
+  let panel = document.getElementById('stdLinesPanel');
+  if (!panel) { panel = document.createElement('div'); panel.id = 'stdLinesPanel'; tree.parentNode.insertBefore(panel, tree); }
+  const cl = job.stdClean || {};
+  const opt = (v, cur) => `<option ${v === cur ? 'selected' : ''}>${v}</option>`;
+  const num = k => `<label style="display:inline-flex;gap:4px;align-items:center;font-size:.78rem">${KOALA_ADD[k][0]} <input type="number" min="0" value="${Number(cl[k]) || 0}" style="width:46px;padding:3px 5px;border-radius:6px;border:1px solid var(--line);background:var(--input-bg);color:var(--text)" onchange="stdSetClean('${k}',this.value)"></label>`;
+  panel.innerHTML = `<div style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:.82rem">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>🧾 Job Standards</b>
+      <span class="small muted">Dumpster $650, haul-away, final clean, Job Setup &amp; Protection $250, Permit Coordination $500, permit 1.6%${stdDesignExempt(job) ? '' : ', Design fee $750'}. In the "${STD_GROUP_NAME}" group below. To drop one, set its qty to 0.</span>
+      <button class="btn" style="margin-left:auto;padding:4px 10px;font-size:.76rem" onclick="stdCheckNow(this)">Check Go/No-Go</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px">Final clean (Koala-fied):
+      <select onchange="stdSetClean('base',this.value)" style="padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--input-bg);color:var(--text)">${Object.keys(KOALA_BASE).map(b => opt(b, cl.base || '3bd/1ba')).join('')}</select>
+      ${Object.keys(KOALA_ADD).map(num).join('')}
+      <span class="small muted">Koala cost ${fhMoney(stdCleanCost(cl))}</span></div>
+    <div id="stdCheckOut" class="small" style="margin-top:6px"></div></div>`;
+}
+async function stdSetClean(k, v) {
+  const job = conJobs.find(j => j.id === conCurrentJobId); if (!job) return;
+  const cl = Object.assign({}, job.stdClean || {}); cl[k] = k === 'base' ? v : Math.max(0, Number(v) || 0);
+  job.stdClean = cl;
+  await coll('jobs').doc(job.id).update({ stdClean: cl });
+  const gRef = await stdGroupRef(job.id, false); if (!gRef) return;
+  const s = await gRef.collection('items').where('stdKey', '==', 'clean').limit(1).get();
+  const c = stdCleanCost(cl);
+  if (!s.empty) await s.docs[0].ref.update({ desc: stdCleanDesc(cl), unitCost: c, markup: STD_MAT_MARKUP, unitPrice: Math.round(c * (1 + STD_MAT_MARKUP / 100) * 100) / 100 });
+}
+async function stdCheckNow(btn) {
+  const out = document.getElementById('stdCheckOut'); if (btn) btn.disabled = true;
+  try { const p = await stdProblems(conCurrentJobId); if (out) out.innerHTML = p.length ? p.map(x => `<div style="color:#ef5350">⚠ ${esc(x)}</div>`).join('') : '<span style="color:#1dbb87">✓ GO, and every standard line is on. OK to send.</span>'; }
+  finally { if (btn) btn.disabled = false; }
+}
+Object.assign(window, { stdSetClean, stdCheckNow, stdAfterRender });
