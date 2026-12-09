@@ -5939,6 +5939,11 @@ exports.ownerCashDailyPull = functions.runWith({ secrets: QBO_SECRETS_LIST, time
       if (!q || !q.exists || q.data().connected !== true) continue;
       const oc = await c.ref.collection('settings').doc('ownerCash').get().catch(() => null);
       if (!oc || !oc.exists || oc.data().bankSync === false) continue;
+      // OWNER_CASH_QBO_V2 (12/9/26): QuickBooks' book balance can run ahead of
+      // the bank (QuickBooks Payments deposits held/in transit, bank-feed items
+      // not added). Never overwrite a balance the owner typed in from the bank;
+      // the "Pull from QuickBooks" button still pulls on demand.
+      if (!/^QuickBooks/.test(String(oc.data().updatedBy || ''))) continue;
       try { await pullOwnerCashFromQbo(c.id); } catch (e) { console.warn('ownerCashDailyPull', c.id, e.message); await oc.ref.set({ bankSyncError: e.message, bankSyncAt: Date.now() }, { merge: true }).catch(() => {}); }
     }
     return null;
