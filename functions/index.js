@@ -5901,3 +5901,52 @@ exports.l10PacketNow = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_KEY'
   if (data && data.email) { const cfg = await admin.firestore().collection('companies').doc(companyId).collection('settings').doc('l10Packet').get().catch(() => null); await emailL10Packet(companyId, p, (cfg && cfg.exists && cfg.data().to) || []); }
   return { week: p.week, html: p.html, summary: p.summary };
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// OWNER_CASH_QBO_V1 (Travis 12/9/26): the Owner cash board's "Regular
+// checking" balance comes from QuickBooks every morning (Mon–Sat 6:10 AM CT)
+// and on demand, instead of being typed in. It reads the QuickBooks bank
+// account that matches settings/ownerCash.bankMatch (default "3457", the
+// Bluevine Regular Checking) -- its QuickBooks balance, which is current once
+// the bank feed transactions are reviewed/added in QuickBooks.
+// ─────────────────────────────────────────────────────────────────────────────
+const QBO_SECRETS_LIST = ['QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'];
+async function pullOwnerCashFromQbo(companyId) {
+  const db = admin.firestore();
+  const ref = db.collection('companies').doc(companyId).collection('settings').doc('ownerCash');
+  const cur = (await ref.get()).data() || {};
+  const match = String(cur.bankMatch || '3457');
+  const r = await qboFetch(companyId, 'GET', `query?query=${encodeURIComponent("SELECT Id, Name, AcctNum, AccountType, CurrentBalance, Active FROM Account WHERE AccountType = 'Bank'")}`);
+  const accts = ((r.QueryResponse || {}).Account || []).filter(a => a.Active !== false);
+  const list = accts.map(a => ({ id: a.Id, name: a.Name, num: a.AcctNum || '', balance: Number(a.CurrentBalance) || 0 }));
+  const hit = accts.find(a => cur.bankQboId && a.Id === cur.bankQboId) || accts.find(a => String(a.Name || '').includes(match) || String(a.AcctNum || '').includes(match));
+  if (!hit) {
+    await ref.set({ bankSyncError: `No QuickBooks bank account matching "${match}" yet. Connect Bluevine ${match} to QuickBooks (Banking → Link account).`, bankSyncAt: Date.now(), bankAccounts: list }, { merge: true });
+    return { ok: false, accounts: list, error: `No QuickBooks bank account matching "${match}"` };
+  }
+  const bal = Math.round((Number(hit.CurrentBalance) || 0) * 100) / 100;
+  const date = new Date().toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  await ref.set({ checkingBalance: bal, checkingBalanceDate: date, updatedBy: 'QuickBooks (' + (hit.Name || match) + ')', bankQboId: hit.Id, bankQboName: hit.Name || '', bankSyncAt: Date.now(),
+    bankSyncError: admin.firestore.FieldValue.delete(), bankAccounts: list,
+    balanceHistory: admin.firestore.FieldValue.arrayUnion({ at: Date.now(), balance: bal }) }, { merge: true });
+  return { ok: true, balance: bal, date, account: hit.Name, accounts: list };
+}
+exports.ownerCashDailyPull = functions.runWith({ secrets: QBO_SECRETS_LIST, timeoutSeconds: 120 }).pubsub
+  .schedule('10 6 * * 1-6').timeZone('America/Chicago').onRun(async () => {
+    const companies = await admin.firestore().collection('companies').get();
+    for (const c of companies.docs) {
+      const q = await c.ref.collection('settings').doc('quickbooks').get().catch(() => null);
+      if (!q || !q.exists || q.data().connected !== true) continue;
+      const oc = await c.ref.collection('settings').doc('ownerCash').get().catch(() => null);
+      if (!oc || !oc.exists || oc.data().bankSync === false) continue;
+      try { await pullOwnerCashFromQbo(c.id); } catch (e) { console.warn('ownerCashDailyPull', c.id, e.message); await oc.ref.set({ bankSyncError: e.message, bankSyncAt: Date.now() }, { merge: true }).catch(() => {}); }
+    }
+    return null;
+  });
+exports.ownerCashPullNow = functions.runWith({ secrets: QBO_SECRETS_LIST, timeoutSeconds: 60 }).https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  const companyId = context.auth.token.companyId;
+  if (!companyId || (context.auth.token.role !== 'Owner' && context.auth.token.fullAccessOverride !== true)) throw new functions.https.HttpsError('permission-denied', 'Owner only.');
+  if (data && data.bankQboId) await admin.firestore().collection('companies').doc(companyId).collection('settings').doc('ownerCash').set({ bankQboId: String(data.bankQboId) }, { merge: true });
+  try { return await pullOwnerCashFromQbo(companyId); } catch (e) { throw new functions.https.HttpsError('internal', e.message); }
+});

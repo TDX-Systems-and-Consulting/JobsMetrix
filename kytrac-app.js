@@ -13719,7 +13719,8 @@ async function renderOwnerCash(force) {
       });
     }
     rows.sort((a, b) => (b.opening + b.received) - (a.opening + a.received));
-    _cashData = { key: conJobs.map(j => j.id + ':' + j.status).join('|'), rows, todos, start, balance: s.checkingBalance, balanceDate: s.checkingBalanceDate || '', movedByHand: Number(s.movedByHand) || 0, movedByHandNote: s.movedByHandNote || '' };
+    _cashData = { key: conJobs.map(j => j.id + ':' + j.status).join('|'), rows, todos, start, balance: s.checkingBalance, balanceDate: s.checkingBalanceDate || '', movedByHand: Number(s.movedByHand) || 0, movedByHandNote: s.movedByHandNote || '',
+      balanceBy: s.updatedBy || '', bankSyncError: s.bankSyncError || '', bankAccounts: s.bankAccounts || [], bankQboId: s.bankQboId || '' }; // OWNER_CASH_QBO_V1
     drawOwnerCash();
   } catch (e) {
     body.innerHTML = `<div class="small muted">Couldn’t load cash right now: ${esc(e.message)}</div>`;
@@ -13742,7 +13743,7 @@ function drawOwnerCash() {
       <div style="font-size:1.25rem;font-weight:900;color:${color};font-variant-numeric:tabular-nums;margin-top:2px">${val}</div>
       ${sub ? `<div style="font-size:.7rem;color:var(--muted);margin-top:2px">${sub}</div>` : ''}</div>`;
   let html = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-      ${tile('Regular checking', hasBal ? _cm(balance) : '—', 'var(--text)', hasBal ? 'as of ' + esc(balanceDate) : '')}
+      ${tile('Regular checking', hasBal ? _cm(balance) : '—', 'var(--text)', hasBal ? 'as of ' + esc(balanceDate) + (/^QuickBooks/.test(_cashData.balanceBy || '') ? ' · from QuickBooks' : ' · typed in') : '')}
       ${tile('Held for jobs', _cm(held), 'var(--amber)', 'subs, materials, buffer still owed out')}
       ${tile('Not moved to buckets yet', _cm(notMoved), notMoved > 1 ? '#f97316' : '#1dbb87', (notMoved > 1 ? 'buckets’ share still sitting in checking' : 'all caught up') + (byHand ? ' · ' + _cm(byHand) + ' already moved by hand' : ''))}
       ${tile('Truly available', hasBal ? _cm(free) : '—', hasBal ? pos(free) : 'var(--muted)', hasBal ? 'free to spend right now' : 'enter the balance below')}
@@ -13750,6 +13751,9 @@ function drawOwnerCash() {
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
       <input id="ownerCashBal" type="number" step="0.01" placeholder="Regular checking balance" value="${hasBal ? esc(String(balance)) : ''}" style="width:170px;padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--input-bg);color:var(--text);font-size:.82rem">
       <button class="btn" onclick="saveOwnerCashBalance()" style="padding:6px 10px;font-size:.78rem">Update balance</button>
+      <button class="btn-amber" onclick="pullOwnerCashNow(this)" style="padding:6px 10px;font-size:.78rem;font-weight:700">↻ Pull from QuickBooks</button>
+      ${(_cashData.bankAccounts || []).length > 1 ? `<select onchange="pullOwnerCashNow(null,this.value)" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--input-bg);color:var(--text);font-size:.78rem">${(_cashData.bankAccounts || []).map(a => `<option value="${esc(a.id)}" ${a.id === _cashData.bankQboId ? 'selected' : ''}>${esc(a.name)}${a.num ? ' · ' + esc(a.num) : ''}</option>`).join('')}</select>` : ''}
+      ${_cashData.bankSyncError ? `<div class="small" style="flex-basis:100%;color:#f97316">${esc(_cashData.bankSyncError)}</div>` : `<div class="small muted" style="flex-basis:100%">Pulls itself from QuickBooks every morning at 6:10 (Mon–Sat). It matches the bank once that day's bank feed is added in QuickBooks.</div>`}
       <span class="small muted">Fresh start ${esc(startLbl)}: only money in and out since then counts.</span></div>`;
   const notSent = Math.max(0, rows.reduce((a, r) => a + (r.notSent > 1 ? r.notSent : 0), 0) - byHand);
   if (notSent > 1) html += `<div style="margin-top:10px;padding:10px 12px;border:1px solid #f9731655;border-radius:10px;background:#f973160f;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -39712,3 +39716,16 @@ async function copyMarketingEmails() {
   catch (e) { prompt('Copy these addresses:', list.join(', ')); }
 }
 Object.assign(window, { setCustPref, setCustPrefFilter, copyMarketingEmails, customerContactFlag });
+
+
+// OWNER_CASH_QBO_V1: pull Regular checking from QuickBooks now.
+async function pullOwnerCashNow(btn, bankQboId) {
+  const t = btn ? btn.textContent : ''; if (btn) { btn.textContent = 'Pulling…'; btn.disabled = true; }
+  try {
+    const r = (await conFunctions.httpsCallable('ownerCashPullNow')(bankQboId ? { bankQboId } : {})).data;
+    if (!r.ok) alert(r.error + '\n\nBank accounts QuickBooks has: ' + ((r.accounts || []).map(a => a.name).join(', ') || 'none yet'));
+    await renderOwnerCash(true);
+  } catch (e) { alert('Could not pull from QuickBooks: ' + e.message); }
+  finally { if (btn) { btn.textContent = t; btn.disabled = false; } }
+}
+window.pullOwnerCashNow = pullOwnerCashNow;
