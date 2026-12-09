@@ -47,6 +47,43 @@ const JTXD_LOCKED_RATES = {
   crewSize: 3,
 };
 
+// ════════════════════════════════════════════════════
+// PRICING_V2 (Travis 12/9/26) — applies to every job NOT already signed on
+// 12/9/26 (signed/closed jobs were stamped pricingModel:'v1' and keep the
+// old math, so nothing Jason was promised changes):
+//  • Jason is overhead now: no 6% sales / 2% super / 2% consultant per job.
+//  • Travis is a $100K salary in overhead: no 20%-of-retained-earnings pay.
+//  • Overhead and Marketing are the REAL monthly costs below, charged to each
+//    job per crew-day it uses (3 crews x 21 workdays a month).
+//  • Go/No-Go floor is 5% of the price (all jobs).
+//  • Lines marked isFee (design fee) are JTXD income: they go straight to the
+//    pool instead of sitting in materials markup.
+// ════════════════════════════════════════════════════
+const JTXD_BUDGET_V2 = {
+  overheadMonthly: [
+    ['Jason salary', 100000 / 12], ['Travis salary', 100000 / 12], ['Julia salary', 50000 / 12],
+    ['Payroll tax (9% of W-2 pay)', (100000 + 50000 + 50000) * 0.09 / 12],
+    ['Office lease', 2000], ['Electric', 150], ['Gas', 200], ['Phone, internet, insurance, software', 450],
+  ],
+  marketingMonthly: [
+    ['Alicia salary', 50000 / 12], ['Payroll tax (9%)', 50000 * 0.09 / 12], ['Sponsorship', 250],
+  ],
+  crews: 3, workdaysPerMonth: 21,
+};
+const GO_NO_GO_FLOOR = 0.05;
+function jtxdBudgetPerCrewDay() {
+  const sum = a => a.reduce((t, x) => t + x[1], 0);
+  const days = JTXD_BUDGET_V2.crews * JTXD_BUDGET_V2.workdaysPerMonth;
+  const oh = sum(JTXD_BUDGET_V2.overheadMonthly), mk = sum(JTXD_BUDGET_V2.marketingMonthly);
+  return { overheadMonthly: oh, marketingMonthly: mk, crewDays: days, overhead: oh / days, marketing: mk / days };
+}
+window.jtxdBudgetPerCrewDay = jtxdBudgetPerCrewDay;
+function isPricingV2(job) {
+  if (!job) return true;                       // a new, unsaved estimate prices on today's rules
+  return job.pricingModel !== 'v1';
+}
+window.isPricingV2 = isPricingV2;
+
 // CREW_SIZE_V1 (Travis 10/31/26): jobs are priced for a 3-person crew, but a
 // job can run with 1, 2 or 3 guys. The crew size is saved on the job and only
 // changes the day count (fewer guys = more days). Price, sub pay and margin
@@ -3471,17 +3508,23 @@ function paintJobMoney(job, b) {
   const profit = ready ? tm.retainedEarnings : null;
   const pct = ready ? tm.reOfRevenuePct * 100 : null;
   const pc = v => v > 0 ? '#a3f2d2' : v < 0 ? '#f87171' : '#f59e0b';
-  put('fbarProfit', ready ? fmt(profit) : wait, ready ? pc(profit) : 'var(--muted)', ready ? 'Retained Earnings after sales pay, Overhead, Marketing, Flex and Taxes' : '');
+  put('fbarProfit', ready ? fmt(profit) : wait, ready ? pc(profit) : 'var(--muted)', ready ? (tm.pricingV2 ? 'Retained Earnings after Overhead, Marketing, Flex and Taxes' : 'Retained Earnings after sales pay, Overhead, Marketing, Flex and Taxes') : '');
   put('fbarMargin', ready ? pct.toFixed(1) + '%' : wait, ready ? (pct >= 10 ? '#a3f2d2' : pct >= 5 ? '#f59e0b' : '#f87171') : 'var(--muted)',
-    ready ? `Retained Earnings ÷ price. Go/No-Go floor is 10% — this job is ${tm.goNoGo}.` : '');
+    ready ? `Retained Earnings ÷ price. Go/No-Go floor is ${Math.round((tm.goNoGoFloor || 0.05) * 100)}% — this job is ${tm.goNoGo}.` : '');
 
   // Job totals row (what used to live only on the Estimate tab)
   put('fbarLaborBilled', ready ? fmt(tm.laborPrice) : wait);
   put('fbarMaterialsBilled', ready ? fmt(tm.materialsPrice) : wait, undefined, ready ? `Real materials cost ${fmt(tm.materialsCostReal)} · markup ${fmt(tm.materialsMarkup)}` : '');
   put('fbarSubLabor', ready ? fmt(tm.realLaborCost) : wait, undefined, ready ? (info.subFromEstimate ? '60% of labor billed — enter the agreed sub amounts on the Subs tab' : 'Agreed sub amounts' + (info.hourlyLabor ? ' + hourly labor' : '')) : '');
   const subLbl = el('fbarSubLaborLabel'); if (subLbl) subLbl.textContent = ready && !info.subFromEstimate ? 'Sub Labor (agreed)' : 'Sub Labor (60% est.)';
+  if (ready && tm.pricingV2) {   // PRICING_V2: Jason is overhead now
+    const jl0 = el('fbarJasonPayLabel'); if (jl0) jl0.textContent = 'Overhead + Marketing';
+    put('fbarJasonPay', fmt(tm.overhead + tm.marketing), undefined, `Overhead ${fmt(tm.overhead)} + Marketing ${fmt(tm.marketing)} for ${(tm.crewDays || 0).toFixed(1)} crew-days`);
+  } else {
+    const jl0 = el('fbarJasonPayLabel'); if (jl0) jl0.textContent = 'Jason Total Pay';
   put('fbarJasonPay', ready ? fmt(tm.jasonTotal) : wait, undefined,
     ready ? `Sales ${fmt(tm.jasonCommission)} + superintendent ${fmt(tm.superintendentPay)} + consultant ${fmt(tm.consultantPay)}` : '');
+  }
   put('fbarDays', ready ? `${tm.billedDays.toFixed(1)} / ${tm.efficiencyDays.toFixed(1)}` : wait, undefined, 'Billed days / realistic days (8-hr days)');
   if (ready) paintCrewDays('fbarDays', tm.billedDays, tm.efficiencyDays, job.id);
   put('fbarGoNoGo', ready ? tm.goNoGo : wait, ready ? (tm.goNoGo === 'GO' ? '#1dbb87' : '#ef5350') : 'var(--muted)');
@@ -3523,14 +3566,22 @@ function paintEstimateMoneyTiles(tm, info) {
   paintCrewDays('estKpiDaysToComplete', tm.billedDays, tm.efficiencyDays);
   set('estKpiSubLabor', fmt(tm.realLaborCost));
   const sl = document.getElementById('estKpiSubLaborLabel'); if (sl) sl.textContent = info.subFromEstimate ? 'Est. Subcontractor Labor (60%)' : 'Subcontractor Labor (agreed)';
+  const _lbl = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  if (tm.pricingV2) {   // PRICING_V2: the four Jason tiles become the buckets
+    set('estKpiJasonCommission', fmt(tm.overhead)); _lbl('estKpiJasonCommissionLabel', 'Overhead');
+    set('estKpiSuperintendentPay', fmt(tm.marketing)); _lbl('estKpiSuperintendentPayLabel', 'Marketing');
+    set('estKpiConsultantPay', fmt(tm.checking)); _lbl('estKpiConsultantPayLabel', 'Stays in Checking (Flex)');
+    set('estKpiJasonTotalPay', fmt(tm.taxes)); _lbl('estKpiJasonTotalPayLabel', 'Taxes');
+  } else {
   set('estKpiJasonCommission', fmt(tm.jasonCommission));
   const jl = document.getElementById('estKpiJasonCommissionLabel'); if (jl) jl.textContent = `Jason Sales Commission (${Math.round(JTXD_LOCKED_RATES.jasonCommissionPct * 100)}%)`;
-  set('estKpiSuperintendentPay', fmt(tm.superintendentPay));
-  set('estKpiConsultantPay', fmt(tm.consultantPay));
-  set('estKpiJasonTotalPay', fmt(tm.jasonTotal));
+  set('estKpiSuperintendentPay', fmt(tm.superintendentPay)); _lbl('estKpiSuperintendentPayLabel', 'Superintendent Pay (2%)');
+  set('estKpiConsultantPay', fmt(tm.consultantPay)); _lbl('estKpiConsultantPayLabel', 'Consultant Pay (2%)');
+  set('estKpiJasonTotalPay', fmt(tm.jasonTotal)); _lbl('estKpiJasonTotalPayLabel', 'Jason Total Pay');
+  }
   set('estKpiProfit', fmt(tm.retainedEarnings), tm.retainedEarnings >= 0 ? '#1dbb87' : '#ef5350');
   const m = tm.reOfRevenuePct * 100;
-  set('estKpiMargin', (Math.round(m * 10) / 10) + '%', m >= 10 ? '#1dbb87' : m >= 5 ? '#f59e0b' : '#ef5350');
+  set('estKpiMargin', (Math.round(m * 10) / 10) + '%', m >= 10 ? '#1dbb87' : m >= 5 ? '#f59e0b' : '#ef5350'); // 5% = Go/No-Go floor
 }
 
 // Counts done vs total tasks across every Epic/Feature in this job's estimate
@@ -25026,19 +25077,23 @@ function calcGroupTotals(items) {
 // {materials, laborAndOther}) skip re-iterating every item, without a
 // second copy of the waterfall math living anywhere else. Added
 // 2026-09-29 for printJobMarginCalculator.
-function calcTrueMargin(allItems, preAggregated) {
-  let materialsCost = 0, materialsPrice = 0, laborCost = 0, laborPrice = 0;
+function calcTrueMargin(allItems, preAggregated, jobArg) {
+  const job = jobArg !== undefined ? jobArg : (typeof conJobs !== 'undefined' && typeof conCurrentJobId !== 'undefined' ? conJobs.find(j => j.id === conCurrentJobId) : null);
+  const v2 = isPricingV2(job);   // PRICING_V2
+  let materialsCost = 0, materialsPrice = 0, laborCost = 0, laborPrice = 0, feePrice = 0, feeCost = 0;
   if (preAggregated) {
     materialsPrice = preAggregated.materialsPrice || 0;
     laborPrice = preAggregated.laborPrice || 0;
     materialsCost = preAggregated.materialsCost || 0;
+    feePrice = preAggregated.feePrice || 0; feeCost = preAggregated.feeCost || 0;
   } else {
   (allItems||[]).forEach(item => {
     const qty = item.qty || 1;
     const uc = item.unitCost || 0;
     const up = item.unitPrice || uc * (1 + (item.markup || 0) / 100);
     const extCost = qty * uc, extPrice = qty * up;
-    if (item.costType === 'Labor') {
+    if (item.isFee) { feeCost += extCost; feePrice += extPrice; }
+    else if (item.costType === 'Labor') {
       laborCost += extCost;
       laborPrice += extPrice;
     } else {
@@ -25050,7 +25105,10 @@ function calcTrueMargin(allItems, preAggregated) {
   });
   }
 
-  const revenue = materialsPrice + laborPrice;
+  // PRICING_V2: on old-model jobs a fee line is just materials (old behavior).
+  if (!v2 && (feePrice || feeCost)) { materialsPrice += feePrice; materialsCost += feeCost; feePrice = 0; feeCost = 0; }
+  const feeIncome = feePrice - feeCost;
+  const revenue = materialsPrice + laborPrice + feePrice;
   const laborBilled = laborPrice;
 
   // Real Subcontractor/Labor Total placeholder = 60% of Labor Billed --
@@ -25073,7 +25131,7 @@ function calcTrueMargin(allItems, preAggregated) {
   // the JTXD Pool exists, not something carved out of Overhead/Retained
   // Earnings afterward. See JTXD_LOCKED_RATES.jasonCommissionPct for the
   // full rationale and the numbers that were checked before locking this in.
-  const jasonCommission = laborBilled * JTXD_LOCKED_RATES.jasonCommissionPct;
+  const jasonCommission = v2 ? 0 : laborBilled * JTXD_LOCKED_RATES.jasonCommissionPct; // PRICING_V2: Jason is overhead now
 
   // Days to Complete -- two numbers, per Travis (2026-09-19): Billed Hours
   // (Labor Billed / $300/hr) is what subs are paid on and reflects the
@@ -25104,15 +25162,18 @@ function calcTrueMargin(allItems, preAggregated) {
   // OVERHEAD_PROTECT_V1 (2026-11-16, Travis): Jason's superintendent and
   // consultant pay come off labor billed BEFORE the Pool, like his sales
   // pay. Overhead is for rent and bills only; Jason's total is unchanged.
-  const superintendentPay = laborBilled * JTXD_LOCKED_RATES.superintendentPct;
-  const consultantPay = laborBilled * JTXD_LOCKED_RATES.consultantPct;
-  const jtxdActual = laborBilled - realLaborCost - jasonCommission - superintendentPay - consultantPay - feeLaborShare;
+  const superintendentPay = v2 ? 0 : laborBilled * JTXD_LOCKED_RATES.superintendentPct;
+  const consultantPay = v2 ? 0 : laborBilled * JTXD_LOCKED_RATES.consultantPct;
+  const jtxdActual = laborBilled - realLaborCost - jasonCommission - superintendentPay - consultantPay - feeLaborShare + (v2 ? feeIncome : 0);
 
-  const overhead = jtxdActual * JTXD_LOCKED_RATES.overhead;
+  // PRICING_V2: overhead & marketing = the real monthly costs, per crew-day used.
+  const _bpd = jtxdBudgetPerCrewDay();
+  const crewDays = laborBilled / JTXD_LOCKED_RATES.billedPerCrewHour / 8;
+  const overhead = v2 ? crewDays * _bpd.overhead : jtxdActual * JTXD_LOCKED_RATES.overhead;
 
   // (2026-09-25 to 2026-11-16 superintendent + consultant were paid out of
   // Overhead; see OVERHEAD_PROTECT_V1 above for the change.)
-  const marketing = jtxdActual * JTXD_LOCKED_RATES.marketing;
+  const marketing = v2 ? crewDays * _bpd.marketing : jtxdActual * JTXD_LOCKED_RATES.marketing;
   const rem1 = jtxdActual - overhead - marketing;
   const flex = rem1 * JTXD_LOCKED_RATES.flex;
   const rem2 = rem1 - flex;
@@ -25126,7 +25187,7 @@ function calcTrueMargin(allItems, preAggregated) {
   // earlier fixed $5,000/$8,333 monthly draw. Checked BEFORE this draw:
   // the Go/No-Go 10%-of-revenue floor, since whether a job is worth
   // doing at all comes before how the resulting profit gets split.
-  const travisDrawPct = JTXD_LOCKED_RATES.ownerPayPct;
+  const travisDrawPct = v2 ? 0 : JTXD_LOCKED_RATES.ownerPayPct; // PRICING_V2: Travis is salary in overhead
   const travisDraw = retainedEarnings * travisDrawPct;
   const retainedEarningsAfterDraw = retainedEarnings - travisDraw;
   // MARGIN_CALC_V2 (2026-10-09): owner pay split W-2/draw, employer tax,
@@ -25146,7 +25207,7 @@ function calcTrueMargin(allItems, preAggregated) {
   const jasonTotal = jasonCommission + superintendentPay + consultantPay;
   const laborShare = revenue > 0 ? laborBilled / revenue : 0;
   const reOfRevenuePct = revenue > 0 ? retainedEarnings / revenue : 0;
-  const goNoGo = reOfRevenuePct >= 0.10 ? 'GO' : 'NO GO';
+  const goNoGo = reOfRevenuePct >= GO_NO_GO_FLOOR ? 'GO' : 'NO GO'; // PRICING_V2: 5% floor
 
   return {
     materialsCost, materialsPrice, laborCost, laborPrice, revenue,
@@ -25158,7 +25219,9 @@ function calcTrueMargin(allItems, preAggregated) {
     travisDrawPct, travisDraw, retainedEarningsAfterDraw,
     reOfRevenuePct, goNoGo,
     ownerW2, ownerDraw, employerPayrollTax, savings, materialsCostReal, materialsMarkup,
-    checking, overheadNet, jasonTotal, laborShare
+    checking, overheadNet, jasonTotal, laborShare,
+    pricingV2: v2, crewDays, feeIncome, feePrice, goNoGoFloor: GO_NO_GO_FLOOR,
+    overheadPerCrewDay: v2 ? _bpd.overhead : null, marketingPerCrewDay: v2 ? _bpd.marketing : null,
   };
 }
 
@@ -25193,14 +25256,15 @@ async function getJobEstimateSplit(jobId, fresh) {
   const c = _jmEstCache[jobId];
   if (!fresh && c && Date.now() - c.t < 60000) return c.v;
   const items = await fetchEstimateItemsFlat(jobId);
-  let matPrice = 0, labPrice = 0, matCost = 0, labCost = 0;
+  let matPrice = 0, labPrice = 0, matCost = 0, labCost = 0, feePrice = 0, feeCost = 0;
   items.forEach(it => {
     const q = Number(it.qty) || 1, uc = Number(it.unitCost) || 0;
     const up = (it.unitPrice != null && it.unitPrice !== '') ? (Number(it.unitPrice) || 0) : uc * (1 + (Number(it.markup) || 0) / 100);
-    if (it.costType === 'Labor') { labPrice += q * up; labCost += q * uc; }
+    if (it.isFee) { feePrice += q * up; feeCost += q * uc; }   // PRICING_V2
+    else if (it.costType === 'Labor') { labPrice += q * up; labCost += q * uc; }
     else { matPrice += q * up; matCost += q * uc; }
   });
-  const v = { matPrice, labPrice, matCost, labCost, itemCount: items.length };
+  const v = { matPrice, labPrice, matCost, labCost, feePrice, feeCost, itemCount: items.length };
   _jmEstCache[jobId] = { t: Date.now(), v };
   return v;
 }
@@ -25312,7 +25376,7 @@ async function getJobActualInputs(job, est, opts) {
   let labPrice = est.labPrice + coLabPrice;
   if (contract > 0) {
     const revenueSigned = contract + coApprovedTotal;
-    labPrice = Math.max(0, revenueSigned - matPrice);
+    labPrice = Math.max(0, revenueSigned - matPrice - (Number(est.feePrice) || 0)); // PRICING_V2: fee lines aren't labor
     info.drift = estTotal - revenueSigned;
     if (Math.abs(info.drift) >= 1) info.notes.push(`Estimate is ${fhMoney(Math.abs(info.drift))} ${info.drift > 0 ? 'more' : 'less'} than the signed price + approved change orders — profit uses the signed price`);
   }
@@ -25385,7 +25449,7 @@ async function getJobActualInputs(job, est, opts) {
   const processingFees = feesRecorded + uncollected * JTXD_LOCKED_RATES.processingFeePct;
   Object.assign(info, { stripeFeesRecorded: feesRecorded, collectedForFees: collected });
   info.notes.push(`Card fees: ${fhMoney(feesRecorded)} real Stripe fees taken so far + ${fhMoney(uncollected * JTXD_LOCKED_RATES.processingFeePct)} (2.9%) on the ${fhMoney(uncollected)} not yet collected`);
-  return { matPrice, labPrice, matCost: matActual, realLaborCost, processingFees, info };
+  return { matPrice, labPrice, matCost: matActual, realLaborCost, processingFees, feePrice: Number(est.feePrice) || 0, feeCost: Number(est.feeCost) || 0, info };
 }
 
 async function getJobMarginBoth(jobId, fresh, opts) {
@@ -25393,15 +25457,60 @@ async function getJobMarginBoth(jobId, fresh, opts) {
   if (!job) return null;
   const est = await getJobEstimateSplit(jobId, fresh);
   if (!est.matPrice && !est.labPrice) return null;
-  const tmE = calcTrueMargin(null, { materialsPrice: est.matPrice, laborPrice: est.labPrice, materialsCost: est.matCost });
+  const tmE = calcTrueMargin(null, { materialsPrice: est.matPrice, laborPrice: est.labPrice, materialsCost: est.matCost, feePrice: est.feePrice, feeCost: est.feeCost }, job);
   const a = await getJobActualInputs(job, est, opts || {});
-  const tmA = calcTrueMargin(null, { materialsPrice: a.matPrice, laborPrice: a.labPrice, materialsCost: a.matCost, realLaborCost: a.realLaborCost, processingFees: a.processingFees });
+  const tmA = calcTrueMargin(null, { materialsPrice: a.matPrice, laborPrice: a.labPrice, materialsCost: a.matCost, realLaborCost: a.realLaborCost, processingFees: a.processingFees, feePrice: a.feePrice, feeCost: a.feeCost }, job);
   return { job, tmE, tmA, info: a.info };
 }
 // back-compat: Estimate-only
 async function getJobMarginTm(jobId) { const b = await getJobMarginBoth(jobId); return b ? b.tmE : null; }
 
 function buildJobMarginRows(tm) {
+  if (tm.pricingV2) return buildJobMarginRowsV2(tm);
+  return buildJobMarginRowsV1(tm);
+}
+// PRICING_V2_ROWS (Travis 12/9/26): no Jason lines, no Travis %; overhead and
+// marketing shown as real monthly costs per crew-day; Flex and Retained
+// Earnings called out as what stays in Checking vs. real profit.
+function buildJobMarginRowsV2(tm) {
+  const R = JTXD_LOCKED_RATES;
+  const p = v => Math.round(v * 1000) / 10 + '%';
+  const pct = v => (Math.round(v * 10000) / 100).toString().replace(/\.0+$/, '') + '%';
+  const m0 = v => '$' + Math.round(v || 0).toLocaleString();
+  const bpd = jtxdBudgetPerCrewDay();
+  return [
+    ['The job', null, '', 'sec'],
+    ['Total job price (what the customer pays)', tm.revenue, 'Materials + labor + fees (+ approved change orders in Actual)', 'total', 'up'],
+    ['Materials billed', tm.materialsPrice, '', ''],
+    ['Materials cost (paid to suppliers)', tm.materialsCostReal, 'Estimate: from the line items · Actual: receipts + vendor bills', 'minus indent', 'down'],
+    ['Materials markup → Checking', tm.materialsMarkup, 'Overrun float, stays in Regular Checking', 'indent', 'up'],
+    ['Card fee on materials (Stripe)', tm.feeMaterialsShare || 0, pct(R.processingFeePct) + ' of materials billed', 'minus indent', 'down'],
+    ['Fees (design etc.)', tm.feePrice || 0, 'Fee lines on the estimate; they go straight to the Pool', ''],
+    ['Labor billed', tm.laborPrice, 'Labor is ' + p(tm.laborShare) + ' of the price · ' + (tm.crewDays || 0).toFixed(1) + ' crew-days', ''],
+
+    ['Off the top of labor billed', null, '', 'sec'],
+    ['Real labor cost (subs)', tm.realLaborCost, 'Estimate: ' + pct(R.realLaborCostPct) + ' of labor billed · Actual: agreed sub amounts', 'minus', 'down'],
+    ['Card fee on labor (Stripe)', tm.feeLaborShare || 0, pct(R.processingFeePct) + ' of labor billed', 'minus', 'down'],
+    ['JTXD Pool', tm.jtxdActual, 'Labor billed − subs − card fee on labor + fees', 'total', 'up'],
+
+    ['The buckets', null, '', 'sec'],
+    ['Overhead', tm.overhead, m0(bpd.overhead) + ' per crew-day: Jason, Travis, Julia, payroll tax, lease, utilities, phone, insurance (' + m0(bpd.overheadMonthly) + '/mo)', 'minus', 'up'],
+    ['Marketing', tm.marketing, m0(bpd.marketing) + ' per crew-day: Alicia + sponsorship (' + m0(bpd.marketingMonthly) + '/mo)', 'minus', 'up'],
+    ['Flex → stays in Regular Checking', tm.flex, pct(R.flex) + ' of what\'s left; overrun money', 'minus'],
+    ['Taxes', tm.taxes, pct(R.taxes) + ' of what\'s left after Flex', 'minus'],
+    ['Retained Earnings (real profit)', tm.retainedEarnings, 'Go/No-Go = Retained Earnings ÷ total price (floor ' + p(GO_NO_GO_FLOOR) + ')', 'total hl', 'up'],
+    ['Go / No-Go', 'T:' + tm.goNoGo + ' · ' + p(tm.reOfRevenuePct), '', 'indent', 'up'],
+
+    ['Where it lands', null, '', 'sec'],
+    ['Regular Checking (markup + Flex)', tm.checking, 'Materials markup + Flex − card fee on materials', 'total', 'up'],
+    ['Retained Earnings account', tm.retainedEarnings, 'Profit — move it to Retained Earnings', 'total hl', 'up'],
+
+    ['Timeline', null, '', 'sec'],
+    ['Billed days (8-hr days)', 'D:' + tm.billedDays.toFixed(1), 'Labor billed ÷ $300/hr, full pace', ''],
+    ['Realistic days', 'D:' + tm.efficiencyDays.toFixed(1), 'At ' + pct(R.laborEfficiency) + ' efficiency, the real timeline', ''],
+  ];
+}
+function buildJobMarginRowsV1(tm) {
   const R = JTXD_LOCKED_RATES;
   const p = v => Math.round(v * 1000) / 10 + '%';
   const pct = v => (Math.round(v * 10000) / 100).toString().replace(/\.0+$/, '') + '%';
@@ -25429,7 +25538,7 @@ function buildJobMarginRows(tm) {
     ['Marketing', tm.marketing, pct(R.marketing) + ' of the Pool', 'minus'],
     ['Flex → Checking', tm.flex, pct(R.flex) + ' of what\'s left; overrun money in operating Checking', 'minus'],
     ['Taxes', tm.taxes, pct(R.taxes) + ' of what\'s left after Flex', 'minus'],
-    ['Retained Earnings', tm.retainedEarnings, 'Go/No-Go = Retained Earnings ÷ total price (floor 10%)', 'total hl', 'up'],
+    ['Retained Earnings', tm.retainedEarnings, 'Go/No-Go = Retained Earnings ÷ total price (floor 5%)', 'total hl', 'up'],
     ['Go / No-Go', 'T:' + tm.goNoGo + ' · ' + p(tm.reOfRevenuePct), '', 'indent', 'up'],
 
     ['Your pay and savings', null, '', 'sec'],
@@ -25450,6 +25559,17 @@ function buildJobMarginRows(tm) {
 }
 
 function buildJobMarginBuckets(tm) {
+  if (tm.pricingV2) return [
+    ['Materials suppliers', 'Paid out', tm.materialsCostReal, '#8b93a7'],
+    ['Subcontractors', 'Paid out', tm.realLaborCost, '#4f6db8'],
+    ['Fee costs', 'Permits, coordination', Math.max(0, (tm.feePrice || 0) - (tm.feeIncome || 0)), '#a78bfa'],
+    ['Stripe', 'Card processing fees', tm.processingFees || 0, '#635bff'],
+    ['Overhead account', 'Salaries (Jason, Travis, Julia), lease, bills', tm.overheadNet, '#2f8f9d'],
+    ['Marketing account', 'Alicia + sponsorship', tm.marketing, '#d0498a'],
+    ['Taxes account', '', tm.taxes, '#6b7280'],
+    ['Regular Checking', 'Markup ' + fhMoney(tm.materialsMarkup) + ' + Flex ' + fhMoney(tm.flex) + ' − materials card fee ' + fhMoney(tm.feeMaterialsShare || 0), tm.checking, '#1dbb87'],
+    ['Retained Earnings', 'Real profit', tm.retainedEarnings, '#0f766e'],
+  ];
   return [
     ['Materials suppliers', 'Paid out', tm.materialsCostReal, '#8b93a7'],
     ['Subcontractors', 'Paid out', tm.realLaborCost, '#4f6db8'],
@@ -25530,10 +25650,14 @@ function _buildJobMarginHtml(job, tmE, forPrint, tmA, info) {
   return `
   <div style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 10px">
     <div style="flex:1 1 150px;padding:10px 12px;border-radius:10px;border:2px solid ${goC}"><div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:${muted}">Go / No-Go</div><div style="font-size:1.3rem;font-weight:900;color:${goC}">${tmA.goNoGo} · ${(tmA.reOfRevenuePct * 100).toFixed(1)}%</div></div>
-    ${tile('Jason pay', tmA.jasonTotal)}
+    ${tmA.pricingV2 ? `${tile('Retained Earnings (profit)', tmA.retainedEarnings)}
+    ${tile('Stays in Checking', tmA.checking)}
+    ${tile('Overhead', tmA.overhead)}
+    ${tile('Marketing', tmA.marketing)}
+    ${tile('Taxes', tmA.taxes)}` : `${tile('Jason pay', tmA.jasonTotal)}
     ${tile('Travis pay', tmA.travisDraw)}
     ${tile('Subcontractor pay', tmA.realLaborCost)}
-    ${tile('Materials', tmA.materialsCostReal)}
+    ${tile('Materials', tmA.materialsCostReal)}`}
   </div>
   ${notes ? `<div style="font-size:.78rem;color:${muted};line-height:1.5;margin-bottom:8px">${notes}</div>` : ''}
   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.86rem">
@@ -28423,7 +28547,7 @@ function jsModel(d) {
     ['Taxes (' + pct(R.taxes) + ' of remainder after Flex)', E.taxes, A.taxes, '', 'row'],
     ['Retained Earnings', E.retainedEarnings, A.retainedEarnings, 'up', 'total'],
     ['Retained Earnings % of price', 'P:' + E.reOfRevenuePct, 'P:' + A.reOfRevenuePct, 'up', 'row'],
-    ['GO / NO-GO (10% floor)', 'T:' + E.goNoGo, 'T:' + A.goNoGo, 'up', 'row'],
+    ['GO / NO-GO (5% floor)', 'T:' + E.goNoGo, 'T:' + A.goNoGo, 'up', 'row'],
     ['Travis pay (' + pct(R.ownerPayPct) + ' of Retained Earnings)', E.travisDraw, A.travisDraw, '', 'row'],
     ['   W-2 salary (' + pct(R.ownerW2Share) + ')', E.ownerW2, A.ownerW2, '', 'row'],
     ['   Owner draw (' + pct(1 - R.ownerW2Share) + ')', E.ownerDraw, A.ownerDraw, '', 'row'],
