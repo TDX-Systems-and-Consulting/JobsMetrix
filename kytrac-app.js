@@ -13808,7 +13808,7 @@ async function saveOwnerCashBalance() {
   const n = Number(v); if (v === '' || !isFinite(n)) { alert('Type the balance as a number, like 40054.03'); return; }
   const date = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   await coll('settings').doc('ownerCash').set({ checkingBalance: _c2(n), checkingBalanceDate: date, updatedBy: conCurrentUser?.email || '' }, { merge: true });
-  if (_cashData) { _cashData.balance = _c2(n); _cashData.balanceDate = date; drawOwnerCash(); }
+  if (_cashData) { _cashData.balance = _c2(n); _cashData.balanceDate = date; _cashData.balanceBy = conCurrentUser?.email || ''; drawOwnerCash(); }
 }
 async function saveOwnerCashOpening(jobId) {
   const v = document.getElementById('ownerCashOpen')?.value;
