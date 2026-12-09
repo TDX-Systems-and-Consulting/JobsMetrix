@@ -13720,7 +13720,7 @@ async function renderOwnerCash(force) {
     }
     rows.sort((a, b) => (b.opening + b.received) - (a.opening + a.received));
     _cashData = { key: conJobs.map(j => j.id + ':' + j.status).join('|'), rows, todos, start, balance: s.checkingBalance, balanceDate: s.checkingBalanceDate || '', movedByHand: Number(s.movedByHand) || 0, movedByHandNote: s.movedByHandNote || '',
-      balanceBy: s.updatedBy || '', bankSyncError: s.bankSyncError || '', bankAccounts: s.bankAccounts || [], bankQboId: s.bankQboId || '' }; // OWNER_CASH_QBO_V1
+      balanceBy: s.updatedBy || '', bankSyncError: s.bankSyncError || '', bankAccounts: s.bankAccounts || [], bankQboId: s.bankQboId || '', bankLive: s.bankAccountsLive || [], bankLiveAt: s.bankLiveAt || 0 }; // OWNER_CASH_QBO_V1 + PLAID_BANK_V1
     drawOwnerCash();
   } catch (e) {
     body.innerHTML = `<div class="small muted">Couldn’t load cash right now: ${esc(e.message)}</div>`;
@@ -13743,7 +13743,7 @@ function drawOwnerCash() {
       <div style="font-size:1.25rem;font-weight:900;color:${color};font-variant-numeric:tabular-nums;margin-top:2px">${val}</div>
       ${sub ? `<div style="font-size:.7rem;color:var(--muted);margin-top:2px">${sub}</div>` : ''}</div>`;
   let html = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-      ${tile('Regular checking', hasBal ? _cm(balance) : '—', 'var(--text)', hasBal ? 'as of ' + esc(balanceDate) + (/^QuickBooks/.test(_cashData.balanceBy || '') ? ' · from QuickBooks' : ' · typed in') : '')}
+      ${tile('Regular checking', hasBal ? _cm(balance) : '—', 'var(--text)', hasBal ? 'as of ' + esc(balanceDate) + (/^Bluevine/.test(_cashData.balanceBy || '') ? ' · live from Bluevine' : /^QuickBooks/.test(_cashData.balanceBy || '') ? ' · from QuickBooks' : ' · typed in') : '')}
       ${tile('Held for jobs', _cm(held), 'var(--amber)', 'subs, materials, buffer still owed out')}
       ${tile('Not moved to buckets yet', _cm(notMoved), notMoved > 1 ? '#f97316' : '#1dbb87', (notMoved > 1 ? 'buckets’ share still sitting in checking' : 'all caught up') + (byHand ? ' · ' + _cm(byHand) + ' already moved by hand' : ''))}
       ${tile('Truly available', hasBal ? _cm(free) : '—', hasBal ? pos(free) : 'var(--muted)', hasBal ? 'free to spend right now' : 'enter the balance below')}
@@ -13755,6 +13755,7 @@ function drawOwnerCash() {
       ${(_cashData.bankAccounts || []).length > 1 ? `<select onchange="pullOwnerCashNow(null,this.value)" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--input-bg);color:var(--text);font-size:.78rem">${(_cashData.bankAccounts || []).map(a => `<option value="${esc(a.id)}" ${a.id === _cashData.bankQboId ? 'selected' : ''}>${esc(a.name)}${a.num ? ' · ' + esc(a.num) : ''}</option>`).join('')}</select>` : ''}
       ${_cashData.bankSyncError ? `<div class="small" style="flex-basis:100%;color:#f97316">${esc(_cashData.bankSyncError)}</div>` : `<div class="small muted" style="flex-basis:100%">Pulls itself from QuickBooks every morning at 6:10 (Mon–Sat). It matches the bank once that day's bank feed is added in QuickBooks.</div>`}
       <span class="small muted">Fresh start ${esc(startLbl)}: only money in and out since then counts.</span></div>`;
+  html += `<div id="bankPlaidBox" style="margin-top:12px">${bankBoxHtml()}</div>`;   // PLAID_BANK_V1
   const notSent = Math.max(0, rows.reduce((a, r) => a + (r.notSent > 1 ? r.notSent : 0), 0) - byHand);
   if (notSent > 1) html += `<div style="margin-top:10px;padding:10px 12px;border:1px solid #f9731655;border-radius:10px;background:#f973160f;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <div style="flex:1;min-width:200px;font-size:.82rem"><b>${_cm(notSent)}</b> of the buckets’ share from payments since ${esc(startLbl)} hasn’t been sent to Julia to move yet.</div>
@@ -39729,3 +39730,93 @@ async function pullOwnerCashNow(btn, bankQboId) {
   finally { if (btn) { btn.textContent = t; btn.disabled = false; } }
 }
 window.pullOwnerCashNow = pullOwnerCashNow;
+
+// ════════════════════════════════════════════════════
+// ── PLAID_BANK_V1 (Travis 12/9/26) ──
+// Read-only Bluevine through Plaid, on the Owner cash board: Connect
+// Bluevine, live balances for checking + every bucket account, "Refresh",
+// the morning report (see it now / email it now), and the Mon–Sat 6:30 AM
+// report switch. All server calls are Owner-only (bankNow / plaidLinkToken /
+// plaidExchange); transactions never reach the browser except inside the
+// report the owner asks for.
+// ════════════════════════════════════════════════════
+let _bankStatus = null, _bankStatusLoading = false;
+function bankBoxHtml() {
+  const live = (_cashData && _cashData.bankLive) || [];
+  const st = _bankStatus;
+  if (!st) { if (!_bankStatusLoading) setTimeout(loadBankStatus, 0); return '<div class="small muted">Checking the Bluevine connection…</div>'; }
+  if (st.unavailable) return '';
+  const btn = (label, on, amber) => `<button class="${amber ? 'btn-amber' : 'btn'}" onclick="${on}" style="padding:6px 10px;font-size:.78rem;${amber ? 'font-weight:700' : ''}">${label}</button>`;
+  if (!st.connected) return `<div style="padding:12px 14px;border:1px dashed var(--line);border-radius:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:220px;font-size:.84rem"><b>Connect Bluevine (read-only)</b><div class="small muted">Live balances for checking and every bucket account, plus a 6:30 AM money report Mon–Sat. JobsMetrix can only look — it can’t move money.</div></div>
+      ${btn('🏦 Connect Bluevine', 'connectBluevine(this)', true)}</div>`;
+  const when = st.pulledAt ? new Date(st.pulledAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not yet';
+  const accts = live.length ? live : (st.accounts || []).map(a => ({ name: a.nick || a.name, mask: a.mask, balance: a.available != null ? a.available : a.current }));
+  return `<div style="padding:12px 14px;border:1px solid var(--line);border-radius:12px">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+      <div style="flex:1;min-width:180px;font-weight:800;font-size:.88rem">🏦 Bluevine <span class="small muted" style="font-weight:400">· live · updated ${esc(when)}</span></div>
+      ${btn('↻ Refresh', 'bankRefresh(this)')}
+      ${btn('📄 Morning report', 'bankShowReport(this)')}
+      ${btn('✉️ Email it now', 'bankShowReport(this,true)')}
+    </div>
+    ${st.error ? `<div class="small" style="color:#f97316;margin-bottom:6px">${esc(st.error)} ${btn('Reconnect Bluevine', 'connectBluevine(this,true)')}</div>` : ''}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${accts.map(a => `<div style="padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-width:0">
+      <div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.name || 'Account')}${a.mask ? ' ··' + esc(a.mask) : ''}</div>
+      <div style="font-weight:900;font-variant-numeric:tabular-nums">${_cm(Number(a.balance) || 0)}</div></div>`).join('')}</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:.8rem;cursor:pointer">
+      <input type="checkbox" ${st.enabled ? 'checked' : ''} onchange="bankToggleReport(this.checked)"> Email the money report Mon–Sat at 6:30 AM to ${esc((st.to || []).join(' and ') || 'you')}</label>
+    <div id="bankReportView"></div></div>`;
+}
+async function loadBankStatus() {
+  _bankStatusLoading = true;
+  try { _bankStatus = (await conFunctions.httpsCallable('bankNow')({ action: 'status' })).data; }
+  catch (e) { _bankStatus = /not.?found|NOT_FOUND/i.test(e.code + e.message) ? { unavailable: true } : { connected: false, error: e.message }; }
+  finally { _bankStatusLoading = false; }
+  const box = document.getElementById('bankPlaidBox'); if (box) box.innerHTML = bankBoxHtml();
+}
+function loadPlaidScript() {
+  if (window.Plaid) return Promise.resolve();
+  return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.plaid.com/link/v2/stable/link-initialize.js'; sc.onload = res; sc.onerror = () => rej(new Error('Could not load Plaid')); document.head.appendChild(sc); });
+}
+async function connectBluevine(btn, update) {
+  const t = btn ? btn.textContent : ''; if (btn) { btn.textContent = 'Opening…'; btn.disabled = true; }
+  try {
+    await loadPlaidScript();
+    const { linkToken } = (await conFunctions.httpsCallable('plaidLinkToken')(update ? { update: true } : {})).data;
+    const handler = window.Plaid.create({
+      token: linkToken,
+      onSuccess: async (publicToken, meta) => {
+        if (btn) btn.textContent = 'Connecting…';
+        try {
+          if (!update) await conFunctions.httpsCallable('plaidExchange')({ publicToken, institution: (meta && meta.institution && meta.institution.name) || '' });
+          else await conFunctions.httpsCallable('bankNow')({ action: 'pull' });
+          _bankStatus = null; await renderOwnerCash(true);
+        } catch (e) { alert('Bluevine connected, but the first pull failed: ' + e.message); }
+        finally { if (btn) { btn.textContent = t; btn.disabled = false; } }
+      },
+      onExit: () => { if (btn) { btn.textContent = t; btn.disabled = false; } },
+    });
+    handler.open();
+  } catch (e) { alert('Could not start the Bluevine connection: ' + e.message); if (btn) { btn.textContent = t; btn.disabled = false; } }
+}
+async function bankRefresh(btn) {
+  const t = btn.textContent; btn.textContent = 'Pulling…'; btn.disabled = true;
+  try { await conFunctions.httpsCallable('bankNow')({ action: 'pull' }); _bankStatus = null; await renderOwnerCash(true); }
+  catch (e) { alert('Could not pull from Bluevine: ' + e.message); _bankStatus = null; drawOwnerCash(); }
+  finally { btn.textContent = t; btn.disabled = false; }
+}
+async function bankShowReport(btn, email) {
+  const t = btn.textContent; btn.textContent = email ? 'Sending…' : 'Building…'; btn.disabled = true;
+  try {
+    const r = (await conFunctions.httpsCallable('bankNow')({ action: 'report', pull: true, email: !!email })).data;
+    const v = document.getElementById('bankReportView');
+    if (v) v.innerHTML = `<div style="margin-top:12px;padding:12px;border-radius:10px;background:#fff;color:#111;overflow-x:auto">${r.html}</div>`;
+    if (email) alert('Sent to ' + (r.sentTo || []).join(', '));
+  } catch (e) { alert('Could not build the report: ' + e.message); }
+  finally { btn.textContent = t; btn.disabled = false; }
+}
+async function bankToggleReport(on) {
+  try { await conFunctions.httpsCallable('bankNow')({ action: 'enable', on }); if (_bankStatus) _bankStatus.enabled = on; }
+  catch (e) { alert('Could not change the report setting: ' + e.message); }
+}
+Object.assign(window, { connectBluevine, bankRefresh, bankShowReport, bankToggleReport });

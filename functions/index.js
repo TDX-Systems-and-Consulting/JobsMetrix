@@ -5955,3 +5955,274 @@ exports.ownerCashPullNow = functions.runWith({ secrets: QBO_SECRETS_LIST, timeou
   if (data && data.bankQboId) await admin.firestore().collection('companies').doc(companyId).collection('settings').doc('ownerCash').set({ bankQboId: String(data.bankQboId) }, { merge: true });
   try { return await pullOwnerCashFromQbo(companyId); } catch (e) { throw new functions.https.HttpsError('internal', e.message); }
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PLAID_BANK_V1 (Travis 12/9/26): read-only Bluevine through Plaid.
+// "Every morning say here's what was deposited and spent yesterday, verify the
+// receipts were added, tell me what to move to each bucket."
+//  • plaidLinkToken / plaidExchange: Owner-only. The access token is stored
+//    encrypted in bankData/{companyId} (top-level, no client rules = no client
+//    can read it). Transactions live in bankData/{companyId}/txns, server-only.
+//  • pullBank(companyId): live balances (/accounts/balance/get) + new
+//    transactions (/transactions/sync). The Regular Checking balance (mask
+//    settings/ownerCash.bankMatch, default 3457) goes onto the Owner cash board
+//    with updatedBy "Bluevine (Plaid)", so QuickBooks' book balance never
+//    overwrites it.
+//  • bankMorningReport: Mon–Sat 6:30 AM CT to Travis + the office hat (Julia),
+//    only when settings/bankReport.enabled is true.
+// Read-only: nothing here can move money.
+// ─────────────────────────────────────────────────────────────────────────────
+const PLAID_SECRETS = ['PLAID_CLIENT_ID', 'PLAID_SECRET', 'PLAID_ENV', 'QBO_TOKEN_ENCRYPTION_KEY', 'GMAIL_SERVICE_ACCOUNT_KEY'];
+async function plaidPost(path, body) {
+  const env = String(process.env.PLAID_ENV || 'sandbox').trim().toLowerCase();
+  const host = env === 'production' ? 'production' : 'sandbox';
+  const r = await fetch(`https://${host}.plaid.com${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ client_id: String(process.env.PLAID_CLIENT_ID || '').trim(), secret: String(process.env.PLAID_SECRET || '').trim(), ...body }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error_message || j.display_message || ('Plaid ' + r.status)); e.code = j.error_code; throw e; }
+  return j;
+}
+function plaidOwnerCheck(context) {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  const companyId = context.auth.token.companyId;
+  if (!companyId || (context.auth.token.role !== 'Owner' && context.auth.token.fullAccessOverride !== true)) throw new functions.https.HttpsError('permission-denied', 'Owner only.');
+  return companyId;
+}
+const bankRef = companyId => admin.firestore().collection('bankData').doc(companyId);
+const ctDay = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+const $f = v => (v < 0 ? '-$' : '$') + Math.abs(Math.round((Number(v) || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+exports.plaidLinkToken = functions.runWith({ secrets: PLAID_SECRETS, timeoutSeconds: 30 }).https.onCall(async (data, context) => {
+  const companyId = plaidOwnerCheck(context);
+  const body = { client_name: 'JobsMetrix', language: 'en', country_codes: ['US'], user: { client_user_id: companyId + ':' + context.auth.uid } };
+  const cur = (await bankRef(companyId).get()).data() || {};
+  if (data && data.update && cur.accessTokenEnc) body.access_token = decryptSecret(cur.accessTokenEnc);   // re-login (update mode)
+  else { body.products = ['transactions']; body.transactions = { days_requested: 90 }; }
+  try { const r = await plaidPost('/link/token/create', body); return { linkToken: r.link_token, env: String(process.env.PLAID_ENV || 'sandbox').trim() }; }
+  catch (e) { throw new functions.https.HttpsError('internal', e.message); }
+});
+
+exports.plaidExchange = functions.runWith({ secrets: PLAID_SECRETS, timeoutSeconds: 120 }).https.onCall(async (data, context) => {
+  const companyId = plaidOwnerCheck(context);
+  if (!data || !data.publicToken) throw new functions.https.HttpsError('invalid-argument', 'Missing token.');
+  try {
+    const r = await plaidPost('/item/public_token/exchange', { public_token: String(data.publicToken) });
+    await bankRef(companyId).set({ accessTokenEnc: encryptSecret(r.access_token), itemId: r.item_id, institution: (data.institution || ''), cursor: admin.firestore.FieldValue.delete(), connectedAt: Date.now(), connectedBy: context.auth.token.email || '', error: admin.firestore.FieldValue.delete() }, { merge: true });
+    await admin.firestore().collection('companies').doc(companyId).collection('settings').doc('bankReport').set({ connected: true, institution: data.institution || '', connectedAt: Date.now() }, { merge: true });
+    return await pullBank(companyId);
+  } catch (e) { throw new functions.https.HttpsError('internal', e.message); }
+});
+
+async function pullBank(companyId) {
+  const ref = bankRef(companyId);
+  const cur = (await ref.get()).data() || {};
+  if (!cur.accessTokenEnc) return { ok: false, error: 'Bluevine is not connected yet.' };
+  const access_token = decryptSecret(cur.accessTokenEnc);
+  const db = admin.firestore();
+  try {
+    // 1) Live balances
+    const bal = await plaidPost('/accounts/balance/get', { access_token });
+    const accounts = (bal.accounts || []).map(a => ({ id: a.account_id, name: a.official_name || a.name || '', nick: a.name || '', mask: a.mask || '', type: a.subtype || a.type || '',
+      current: a.balances.current, available: a.balances.available }));
+    // 2) New/changed transactions since the last cursor
+    let cursor = cur.cursor || null, more = true, added = 0, guard = 0;
+    while (more && guard++ < 20) {
+      const r = await plaidPost('/transactions/sync', cursor ? { access_token, cursor, count: 500 } : { access_token, count: 500 });
+      const batch = db.batch(); let n = 0;
+      for (const t of [...(r.added || []), ...(r.modified || [])]) {
+        batch.set(ref.collection('txns').doc(t.transaction_id), {
+          id: t.transaction_id, accountId: t.account_id, amount: t.amount,   // Plaid: positive = money OUT, negative = money IN
+          date: t.date, authorizedDate: t.authorized_date || null, name: t.name || '', merchant: t.merchant_name || '',
+          pending: !!t.pending, category: (t.personal_finance_category || {}).primary || '', detail: (t.personal_finance_category || {}).detailed || '',
+          channel: t.payment_channel || '', updatedAt: Date.now(),
+        }, { merge: true }); n++; added++;
+        if (n >= 450) { await batch.commit(); n = 0; }
+      }
+      for (const t of (r.removed || [])) { batch.delete(ref.collection('txns').doc(t.transaction_id)); n++; }
+      if (n) await batch.commit();
+      cursor = r.next_cursor; more = !!r.has_more;
+    }
+    const now = Date.now();
+    await ref.set({ cursor, accounts, pulledAt: now, error: admin.firestore.FieldValue.delete() }, { merge: true });
+    // 3) Owner cash board: real Regular Checking balance from the bank
+    const ocRef = db.collection('companies').doc(companyId).collection('settings').doc('ownerCash');
+    const oc = (await ocRef.get()).data() || {};
+    const match = String(oc.bankMatch || '3457');
+    const chk = accounts.find(a => a.mask === match) || accounts.find(a => /check/i.test(a.type));
+    const pretty = new Date(now).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const upd = { bankAccountsLive: accounts.map(a => ({ name: a.nick || a.name, mask: a.mask, balance: a.available != null ? a.available : a.current, current: a.current })), bankLiveAt: now, bankSyncError: admin.firestore.FieldValue.delete() };
+    if (chk) {
+      const b = Math.round(Number(chk.available != null ? chk.available : chk.current) * 100) / 100;
+      Object.assign(upd, { checkingBalance: b, checkingBalanceDate: pretty, updatedBy: 'Bluevine (Plaid) ' + (chk.mask || ''), balanceHistory: admin.firestore.FieldValue.arrayUnion({ at: now, balance: b }) });
+    }
+    await ocRef.set(upd, { merge: true });
+    return { ok: true, accounts, added, checking: chk ? chk.mask : null };
+  } catch (e) {
+    await ref.set({ error: e.message, errorCode: e.code || '', errorAt: Date.now() }, { merge: true });
+    if (e.code === 'ITEM_LOGIN_REQUIRED') throw new Error('Bluevine needs you to sign in again (press "Reconnect Bluevine").');
+    throw e;
+  }
+}
+
+// Build the morning report for one company. `fromDay`..`toDay` are CT dates
+// (YYYY-MM-DD). Monday covers Sat + Sun too.
+async function buildBankReport(companyId, opts = {}) {
+  const db = admin.firestore();
+  const co = db.collection('companies').doc(companyId);
+  const ref = bankRef(companyId);
+  const bank = (await ref.get()).data() || {};
+  const now = Date.now();
+  const today = ctDay(now);
+  const dow = new Date(today + 'T12:00:00Z').getUTCDay();
+  const back = dow === 1 ? 2 : 1;   // Monday: Saturday + Sunday
+  const fromDay = opts.fromDay || ctDay(Date.parse(today + 'T12:00:00Z') - back * 864e5);
+  const toDay = opts.toDay || ctDay(Date.parse(today + 'T12:00:00Z') - 864e5);
+  const accts = bank.accounts || [];
+  const acctName = id => { const a = accts.find(x => x.id === id); return a ? (a.nick || a.name) + (a.mask ? ' ··' + a.mask : '') : 'Bluevine'; };
+  const ownIds = new Set(accts.map(a => a.id));
+  const tsnap = await ref.collection('txns').where('date', '>=', ctDay(Date.parse(fromDay + 'T12:00:00Z') - 10 * 864e5)).get();
+  const all = tsnap.docs.map(d => d.data());
+  const inRange = all.filter(t => t.date >= fromDay && t.date <= toDay);
+  const pending = all.filter(t => t.pending && t.date > toDay);
+  // A transfer between our own Bluevine accounts shows twice (out of one, into
+  // the other) — that's a bucket move, not income or spending.
+  const isTransfer = t => /TRANSFER/i.test(t.category) && inRange.some(o => o !== t && o.accountId !== t.accountId && Math.abs(o.amount + t.amount) < 0.01);
+  const moves = inRange.filter(t => isTransfer(t) && t.amount > 0);
+  const deposits = inRange.filter(t => t.amount < 0 && !isTransfer(t));
+  const spends = inRange.filter(t => t.amount > 0 && !isTransfer(t));
+
+  // Jobs, receipts, expenses and invoices to match against
+  const CLOSED_OLD = ['Closed Lost'];
+  const jobsSnap = await co.collection('jobs').get();
+  const jobs = jobsSnap.docs.filter(d => d.id !== '_owner').map(d => ({ id: d.id, ...d.data() })).filter(j => !CLOSED_OLD.includes(j.status));
+  const recent = j => !['Closed Completed', 'Closed Won', 'Closed', 'Paid', 'Completed'].includes(j.status) || l10Ms(j.updatedAt) > now - 45 * 864e5;
+  const receipts = [], paid = [];
+  await Promise.all(jobs.filter(recent).map(async j => {
+    const jr = co.collection('jobs').doc(j.id);
+    const label = j.jobNumber ? j.jobNumber + ' ' + (j.name || '') : (j.name || j.address || 'Job');
+    const [r, e, inv, sp] = await Promise.all([jr.collection('receipts').get().catch(() => null), jr.collection('expenses').get().catch(() => null), jr.collection('invoices').get().catch(() => null), jr.collection('subcontractorPayments').get().catch(() => null)]);
+    if (r) r.forEach(d => { const x = d.data(); receipts.push({ amt: Number(x.amount) || 0, day: ctDay(l10Ms(x.createdAt) || 0), vendor: x.vendor || '', job: label, kind: 'receipt' }); });
+    if (e) e.forEach(d => { const x = d.data(); receipts.push({ amt: Number(x.amount) || 0, day: x.date || ctDay(l10Ms(x.createdAt) || 0), vendor: x.vendor || x.description || '', job: label, kind: 'expense' }); });
+    if (sp) sp.forEach(d => { const x = d.data(); receipts.push({ amt: Number(x.amount) || 0, day: x.date || x.paidDate || ctDay(l10Ms(x.createdAt) || 0), vendor: x.contractorName || x.payee || 'Subcontractor', job: label, kind: 'sub payment' }); });
+    if (inv) inv.forEach(d => { const x = d.data(); if (Number(x.amtPaid) > 0) paid.push({ amt: Number(x.amtPaid) || 0, day: x.paidDate || '', num: x.number || '', job: label, customer: j.customerName || j.name || '' }); });
+  }));
+  const dayDiff = (a, b) => Math.abs(Date.parse(a + 'T12:00:00Z') - Date.parse(b + 'T12:00:00Z')) / 864e5;
+  const usedR = new Set();
+  const spendRows = spends.map(t => {
+    const i = receipts.findIndex((r, k) => !usedR.has(k) && Math.abs(r.amt - t.amount) <= 0.5 && r.day && dayDiff(r.day, t.date) <= 7);
+    if (i >= 0) usedR.add(i);
+    return { t, match: i >= 0 ? receipts[i] : null };
+  });
+  const usedP = new Set();
+  const depRows = deposits.map(t => {
+    const amt = -t.amount;
+    // QuickBooks Payments deposits arrive a day or two later, a few % less (fees).
+    const i = paid.findIndex((p, k) => !usedP.has(k) && p.day && dayDiff(p.day, t.date) <= 6 && amt <= p.amt + 0.5 && amt >= p.amt * 0.95);
+    if (i >= 0) usedP.add(i);
+    return { t, amt, match: i >= 0 ? paid[i] : null };
+  });
+
+  // Bucket transfers still owed (the to-dos the app already makes per payment)
+  const todoSnap = await co.collection('todos').where('source', '==', 'bucket_transfer').get().catch(() => null);
+  const owed = (todoSnap ? todoSnap.docs.map(d => d.data()) : []).filter(t => !t.done);
+  const owedByBucket = {}; let owedTotal = 0;
+  owed.forEach(t => { Object.entries(t.bucketParts || {}).forEach(([k, v]) => { owedByBucket[k] = (owedByBucket[k] || 0) + (Number(v) || 0); }); owedTotal += Number(t.bucketMoveTotal) || 0; });
+  const BL = { overhead: 'Overhead', payroll: 'Payroll', marketing: 'Marketing', taxes: 'Taxes', retained: 'Retained Earnings' };
+
+  const totIn = depRows.reduce((a, r) => a + r.amt, 0);
+  const totOut = spends.reduce((a, t) => a + t.amount, 0);
+  const missing = spendRows.filter(r => !r.match);
+  const rangeLbl = fromDay === toDay ? new Date(fromDay + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })
+    : new Date(fromDay + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ' – ' + new Date(toDay + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+  const esc2 = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const h2 = s => `<h3 style="font:700 15px system-ui,sans-serif;margin:22px 0 8px;color:#111">${s}</h3>`;
+  const row = (l, r, c, sub) => `<tr><td style="padding:7px 8px;border-top:1px solid #eee;font-size:13px">${l}${sub ? `<div style="font-size:11px;color:#6b7280">${sub}</div>` : ''}</td><td style="padding:7px 8px;border-top:1px solid #eee;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;${c ? 'color:' + c + ';font-weight:700' : ''}">${r}</td></tr>`;
+  const table = rows => `<table style="width:100%;border-collapse:collapse">${rows.join('')}</table>`;
+  let html = `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:640px;color:#111">
+  <div style="font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.06em">Bluevine · ${esc2(rangeLbl)}</div>
+  <h2 style="margin:4px 0 2px;font-size:20px">Money in ${$f(totIn)} · Money out ${$f(totOut)}</h2>`;
+  html += h2('Bank balances right now');
+  html += accts.length ? table(accts.map(a => row(esc2((a.nick || a.name) + (a.mask ? ' ··' + a.mask : '')), $f(a.available != null ? a.available : a.current), null, a.available != null && a.current != null && Math.abs(a.available - a.current) > 0.5 ? 'Ledger ' + $f(a.current) + ' (some still pending)' : ''))) : '<p style="font-size:13px;color:#6b7280">No balances yet.</p>';
+  html += h2(`Deposits (${depRows.length})`);
+  html += depRows.length ? table(depRows.map(r => row(esc2(r.t.name || r.t.merchant || 'Deposit') + (r.t.pending ? ' <i style="color:#f59e0b">pending</i>' : ''), $f(r.amt), '#16a34a',
+    r.match ? '✓ ' + esc2(r.match.job) + (r.match.num ? ' · Invoice ' + esc2(r.match.num) : '') + (r.amt < r.match.amt - 0.5 ? ' · ' + $f(r.match.amt - r.amt) + ' card/processing fee' : '') : '⚠ Not matched to a paid invoice in JobsMetrix — mark it paid or tell me what it is · ' + esc2(acctName(r.t.accountId))))) : '<p style="font-size:13px;color:#6b7280">None.</p>';
+  html += h2(`Spending (${spendRows.length}) — ${missing.length ? `<span style="color:#dc2626">${missing.length} missing a receipt</span>` : '<span style="color:#16a34a">all matched</span>'}`);
+  html += spendRows.length ? table(spendRows.sort((a, b) => (a.match ? 1 : 0) - (b.match ? 1 : 0) || b.t.amount - a.t.amount).map(r => row(esc2(r.t.merchant || r.t.name || 'Payment') + (r.t.pending ? ' <i style="color:#f59e0b">pending</i>' : ''), $f(r.t.amount), r.match ? null : '#dc2626',
+    r.match ? '✓ ' + esc2(r.match.kind) + ' on ' + esc2(r.match.job) + (r.match.vendor ? ' (' + esc2(r.match.vendor) + ')' : '') : '⚠ No receipt in JobsMetrix yet · ' + esc2(r.t.date) + ' · ' + esc2(acctName(r.t.accountId))))) : '<p style="font-size:13px;color:#6b7280">None.</p>';
+  html += h2('Bucket transfers to make');
+  if (owed.length) {
+    html += `<p style="font-size:13px;margin:0 0 6px">Move <b>${$f(owedTotal)}</b> out of Regular Checking (${owed.length} payment${owed.length === 1 ? '' : 's'} not moved yet):</p>`;
+    html += table(Object.entries(owedByBucket).filter(([, v]) => v >= 0.01).map(([k, v]) => row('→ ' + esc2(BL[k] || k), $f(v), '#111')));
+    html += `<p style="font-size:11px;color:#6b7280">Check them off in JobsMetrix To-dos once moved.</p>`;
+  } else html += '<p style="font-size:13px;color:#16a34a">All caught up — nothing waiting to move.</p>';
+  if (moves.length) html += `<p style="font-size:12px;color:#6b7280;margin-top:6px">Moves already made: ${moves.map(t => $f(t.amount) + ' from ' + esc2(acctName(t.accountId))).join(', ')}.</p>`;
+  if (pending.length) html += `<p style="font-size:12px;color:#6b7280">${pending.length} newer transaction${pending.length === 1 ? '' : 's'} still pending; they'll show tomorrow.</p>`;
+  if (bank.error) html += `<p style="font-size:12px;color:#dc2626">Bank connection problem: ${esc2(bank.error)}</p>`;
+  html += `<p style="font-size:11px;color:#9ca3af;margin-top:24px">Read-only from Bluevine through Plaid · pulled ${esc2(new Date(bank.pulledAt || now).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))} CT · JobsMetrix</p></div>`;
+  const summary = { fromDay, toDay, totIn, totOut, deposits: depRows.length, spends: spendRows.length, missingReceipts: missing.length, unmatchedDeposits: depRows.filter(r => !r.match).length, bucketOwed: owedTotal };
+  await co.collection('jobs').doc('_owner').collection('bankReports').doc(toDay).set({ html, summary, builtAt: now }).catch(() => {});
+  return { html, summary, subject: `Bluevine ${rangeLbl}: in ${$f(totIn)}, out ${$f(totOut)}${missing.length ? ` · ${missing.length} missing receipt${missing.length === 1 ? '' : 's'}` : ''}${owedTotal >= 1 ? ` · move ${$f(owedTotal)}` : ''}` };
+}
+
+async function bankReportRecipients(companyId) {
+  const db = admin.firestore();
+  const s = await db.collection('companies').doc(companyId).collection('settings').doc('bankReport').get().catch(() => null);
+  const d = s && s.exists ? s.data() : {};
+  if (Array.isArray(d.to) && d.to.length) return d.to;
+  const r = await hatRouting(db, companyId);
+  return [...new Set(['travis@7pillarsgroup.org', r.office].filter(Boolean))];
+}
+async function sendBankReport(companyId, rep) {
+  const to = await bankReportRecipients(companyId);
+  for (const email of to) {
+    await sendBrandedEmail(companyId, { to: email, subject: rep.subject, bodyHtml: rep.html, bodyText: rep.subject, docType: 'bank_report', sentBy: 'JobsMetrix' }).catch(e => console.warn('bank report email', email, e.message));
+  }
+  return to;
+}
+
+exports.bankMorningReport = functions.runWith({ secrets: PLAID_SECRETS, timeoutSeconds: 300, memory: '512MB' }).pubsub
+  .schedule('30 6 * * 1-6').timeZone('America/Chicago').onRun(async () => {
+    const snap = await admin.firestore().collection('bankData').get();
+    for (const d of snap.docs) {
+      const companyId = d.id;
+      const s = await admin.firestore().collection('companies').doc(companyId).collection('settings').doc('bankReport').get().catch(() => null);
+      if (!s || !s.exists || s.data().enabled !== true) continue;
+      try { await pullBank(companyId); } catch (e) { console.warn('bank pull', companyId, e.message); }
+      try { await sendBankReport(companyId, await buildBankReport(companyId)); } catch (e) { console.warn('bank report', companyId, e.message); }
+    }
+    return null;
+  });
+
+// Owner-only: pull now, build/see the report, optionally email it.
+exports.bankNow = functions.runWith({ secrets: PLAID_SECRETS, timeoutSeconds: 300, memory: '512MB' }).https.onCall(async (data, context) => {
+  const companyId = plaidOwnerCheck(context);
+  data = data || {};
+  try {
+    if (data.action === 'status') {
+      const b = (await bankRef(companyId).get()).data() || {};
+      const s = (await admin.firestore().collection('companies').doc(companyId).collection('settings').doc('bankReport').get()).data() || {};
+      return { connected: !!b.accessTokenEnc, institution: b.institution || '', accounts: b.accounts || [], pulledAt: b.pulledAt || null, error: b.error || '', enabled: s.enabled === true, to: await bankReportRecipients(companyId) };
+    }
+    if (data.action === 'enable') {
+      await admin.firestore().collection('companies').doc(companyId).collection('settings').doc('bankReport').set({ enabled: !!data.on, setBy: context.auth.token.email || '', setAt: Date.now() }, { merge: true });
+      return { enabled: !!data.on };
+    }
+    if (data.action === 'pull') return await pullBank(companyId);
+    if (data.action === 'report') {
+      if (data.pull) await pullBank(companyId).catch(e => console.warn(e.message));
+      const rep = await buildBankReport(companyId, { fromDay: data.fromDay, toDay: data.toDay });
+      const sentTo = data.email ? await sendBankReport(companyId, rep) : [];
+      return { html: rep.html, summary: rep.summary, subject: rep.subject, sentTo };
+    }
+    if (data.action === 'disconnect') {
+      const b = (await bankRef(companyId).get()).data() || {};
+      if (b.accessTokenEnc) await plaidPost('/item/remove', { access_token: decryptSecret(b.accessTokenEnc) }).catch(() => {});
+      await bankRef(companyId).set({ accessTokenEnc: admin.firestore.FieldValue.delete(), cursor: admin.firestore.FieldValue.delete(), disconnectedAt: Date.now() }, { merge: true });
+      return { ok: true };
+    }
+    throw new Error('Unknown action');
+  } catch (e) { throw new functions.https.HttpsError('internal', e.message); }
+});
