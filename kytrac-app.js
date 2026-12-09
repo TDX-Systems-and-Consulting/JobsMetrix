@@ -64,6 +64,7 @@ const JTXD_BUDGET_V2 = {
     ['Jason salary', 100000 / 12], ['Travis salary', 100000 / 12], ['Julia salary', 50000 / 12],
     ['Payroll tax (9% of W-2 pay)', (100000 + 50000 + 50000) * 0.09 / 12],
     ['Office lease', 2000], ['Electric', 150], ['Gas', 200], ['Phone, internet, insurance, software', 450],
+    ['Jason coaching', 1500],
   ],
   marketingMonthly: [
     ['Alicia salary', 50000 / 12], ['Payroll tax (9%)', 50000 * 0.09 / 12], ['Sponsorship', 250],
