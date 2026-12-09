@@ -1,0 +1,9030 @@
+{
+"2500 Decking": [
+{
+"name": "#9 x 3 in. Red Torx Flat-Head Wood Deck Screws (25 lb./1543-Piece)",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Deck Screws",
+"unitCost": 114.0,
+"unitPrice": 131.1,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Deck Screws"
+},
+{
+"name": "1/2 in. x 6 in. Hex Galvanized Lag Screw",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Lag Screw",
+"unitCost": 4.24,
+"unitPrice": 4.876,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Lag Screw"
+},
+{
+"name": "4' L -Silver Spring Aluminum Wheelchair Access Ramps with Handrails",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Wheelchair Ramp",
+"unitCost": 828.99,
+"unitPrice": 953.3385,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Wheelchair Ramp"
+},
+{
+"name": "6 in. x 6 in. x 12 ft. #2 Ground Contact Cedar-Tone Pressure-Treated Timber",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Pressure-Treated Post",
+"unitCost": 59.98,
+"unitPrice": 68.977,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Pressure-Treated Post Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Pressure-Treated Post"
+},
+{
+"name": "EPB Elevated Post Base for 6 x 6 Nominal Lumber",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Post Base",
+"unitCost": 31.48,
+"unitPrice": 36.202,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Post Base Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Post Base"
+},
+{
+"name": "LSC 18-Gauge ZMAX Galvanized Adjustable Stringer Connector",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Stringer Connector",
+"unitCost": 2.88,
+"unitPrice": 3.312,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Stringer Connector"
+},
+{
+"name": "Labor to install composite railing",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": null,
+"labor": {
+"desc": "Composite Railing Labor",
+"unitCost": 300.0,
+"unitPrice": 345.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Composite Railing Labor"
+},
+{
+"name": "NewTechWood Cortes Plus 0.88 in. x 5.43 in. x 16 ft. Rustic and Wood Grain Peruvian Teak Composite Decking Board",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Composite Decking",
+"unitCost": 102.6,
+"unitPrice": 117.99,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Composite Decking Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Composite Decking"
+},
+{
+"name": "NewTechWood UltraShield 3.7 in. x 3.7 in. x 3.5 ft. Peruvian Teak Composite Hemispheres 3.5 ft. Post Kit",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Composite Post Kit",
+"unitCost": 70.59,
+"unitPrice": 81.178,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Composite Post Kit Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Composite Post Kit"
+},
+{
+"name": "NewTechWood Ultrashield Hemispheres 36 in. x 3 in. x 6 ft. Brown Peruvian Teak Composite Railing Kit",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Composite Railing Kit",
+"unitCost": 145.36,
+"unitPrice": 167.164,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Composite Railing Kit"
+},
+{
+"name": "ProWood 1-5/8 in. x 50 ft. Black Butyl Deck Joist Tape for under Decking Board",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Joist Tape",
+"unitCost": 17.98,
+"unitPrice": 20.677,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Joist Tape Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Joist Tape"
+},
+{
+"name": "ProWood 8-Step Ground Contact Pressure Treated Pine Stair Stringer",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Stair Stringer",
+"unitCost": 114.93,
+"unitPrice": 132.169,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Stair Stringer Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Stair Stringer"
+},
+{
+"name": "Trex Enhance Naturals 1 in. x 6 in. x 16 ft. Rocky Harbor Grooved Edge Composite Deck Board",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Composite Decking",
+"unitCost": 44.98,
+"unitPrice": 51.727,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Composite Decking"
+},
+{
+"name": "Ultra Shield 3.7 in. x 3.7 in. x 3.5 ft. Brazilian Ipe Composite Hemispheres 3.5 ft. Post Kit",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Composite Post Kit",
+"unitCost": 70.44,
+"unitPrice": 81.006,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Composite Post Kit"
+},
+{
+"name": "ProWood 6-Step Ground Contact Pressure Treated Pine Stair Stringer",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": {
+"desc": "Stair Stringer",
+"unitCost": 44.43,
+"unitPrice": 51.0945,
+"unit": "ea",
+"qty": 1
+},
+"labor": {
+"desc": "Stair Stringer Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Stair Stringer"
+},
+{
+"name": "Stringer Strap Labor",
+"costCode": "2500 Decking",
+"costCodeName": "Decking",
+"materials": null,
+"labor": {
+"desc": "Stringer Strap Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Stringer Strap Labor"
+}
+],
+"1500 Doors & Windows": [
+{
+"name": "1 in. x 81 in. White Vinyl-Clad Replacement Weatherstrip",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Weatherstrip",
+"unitCost": 6.47,
+"unitPrice": 7.44,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Weatherstrip Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Weatherstrip"
+},
+{
+"name": "10.1 oz. Latex Window Glazing",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Window Glazing",
+"unitCost": 7.47,
+"unitPrice": 8.59,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Window Glazing Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Window Glazing"
+},
+{
+"name": "11 in. x 14 in. x 0.125 in. Clear Glass",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Glass Pane",
+"unitCost": 5.98,
+"unitPrice": 6.877,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Glass Pane Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Glass Pane"
+},
+{
+"name": "18 in. x 36 in. x 0.125 in. Clear Glass",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Glass Pane",
+"unitCost": 18.48,
+"unitPrice": 21.252,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Glass Pane Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Glass Pane"
+},
+{
+"name": "2 in. Satin Brass Victorian Door Knob Mortise Lock Set",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"unitCost": 33.27,
+"unitPrice": 38.261,
+"desc": "Mortise Lock Set"
+},
+"labor": {
+"desc": "Mortise Lock Set Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Mortise Lock Set"
+},
+{
+"name": "24 in. x 80 in. Colonist Primed Textured Molded Composite MDF Interior Door Slab",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"unitCost": 71.88,
+"unitPrice": 82.662,
+"desc": "Interior Door Slab – 24 in"
+},
+"labor": {
+"desc": "Interior Door Slab – 24 in Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Interior Door Slab – 24 in"
+},
+{
+"name": "28 in. to 48 in., Aluminum, White, Security Bar Lock by Prime-Line",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Security Bar Lock",
+"unitCost": 23.09,
+"unitPrice": 26.553,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Security Bar Lock Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Security Bar Lock"
+},
+{
+"name": "35-3/4 in. x 79 in. Reliant 11-Lite Cambertop White Primed Fiberglass Clear Front Door Slab",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Exterior Door Slab – 36 in",
+"unitCost": 798.0,
+"unitPrice": 917.7,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Exterior Door Slab – 36 in Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Exterior Door Slab – 36 in"
+},
+{
+"name": "4 ft. x 6.5 ft. Frosted Privacy Window Film by Gila",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Window Film",
+"unitCost": 29.98,
+"unitPrice": 34.477,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Window Film Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Window Film"
+},
+{
+"name": "4-3/4 in. Clear Shade with 3-1/4 in. Fitter and 3-5/8 in. Width",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": null,
+"labor": {
+"desc": "Light Fixture Shade",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Light Fixture Shade"
+},
+{
+"name": "Clopay Classic Collection 16 ft. x 7 ft. Non-Insulated Solid White Garage Door",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Garage Door – 16 ft",
+"unitCost": 718.0,
+"unitPrice": 825.7,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Garage Door – 16 ft Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Garage Door – 16 ft"
+},
+{
+"name": "Easelife 72 in. x 84 in. (Double 36 in. Doors) 5-Panel Solid MDF White Finished Interior Sliding Barn Door with Hardware Kit",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Sliding Barn Door",
+"unitCost": 672.79,
+"unitPrice": 773.708,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Sliding Barn Door Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Sliding Barn Door"
+},
+{
+"name": "Everbilt 3-1/2 in. Satin Nickel Square Corner Door Hinge",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Hinge",
+"unitCost": 3.82,
+"unitPrice": 4.393,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Hinge Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Hinge"
+},
+{
+"name": "Everbilt 3-1/2 in. x 1/4 in. Radius Satin Nickel Door Hinge",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Hinge",
+"unitCost": 3.82,
+"unitPrice": 4.393,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Hinge Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Hinge"
+},
+{
+"name": "Everbilt 36 in. Bi-Fold Door Hardware Set with White Track",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Bi-Fold Door Hardware",
+"unitCost": 20.97,
+"unitPrice": 24.115,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Bi-Fold Door Hardware Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Bi-Fold Door Hardware"
+},
+{
+"name": "Everbilt 48 in. Sliding Door Set",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Sliding Door Hardware",
+"unitCost": 16.98,
+"unitPrice": 19.527,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Sliding Door Hardware Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Sliding Door Hardware"
+},
+{
+"name": "Everbilt Satin Nickel Light Duty Hinge Pin Door Stop",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Stop",
+"unitCost": 2.27,
+"unitPrice": 2.61,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Stop Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Stop"
+},
+{
+"name": "Everbilt Satin Nickel Light Duty Solid Door Stop",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Stop",
+"unitCost": 1.98,
+"unitPrice": 2.277,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Stop Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Stop"
+},
+{
+"name": "Exterior Manual Lift Handle",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Exterior Lift Handle",
+"unitCost": 8.48,
+"unitPrice": 9.752,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Exterior Lift Handle Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Exterior Lift Handle"
+},
+{
+"name": "First Watch Security Polished Brass Glass Knob Set with Spindle",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Knob Set",
+"unitCost": 19.19,
+"unitPrice": 22.069,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Knob Set Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Knob Set"
+},
+{
+"name": "Frost King 1-5/8-inx36-in White Premium Aluminum and Vinyl Door Sweep Weatherstrip",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Sweep",
+"unitCost": 10.43,
+"unitPrice": 11.994,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Sweep Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Sweep"
+},
+{
+"name": "Home Decorators Collection: 2 in. and 2-1/2 in. Cordless Faux Wood Blind Replacement Wand in White",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Blind Wand",
+"unitCost": 3.98,
+"unitPrice": 4.577,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Blind Wand Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Blind Wand"
+},
+{
+"name": "Kwikset 1/4 in. Satin Nickel Full Lip Round Corner Strike",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Strike Plate",
+"unitCost": 3.19,
+"unitPrice": 3.668,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Strike Plate Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Strike Plate"
+},
+{
+"name": "Kwikset 660 Single Cylinder Deadbolt featuring SmartKey Security in Satin Chrome",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Deadbolt",
+"unitCost": 15.93,
+"unitPrice": 18.319,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Deadbolt"
+},
+{
+"name": "Kwikset Tylo Satin Chrome Half-Dummy Door Knob",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Dummy Door Knob",
+"unitCost": 7.5,
+"unitPrice": 8.625,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Dummy Door Knob Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Dummy Door Knob"
+},
+{
+"name": "Labor to install exterior door",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": null,
+"labor": {
+"desc": "Exterior Door Labor",
+"unitCost": 300.0,
+"unitPrice": 345.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Exterior Door Labor"
+},
+{
+"name": "Labor to install screens",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": null,
+"labor": {
+"desc": "Window Screen Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Window Screen Labor"
+},
+{
+"name": "M-D Building Products Adjustable 5-5/8 in. x 1-1/8 in. X 36 in. Exterior Silver Aluminum and Hardwood Door Threshold",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Threshold",
+"unitCost": 35.99,
+"unitPrice": 41.389,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Threshold Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Threshold"
+},
+{
+"name": "Medium Duty Hydraulic Seville Bronze Door Closer by Wright Products",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Closer",
+"unitCost": 34.97,
+"unitPrice": 40.215,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Closer Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Closer"
+},
+{
+"name": "Pinecroft 24 in. x 80 in. Seabrooke Louver/Louver White Hollow Core PVC Vinyl Interior Bi-Fold Door",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Bi-Fold Door – 24 in",
+"unitCost": 148.0,
+"unitPrice": 170.2,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Bi-Fold Door – 24 in Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Bi-Fold Door – 24 in"
+},
+{
+"name": "Prime Line Bi-Fold Door Knob, 1-11/16 in. Outside Diameter, Diecast, Satin Nickel Plated",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Bi-Fold Door Knob",
+"unitCost": 8.99,
+"unitPrice": 10.338,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Bi-Fold Door Knob Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Bi-Fold Door Knob"
+},
+{
+"name": "Prime Line Sliding Closet Door Bottom Guide, 4-3/16 in., Plastic, White (2-pack)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Closet Door Guide",
+"unitCost": 3.1,
+"unitPrice": 3.565,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Closet Door Guide Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Closet Door Guide"
+},
+{
+"name": "Prime-Line 96in. Galvanized Steel Bypass Closet Door Track Kit",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Closet Door Track",
+"unitCost": 45.75,
+"unitPrice": 52.612,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Closet Door Track Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Closet Door Track"
+},
+{
+"name": "Prime-Line Bumper, Universal Fit, Wardrobe Door, Edge Mount (2-pack)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Bumper",
+"unitCost": 13.57,
+"unitPrice": 15.605,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Bumper Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Bumper"
+},
+{
+"name": "Prime-Line Door Hole Cover Plate, 2-5/8 in. Diameter, Finished in Gray Primer",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Hole Cover Plate",
+"unitCost": 7.02,
+"unitPrice": 8.073,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Hole Cover Plate Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Hole Cover Plate"
+},
+{
+"name": "Prime-Line Storm Door Protector Chain and Spring, Aluminum Finish",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Storm Door Chain",
+"unitCost": 9.3,
+"unitPrice": 10.695,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Storm Door Chain Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Storm Door Chain"
+},
+{
+"name": "Prime-Line Tilt Latch Pair, White Plastic Construction, spring-loaded, Snap-In",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Window Tilt Latch",
+"unitCost": 5.67,
+"unitPrice": 6.52,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Window Tilt Latch Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Window Tilt Latch"
+},
+{
+"name": "Prime-Line Window Sash Lock with Cam Action and Alignment Lugs, White Diecast",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Window Sash Lock",
+"unitCost": 6.67,
+"unitPrice": 7.67,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Window Sash Lock Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Window Sash Lock"
+},
+{
+"name": "Satin Nickel Steel Window Sash Lock",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Window Sash Lock",
+"unitCost": 3.27,
+"unitPrice": 3.76,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Window Sash Lock Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Window Sash Lock"
+},
+{
+"name": "Spiral Tilt Window Balance",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Window Balance",
+"unitCost": 10.0,
+"unitPrice": 11.5,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Window Balance Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Window Balance"
+},
+{
+"name": "Steves & Sons 1-3/4 in. x 36 in. Brown Bottom Sweep Weather-strip Replacement for Doors",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Sweep",
+"unitCost": 15.86,
+"unitPrice": 18.239,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Sweep Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Sweep"
+},
+{
+"name": "Steves & Sons 28 in. x 80 in. Flush Hollow Core Unfinished Hardwood Interior Door Slab",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Interior Door Slab – 28 in",
+"unitCost": 60.0,
+"unitPrice": 69.0,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Interior Door Slab – 28 in Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Interior Door Slab – 28 in"
+},
+{
+"name": "Steves & Sons 32 in. x 80 in. 6-Panel Textured Hollow Core Primed White Pre-Bored Composite Interior Door Slab",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Interior Door Slab – 32 in",
+"unitCost": 69.0,
+"unitPrice": 79.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Interior Door Slab – 32 in Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Interior Door Slab – 32 in"
+},
+{
+"name": "Steves & Sons 36 in. x 80 in. 6-Panel Textured Hollow Core Primed White Composite Interior Door Slab",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Interior Door Slab – 36 in",
+"unitCost": 68.0,
+"unitPrice": 78.2,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Interior Door Slab – 36 in Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Interior Door Slab – 36 in"
+},
+{
+"name": "Steves & Sons Element 34 in. x 80 in. 6-Panel Universal Primed White Steel Front Door Slab",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Exterior Door Slab – 34 in",
+"unitCost": 224.0,
+"unitPrice": 257.6,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Exterior Door Slab – 34 in Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Exterior Door Slab – 34 in"
+},
+{
+"name": "Steves & Sons Element 36 in. x 80 in. Left-Hand Fan Lite Clear Glass White Primed Steel Prehung Front Door with Brickmold",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Prehung Exterior Door – 36 in",
+"unitCost": 850.0,
+"unitPrice": 977.5,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Prehung Exterior Door – 36 in Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Prehung Exterior Door – 36 in"
+},
+{
+"name": "Woodgrain Millwork 11/16 in. x 4-9/16 in. x 81 in. Primed Finger-Jointed Interior Flat Door Jamb Set Includes Pre Cut Header and Sides",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Jamb",
+"unitCost": 30.41,
+"unitPrice": 34.971,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Jamb Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Jamb"
+},
+{
+"name": "Wright Products Free-Hanging Black Push Button Handle Door Latch",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Latch",
+"unitCost": 11.64,
+"unitPrice": 13.386,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Latch Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Latch"
+},
+{
+"name": "Wright Products Satin Nickel Serenade Mortise Set Door Latch",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Door Latch",
+"unitCost": 74.93,
+"unitPrice": 86.169,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Latch Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Latch"
+},
+{
+"name": "Crown White Cordless Smooth Vertical Louvers (9 Pack) - 3.5 in. W x 84 in. L (Actual Size 3.5 in. W x 82.5 in. L )",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Vertical Blind Slats",
+"unitCost": 22.48,
+"unitPrice": 25.852,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Vertical Blind Slats Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Vertical Blind Slats"
+},
+{
+"name": "Hampton Bay Crown White Room Darkening 3.5 in. Vertical Blind Kit for Sliding Door or Window - 104 in. W x 84 in. L",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Vertical Blind",
+"unitCost": 77.98,
+"unitPrice": 89.677,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Vertical Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Vertical Blind"
+},
+{
+"name": "Home Decorators Collection White Cordless 2 in. Faux Wood Blind - 24.5 in. W x 64 in. L (Actual Size 24 in. W x 64 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 37.98,
+"unitPrice": 43.677,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "Home Decorators Collection White Cordless 2 in. Faux Wood Blind - 28 in. W x 48 in. L (Actual Size 27.5 in. W x 48 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 30.98,
+"unitPrice": 35.627,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "Home Decorators Collection White Cordless 2 in. Faux Wood Blind - 32 in. W x 64 in. L (Actual Size 31.5 in. W x 64 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 45.48,
+"unitPrice": 52.302,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "Home Decorators Collection White Cordless 2 in. Faux Wood Blind - 32.5 in. W x 48 in. L (Actual Size 32 in. W x 48 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 38.98,
+"unitPrice": 44.827,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "Home Decorators Collection White Cordless 2 in. Faux Wood Blind - 34 in. W x 36 in. L (Actual Size: 33.5 in. W x 36 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 34.98,
+"unitPrice": 40.227,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "Home Decorators Collection White Cordless 2 in. Faux Wood Blind - 37 in. W x 48 in. L (Actual Size 36.5 in. W x 48 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 41.48,
+"unitPrice": 47.702,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "Home Decorators Collection White Cordless 2 in. Faux Wood Blind - 37 in. W x 64 in. L (Actual Size 36.5 in. W x 64 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 55.48,
+"unitPrice": 63.802,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "Home Decorators Collection White Cordless 2 in. Faux Wood Blind - 38 in. W x 36 in. L (Actual Size: 37.5 in. W x 36 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 39.48,
+"unitPrice": 45.402,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "Home Decorators Collection White Cordless 2 in. Faux Wood Blind - 47.5 in. W x 36 in. L (Actual Size: 47 in. W x 36 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 48.48,
+"unitPrice": 55.752,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "Home Decorators Collection White Cordless 2 in. Faux Wood Blind - 71 in. W x 72 in. L (Actual Size 70.5 in. W x 72 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 109.0,
+"unitPrice": 125.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "Home Decorators Collection White Cordless 2 in. Faux Wood Blind - 72 in. W x 36 in. L (Actual Size: 71.5 in. W x 36 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 73.98,
+"unitPrice": 85.077,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "White Cordless 2 in. Faux Wood Blind - 30 in. W x 64 in. L",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 43.98,
+"unitPrice": 50.577,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "White Cordless 2 in. Faux Wood Blind - 33 in. W x 64 in. L (Actual Size 32.5 in. W x 64 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 44.98,
+"unitPrice": 51.727,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "White Cordless 2 in. Faux Wood Blind - 34 in. W x 64 in. L (Actual Size 33.5 in. W x 64 in. L)",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Faux Wood Blind",
+"unitCost": 43.98,
+"unitPrice": 50.577,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faux Wood Blind Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faux Wood Blind"
+},
+{
+"name": "14.75 in. x 59 in. Raised Panel Vinyl Exterior Shutters Pair in Black",
+"costCode": "1500 Doors & Windows",
+"costCodeName": "Doors & Windows",
+"materials": {
+"desc": "Exterior Shutters",
+"unitCost": 64.98,
+"unitPrice": 74.727,
+"unit": "ea",
+"qty": 1
+},
+"labor": {
+"desc": "Exterior Shutters Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Exterior Shutters"
+}
+],
+"1200 Mechanical": [
+{
+"name": "14 x 20 x 1 Basic Household Pleated FPR 4 Air Filter by Rheem",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Air Filter",
+"unitCost": 4.74,
+"unitPrice": 5.451,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Air Filter Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Air Filter"
+},
+{
+"name": "AC Security Cage, Adjustable Height and Width, Steel Air Conditioner Cage for Round or Square Shape incl. Anti-Theft Screws (Reinforced Version)",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "AC Security Cage",
+"unitCost": 249.0,
+"unitPrice": 286.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "AC Security Cage Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "AC Security Cage"
+},
+{
+"name": "Everbilt 30 in. x 10 in. White Return Air Grille",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Return Air Grille",
+"unitCost": 20.0,
+"unitPrice": 23.0,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Return Air Grille Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Return Air Grille"
+},
+{
+"name": "Frigidaire 8,000 BTU 115-Volt Window-Mounted Mini-Compact Air Conditioner with Temperature-Sensing Remote Control",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Window AC Unit",
+"unitCost": 279.99,
+"unitPrice": 321.988,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Window AC Unit Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Window AC Unit"
+},
+{
+"name": "HDX 12 in. x 24 in. x 1 in. Standard Pleated Air Filter FPR 5 (3-Pack)",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Air Filter",
+"unitCost": 5.98,
+"unitPrice": 6.877,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Air Filter Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Air Filter"
+},
+{
+"name": "Honeywell Home 20 x 25 x 5 Pleated MERV 10 - FPR 8 Air Filter",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Air Filter",
+"unitCost": 38.98,
+"unitPrice": 44.827,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Air Filter Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Air Filter"
+},
+{
+"name": "Install new AC & Furnace",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Install New AC & Furnace",
+"unitCost": 6250.0,
+"unitPrice": 7187.5,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Install New AC & Furnace"
+},
+{
+"name": "Master Flow 6 in. 90 Deg. Round Adjustable Elbow",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Duct Elbow",
+"unitCost": 7.28,
+"unitPrice": 8.372,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Duct Elbow Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Duct Elbow"
+},
+{
+"name": "Master Flow 6 in. Round Duct Cap",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Duct Cap",
+"unitCost": 5.58,
+"unitPrice": 6.417,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Duct Cap Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Duct Cap"
+},
+{
+"name": "Master Flow 6 in. x 5 ft. Round Metal Duct Pipe",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Duct Pipe",
+"unitCost": 14.47,
+"unitPrice": 16.64,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Duct Pipe Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Duct Pipe"
+},
+{
+"name": "Rheem: 16 x 25 x 1 Basic Household Pleated FPR 4 Air Filter",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Air Filter",
+"unitCost": 5.98,
+"unitPrice": 6.877,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Air Filter Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Air Filter"
+},
+{
+"name": "True Blue 14 x 25 x 1 Basic FPR 5 Pleated Air Filter",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Air Filter",
+"unitCost": 5.25,
+"unitPrice": 6.037,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Air Filter Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Air Filter"
+},
+{
+"name": "True Blue 16 x 20 x 1 Basic FPR 5 Pleated Air Filter",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Air Filter",
+"unitCost": 4.98,
+"unitPrice": 5.727,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Air Filter Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Air Filter"
+},
+{
+"name": "True Blue 20 x 25 x 1 Basic FPR 5 Pleated Air Filter",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Air Filter",
+"unitCost": 4.98,
+"unitPrice": 5.727,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Air Filter Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Air Filter"
+},
+{
+"name": "Venti Air 12 in. Wide x 20 in High Rectangular Floor Return Air Grille of Steel for Duct Opening 12 in. W x 20 in H",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Return Air Grille",
+"unitCost": 68.76,
+"unitPrice": 79.074,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Return Air Grille Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Return Air Grille"
+},
+{
+"name": "Venti Air 14 in. Wide x 20 in High Rectangular Floor Return Air Grille of Steel for Duct Opening 14 in. W x 20 in H",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Return Air Grille",
+"unitCost": 68.76,
+"unitPrice": 79.074,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Return Air Grille Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Return Air Grille"
+},
+{
+"name": "Westinghouse 1-1/2 in. Square Clear Floral Design on White Diffuser with 12 in. Width",
+"costCode": "1200 Mechanical",
+"costCodeName": "Mechanical",
+"materials": {
+"desc": "Light Fixture Shade",
+"unitCost": 5.8,
+"unitPrice": 6.67,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Light Fixture Shade Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Light Fixture Shade"
+}
+],
+"1100 Plumbing": [
+{
+"name": "1-1/2 in. White Plastic Slip-Joint Sink Drain Outlet Waste",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Sink Drain Outlet",
+"unitCost": 9.98,
+"unitPrice": 11.477,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Sink Drain Outlet"
+},
+{
+"name": "1.5 GPM Regular Size Water-Saving Aerator Insert by NEOPERL",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Faucet Aerator",
+"unitCost": 3.93,
+"unitPrice": 4.519,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faucet Aerator Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faucet Aerator"
+},
+{
+"name": "14 in. Black Poly Bath Waste & Overflow with Tip-Toe Drain Plug and 2-Hole Faceplate, Matte Black",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Tub Waste & Overflow",
+"unitCost": 24.31,
+"unitPrice": 27.956,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Tub Waste & Overflow"
+},
+{
+"name": "2-Handle Claw Foot Tub Faucet in Polished Chrome",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Clawfoot Tub Faucet",
+"unitCost": 62.76,
+"unitPrice": 72.174,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Clawfoot Tub Faucet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Clawfoot Tub Faucet"
+},
+{
+"name": "2-Handle Claw Foot Tub Faucet with Riser Showerhead and Shower Ring in Polished Chrome",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Clawfoot Shower Faucet",
+"unitCost": 295.6,
+"unitPrice": 339.94,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Clawfoot Shower Faucet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Clawfoot Shower Faucet"
+},
+{
+"name": "Supply Line",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Supply Line",
+"unitCost": 5.3,
+"unitPrice": 6.095,
+"unit": "ea",
+"qty": 1.0
+},
+"labor": null,
+"short": "Supply Line"
+},
+{
+"name": "6-3/4 in. I.D. Cast Iron Pittsburgh Bell Trap Strainer by JONES STEPHENS",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Drain Strainer",
+"unitCost": 9.86,
+"unitPrice": 11.339,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Drain Strainer Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Drain Strainer"
+},
+{
+"name": "9.8 oz. Powder Septic Tank Treatment by RID-X",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Septic Treatment",
+"unitCost": 9.48,
+"unitPrice": 10.902,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Septic Treatment Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Septic Treatment"
+},
+{
+"name": "9B-5D Diverter Stem for Sayco Bath Faucets",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Diverter Stem",
+"unitCost": 17.47,
+"unitPrice": 20.09,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Diverter Stem Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Diverter Stem"
+},
+{
+"name": "Apollo 1/2 in. x 10 ft. Blue PEX-B Pipe",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "PEX Pipe",
+"unitCost": 4.19,
+"unitPrice": 4.819,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "PEX Pipe Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "PEX Pipe"
+},
+{
+"name": "Apollo 1/2 in. x 10 ft. Red PEX-B Pipe",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "PEX Pipe",
+"unitCost": 2.83,
+"unitPrice": 3.254,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "PEX Pipe Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "PEX Pipe"
+},
+{
+"name": "COOLWEST Commercial Wall Mount Faucet 8 Inch Center with 8\" Gooseneck Swivel Spout, 2 Handles Heavy Duty Brass Kitchen Sink Faucet, Chrome Finish",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Wall Mount Faucet",
+"unitCost": 46.99,
+"unitPrice": 54.0385,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Wall Mount Faucet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Wall Mount Faucet"
+},
+{
+"name": "Camera Lateral",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Camera Lateral",
+"unitCost": 175.0,
+"unitPrice": 201.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Camera Lateral"
+},
+{
+"name": "Charlotte Pipe 2 in. PVC Schedule 40 Socket Cap",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "PVC Cap",
+"unitCost": 2.59,
+"unitPrice": 2.978,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "PVC Cap Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "PVC Cap"
+},
+{
+"name": "Charlotte Pipe 2 in. x 10 ft. White Schedule 40 PVC Pipe Solid Core",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "PVC Pipe",
+"unitCost": 13.68,
+"unitPrice": 15.732,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "PVC Pipe Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "PVC Pipe"
+},
+{
+"name": "Clear clog",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": null,
+"labor": {
+"desc": "Clear Clog",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Clear Clog"
+},
+{
+"name": "DANCO 1-1/4 in. Stainless Steel Sink Hole Cover in Chrome",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Sink Hole Cover",
+"unitCost": 3.53,
+"unitPrice": 4.059,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Sink Hole Cover Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Sink Hole Cover"
+},
+{
+"name": "DANCO 5 in. Bathroom Tub Spout with Front Diverter, Chrome",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Tub Spout",
+"unitCost": 15.74,
+"unitPrice": 18.101,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Tub Spout Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Tub Spout"
+},
+{
+"name": "DANCO 5 in. Flat Suction Sink Stopper in White",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Sink Stopper",
+"unitCost": 2.97,
+"unitPrice": 3.415,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Sink Stopper"
+},
+{
+"name": "Danco Twist and Turn Tub Drain Kit with Chrome Trim",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Tub Drain Kit",
+"unitCost": 31.55,
+"unitPrice": 36.282,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Tub Drain Kit Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Tub Drain Kit"
+},
+{
+"name": "Double Sink Drain Line Labor",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": null,
+"labor": {
+"desc": "Double Sink Drain Line Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Double Sink Drain Line Labor"
+},
+{
+"name": "Drano Commercial Line 128 fl. oz. Max Gel Clog Remover",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Drain Cleaner",
+"unitCost": 17.98,
+"unitPrice": 20.677,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Drain Cleaner Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Drain Cleaner"
+},
+{
+"name": "Eastman 1/2 in. IPS x 3/4 in. Brass MIP x MHT Hose Washing Machine Outlet Stop Valve",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Washer Shutoff Valve",
+"unitCost": 8.84,
+"unitPrice": 10.166,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Washer Shutoff Valve Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Washer Shutoff Valve"
+},
+{
+"name": "Economy Kitchen Side Spray with Guide in Black",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Kitchen Side Sprayer",
+"unitCost": 8.69,
+"unitPrice": 9.993,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Kitchen Side Sprayer Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Kitchen Side Sprayer"
+},
+{
+"name": "Everbilt 1-1/2 in. x 6 in. White Plastic Slip-Joint Sink Drain Tailpiece Extension Tube",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Sink Tailpiece",
+"unitCost": 4.57,
+"unitPrice": 5.255,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Sink Tailpiece Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Sink Tailpiece"
+},
+{
+"name": "Everbilt 1-1/4 in. Plastic Sink Drain Pop-Up Drain Assembly in Chrome Finish",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Pop-Up Drain",
+"unitCost": 23.61,
+"unitPrice": 27.151,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Pop-Up Drain Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Pop-Up Drain"
+},
+{
+"name": "Everbilt 1/2 in. FIP x MHT Chrome-Plated Brass Washing Machine Valve",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Washing Machine Valve",
+"unitCost": 11.82,
+"unitPrice": 13.593,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Washing Machine Valve Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Washing Machine Valve"
+},
+{
+"name": "Everbilt 3/4 in. Brass Sweat x Sweat Full Port Ball Valve",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Ball Valve",
+"unitCost": 16.98,
+"unitPrice": 19.527,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Ball Valve Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Ball Valve"
+},
+{
+"name": "Fluidmaster PerforMAX Universal High Performance Toilet Fill Valve and 2 in. Flapper Repair Kit",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Toilet Fill Valve Kit",
+"unitCost": 17.48,
+"unitPrice": 20.102,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Toilet Fill Valve Kit Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Toilet Fill Valve Kit"
+},
+{
+"name": "Fluidmaster Replacement Dual Flush Push Buttons for Glacier Bay Toilets",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Toilet Flush Buttons",
+"unitCost": 9.87,
+"unitPrice": 11.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Toilet Flush Buttons Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Toilet Flush Buttons"
+},
+{
+"name": "InSinkErator Badger 500 1/2 HP Continuous Feed Garbage Disposal",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Garbage Disposal",
+"unitCost": 149.0,
+"unitPrice": 171.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Garbage Disposal Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Garbage Disposal"
+},
+{
+"name": "Korky QuietFILL Platinum Complete Universal Toilet Repair Kit",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Toilet Repair Kit",
+"unitCost": 27.14,
+"unitPrice": 31.211,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Toilet Repair Kit Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Toilet Repair Kit"
+},
+{
+"name": "Korky StrongARM Universal Toilet Flush Handle Wave Style in Chrome",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Toilet Flush Handle",
+"unitCost": 16.46,
+"unitPrice": 18.929,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Toilet Flush Handle Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Toilet Flush Handle"
+},
+{
+"name": "Labor: Glacier Bay Market Single-Handle Pull-Out Sprayer Kitchen Faucet in Stainless Steel",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Kitchen Faucet Labor",
+"unitCost": 125.0,
+"unitPrice": 143.75,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Kitchen Faucet Labor"
+},
+{
+"name": "MOEN Brass Single-Handle Replacement Cartridge",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Faucet Cartridge",
+"unitCost": 32.03,
+"unitPrice": 36.834,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faucet Cartridge Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faucet Cartridge"
+},
+{
+"name": "Moen Chateau Handle Kit in Clear (Tub Faucet Handle)",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Tub Faucet Handle",
+"unitCost": 12.98,
+"unitPrice": 14.927,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Tub Faucet Handle Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Tub Faucet Handle"
+},
+{
+"name": "Oatey 1/2 in. Copper Tube Size Split Flange Escutcheon Plate in Chrome-Plated Steel",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Escutcheon Plate",
+"unitCost": 5.78,
+"unitPrice": 6.647,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Escutcheon Plate Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Escutcheon Plate"
+},
+{
+"name": "Oatey 3-1/2 in. Center Drain Washing Machine Outlet Box",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Washing Machine Outlet Box",
+"unitCost": 23.67,
+"unitPrice": 27.221,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Washing Machine Outlet Box Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Washing Machine Outlet Box"
+},
+{
+"name": "Oatey 8 oz. Purple CPVC and PVC Primer and Medium Milky All-Purpose ABS, CPVC, PVC Cement Combo Pack",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "PVC Primer & Cement",
+"unitCost": 13.26,
+"unitPrice": 15.249,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "PVC Primer & Cement"
+},
+{
+"name": "P Trap Labor",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": null,
+"labor": {
+"desc": "P Trap Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "P Trap Labor"
+},
+{
+"name": "Pedestal Sink (Glacier Bay Shelburne/Petite Aragon Pedestal in White & Glacier Bay Petite Aragon 8-3/8 in. Pedestal Sink Basin in White)",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Pedestal Sink",
+"unitCost": 124.83,
+"unitPrice": 143.554,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Pedestal Sink Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Pedestal Sink"
+},
+{
+"name": "Pegasus 2-Handle Claw Foot Tub Faucet with Riser 54 in. Rectangular Shower Ring and Showerhead in Polished Chrome",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Clawfoot Tub Shower Kit",
+"unitCost": 428.86,
+"unitPrice": 493.189,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Clawfoot Tub Shower Kit Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Clawfoot Tub Shower Kit"
+},
+{
+"name": "Pfister 910-374 Marquis Hot and Cold Replacement Stem for Tub and Shower Faucets",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Faucet Stem",
+"unitCost": 16.81,
+"unitPrice": 19.331,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Faucet Stem Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Faucet Stem"
+},
+{
+"name": "Prier Products 12 in. Full turn frost proof wall hydrant, 1/2 in. MIP x 1/2 in. SWT",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Frost-Free Hose Bib",
+"unitCost": 41.94,
+"unitPrice": 48.231,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Frost-Free Hose Bib Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Frost-Free Hose Bib"
+},
+{
+"name": "Tectite 1/2 in. Brass Push-To-Connect x 3/4 in. Male Hose Thread Straight Washing Machine Ball Valve",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Washing Machine Valve",
+"unitCost": 8.61,
+"unitPrice": 9.901,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Washing Machine Valve Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Washing Machine Valve"
+},
+{
+"name": "The Tub and Shower Valve UPDATE PLATE, Compatible With Most Single Handle Tub and Shower Valves, Allows for Plenty of Space When Replacing Your Old Tub Faucet, Looks Good, Problem Solved (White)",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Shower Valve Cover Plate",
+"unitCost": 42.99,
+"unitPrice": 49.4385,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Shower Valve Cover Plate"
+},
+{
+"name": "Tub Drain Linkage Assembly",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Tub Drain Linkage Assembly",
+"unitCost": 16.77,
+"unitPrice": 19.285,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Tub Drain Linkage Assembly"
+},
+{
+"name": "Tub/Shower Drain Linkage Labor",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": null,
+"labor": {
+"desc": "Tub/Shower Drain Linkage Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Tub/Shower Drain Linkage Labor"
+},
+{
+"name": "UDP 1/2 in. I.D. x 5/8 in. O.D. x 20 ft. Clear Vinyl Tubing",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Vinyl Tubing",
+"unitCost": 12.99,
+"unitPrice": 14.938,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Vinyl Tubing Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Vinyl Tubing"
+},
+{
+"name": "Water heater - 30 gal, tall, electric",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Water Heater – 30 Gal Electric",
+"unitCost": 429,
+"unitPrice": 493.35,
+"unit": "ea",
+"qty": 1
+},
+"labor": {
+"desc": "Water Heater – 30 Gal Electric Labor",
+"unitCost": 1700,
+"unitPrice": 1955.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Water Heater – 30 Gal Electric"
+},
+{
+"name": "Water heater - 30 gal, tall, natural gas",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Water Heater – 30 Gal Gas",
+"unitCost": 639,
+"unitPrice": 734.85,
+"unit": "ea",
+"qty": 1
+},
+"labor": {
+"desc": "Water Heater – 30 Gal Gas Labor",
+"unitCost": 1750,
+"unitPrice": 2012.5,
+"unit": "ea",
+"qty": 1
+},
+"short": "Water Heater – 30 Gal Gas"
+},
+{
+"name": "Water heater - 40 gal, tall, natural gas",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Water Heater – 40 Gal Gas",
+"unitCost": 599,
+"unitPrice": 688.85,
+"unit": "ea",
+"qty": 1
+},
+"labor": {
+"desc": "Water Heater – 40 Gal Gas Labor",
+"unitCost": 1850,
+"unitPrice": 2127.5,
+"unit": "ea",
+"qty": 1
+},
+"short": "Water Heater – 40 Gal Gas"
+},
+{
+"name": "Water heater - 50 gal, tall, electric",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Water Heater – 50 Gal Electric",
+"unitCost": 539,
+"unitPrice": 619.85,
+"unit": "ea",
+"qty": 1
+},
+"labor": {
+"desc": "Water Heater – 50 Gal Electric Labor",
+"unitCost": 1950,
+"unitPrice": 2242.5,
+"unit": "ea",
+"qty": 1
+},
+"short": "Water Heater – 50 Gal Electric"
+},
+{
+"name": "Water heater - 50 gal, tall, natural gas",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Water Heater – 50 Gal Gas",
+"unitCost": 679,
+"unitPrice": 780.85,
+"unit": "ea",
+"qty": 1
+},
+"labor": {
+"desc": "Water Heater – 50 Gal Gas Labor",
+"unitCost": 2000,
+"unitPrice": 2300.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Water Heater – 50 Gal Gas"
+},
+{
+"name": "Woodford 1/2 in. x 1/2 in. MPT x Female Sweat x 12 in. L Freezeless Anti-Siphon Sillcock Valve",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Frost-Free Hose Bib",
+"unitCost": 53.68,
+"unitPrice": 61.732,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Frost-Free Hose Bib Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Frost-Free Hose Bib"
+},
+{
+"name": "labor to install toilet",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": null,
+"labor": {
+"desc": "Toilet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Toilet Labor"
+},
+{
+"name": "Charlotte Pipe 1-1/2 in. PVC DWV Coupling",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "PVC Coupling",
+"unitCost": 0.71,
+"unitPrice": 0.816,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "PVC Coupling Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "PVC Coupling"
+},
+{
+"name": "Charlotte Pipe 2 in. PVC DWV 90-Degree Long Sweep Elbow",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "PVC Elbow",
+"unitCost": 4.04,
+"unitPrice": 4.646,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "PVC Elbow Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "PVC Elbow"
+},
+{
+"name": "Kitchen Faucet Fixture -- Contractor Grade",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Kitchen Faucet – Contractor Grade",
+"unitCost": 109.0,
+"unitPrice": 125.35,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Kitchen Faucet – Contractor Grade"
+},
+{
+"name": "Kitchen Faucet Fixture -- Design Grade",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Kitchen Faucet – Design Grade",
+"unitCost": 219.0,
+"unitPrice": 251.85,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Kitchen Faucet – Design Grade"
+},
+{
+"name": "Kitchen Faucet Fixture -- Premium",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Kitchen Faucet – Premium",
+"unitCost": 349.0,
+"unitPrice": 401.35,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Kitchen Faucet – Premium"
+},
+{
+"name": "Kitchen Faucet Labor (all grades)",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": null,
+"labor": {
+"desc": "Kitchen Faucet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Kitchen Faucet Labor"
+},
+{
+"name": "Kitchen Faucet Connection Kit Materials (2 water connectors + 2 shutoff valves)",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Faucet Connection Kit",
+"unitCost": 89.68,
+"unitPrice": 103.13,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Faucet Connection Kit"
+},
+{
+"name": "Kitchen Faucet Connection Kit Labor (supply line + shutoff)",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": null,
+"labor": {
+"desc": "Faucet Connection Kit Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Faucet Connection Kit Labor"
+},
+{
+"name": "Kitchen Sink -- Single Bowl, Stainless (includes strainer) -- Contractor Grade only",
+"costCode": "1100 Plumbing",
+"costCodeName": "Plumbing",
+"materials": {
+"desc": "Kitchen Sink – Single Bowl",
+"unitCost": 101.0,
+"unitPrice": 116.15,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Kitchen Sink – Single Bowl"
+}
+],
+"1000 Electrical": [
+{
+"name": "1-Gang Duplex Outlet Wall Plate, Light Almond by Leviton",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Outlet Cover Plate",
+"unitCost": 0.48,
+"unitPrice": 0.552,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Outlet Cover Plate Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Outlet Cover Plate"
+},
+{
+"name": "1/2 HP Heavy-Duty Chain Drive Garage Door Opener",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Garage Door Opener",
+"unitCost": 167.92,
+"unitPrice": 193.108,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Garage Door Opener Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Garage Door Opener"
+},
+{
+"name": "1/2 in. x 10 ft. Electric Metallic Tube (EMT) Conduit",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "EMT Conduit",
+"unitCost": 6.12,
+"unitPrice": 7.038,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "EMT Conduit Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "EMT Conduit"
+},
+{
+"name": "100 ft. 10/3 Solid Romex SIMpull CU NM-B W/G Wire Pink Coil",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "10/3 Romex Wire",
+"unitCost": 165.98,
+"unitPrice": 190.877,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "10/3 Romex Wire"
+},
+{
+"name": "15 Amp Residential Grade 1-Gang Recessed Single Outlet with Clocked Hanger Hook, White",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Recessed Outlet",
+"unitCost": 9.51,
+"unitPrice": 10.936,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Recessed Outlet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Recessed Outlet"
+},
+{
+"name": "20-Watt 2 ft. Linear T12 Fluorescent Tube Light Bulb Cool White (4100K)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Fluorescent Bulb",
+"unitCost": 10.98,
+"unitPrice": 12.627,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Fluorescent Bulb Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Fluorescent Bulb"
+},
+{
+"name": "30 Amp 125/250V, NEMA 14-30R Surface Mount Power Outlet, Single Straight Blade Range & Dryer Outlet Grounding, Black",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Range/Dryer Outlet",
+"unitCost": 11.11,
+"unitPrice": 12.776,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Range/Dryer Outlet"
+},
+{
+"name": "32-Watt 4 ft. Alto Linear T8 Fluorescent Tube Light Bulb, Daylight (6500K) (10-Pack)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Fluorescent Bulb",
+"unitCost": 34.97,
+"unitPrice": 40.2155,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Fluorescent Bulb Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Fluorescent Bulb"
+},
+{
+"name": "4-3/4 in., 3-1/8 in. Clear Fitter Jelly Jar Ceiling Fixture Replacement Glass (4 Per Box)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": null,
+"labor": {
+"desc": "Light Fixture Glass",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Light Fixture Glass"
+},
+{
+"name": "40-Watt 4 ft. Linear T12 ALTO Fluorescent Tube Light Bulb Bright White (3000K) (2-Pack) by Philips",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Fluorescent Bulb",
+"unitCost": 14.97,
+"unitPrice": 17.2155,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Fluorescent Bulb Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Fluorescent Bulb"
+},
+{
+"name": "5 in.Bronze Metal Rectangle Ceiling Fan Pull Chains (2-Pack)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Fan Pull Chain",
+"unitCost": 10.97,
+"unitPrice": 12.615,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Fan Pull Chain Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Fan Pull Chain"
+},
+{
+"name": "50 Amp Thermoplastic Power Single Outlet, Black by Leviton",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "50 Amp Outlet",
+"unitCost": 9.67,
+"unitPrice": 11.12,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "50 Amp Outlet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "50 Amp Outlet"
+},
+{
+"name": "60-Watt Double Life B10 Incandescent Light Bulb (4-Pack) by Sylvania (Candelabra)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": null,
+"labor": {
+"desc": "Candelabra Bulb",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Candelabra Bulb"
+},
+{
+"name": "60-Watt Equivalent A19 Non-Dimmable LED Light Bulb Soft White (8-Pack)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "LED Light Bulb",
+"unitCost": 14.97,
+"unitPrice": 17.2155,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "LED Light Bulb Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "LED Light Bulb"
+},
+{
+"name": "90-Watt PAR38 Halogen Indoor/Outdoor Flood Light Bulb (2-Pack)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Flood Light Bulb",
+"unitCost": 4.99,
+"unitPrice": 5.739,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Flood Light Bulb Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Flood Light Bulb"
+},
+{
+"name": "AmazonBasics 48 Pack AA High-Performance Alkaline Batteries, 10-Year Shelf Life, Easy to Open Value Pack",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "AA Batteries",
+"unitCost": 0.38,
+"unitPrice": 0.437,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "AA Batteries Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "AA Batteries"
+},
+{
+"name": "AmazonBasics 9 Volt Everyday Alkaline Batteries - Pack of 8",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "9V Batteries",
+"unitCost": 1.85,
+"unitPrice": 2.1275,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "9V Batteries Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "9V Batteries"
+},
+{
+"name": "Ceiling Fan - 44\"",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Ceiling Fan - 44\"",
+"unitCost": 74.97,
+"unitPrice": 86.215,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Ceiling Fan - 44\""
+},
+{
+"name": "Chrome Pull Chain Fan Light Switch by Commercial Electric",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": null,
+"labor": {
+"desc": "Pull Chain Switch",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Pull Chain Switch"
+},
+{
+"name": "Code One Battery Operated Carbon Monoxide Detector",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Carbon Monoxide Detector",
+"unitCost": 21.47,
+"unitPrice": 24.69,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Carbon Monoxide Detector Labor",
+"unitCost": 10.0,
+"unitPrice": 11.5,
+"unit": "ea",
+"qty": 1
+},
+"short": "Carbon Monoxide Detector"
+},
+{
+"name": "Commercial Electric 1/2 in. Gray Weatherproof Closure Plugs",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Closure Plugs",
+"unitCost": 3.12,
+"unitPrice": 3.588,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Closure Plugs Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Closure Plugs"
+},
+{
+"name": "Commercial Electric 16 in. Low Profile LED Flush Mount Round Closet Light Fixture 1700 Lumens 3000K 4000K 5000K Dimmable Hallway Stairwell",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Closet Light",
+"unitCost": 39.97,
+"unitPrice": 45.965,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Closet Light Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Closet Light"
+},
+{
+"name": "Commercial Electric 3 ft. Chrome Beaded Chain with Connector",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Beaded Chain",
+"unitCost": 3.47,
+"unitPrice": 3.99,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Beaded Chain Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Beaded Chain"
+},
+{
+"name": "Commercial Electric Clear 1-Gang Extra-Duty Non-Metallic While-In-Use Weatherproof Horizontal/Vertical Receptacle Cover",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Weatherproof Outlet Cover",
+"unitCost": 13.97,
+"unitPrice": 16.0655,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Weatherproof Outlet Cover Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Weatherproof Outlet Cover"
+},
+{
+"name": "Design House Village 1-Light Indoor Dimmable Wall Sconce with Frosted Flute Glass and Twist On/Off Switch, Satin Nickel",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Wall Sconce",
+"unitCost": 12.9,
+"unitPrice": 14.835,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Wall Sconce Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Wall Sconce"
+},
+{
+"name": "Designers Fountain Montego 5-Light Oil Rubbed Bronze Hanging Chandelier",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Chandelier",
+"unitCost": 122.7,
+"unitPrice": 141.105,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Chandelier Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Chandelier"
+},
+{
+"name": "Feit Electric 40-Watt Soft White (2700K) A15 Clear Glass E26 Base Dimmable Incandescent Appliance Light Bulb",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Appliance Bulb",
+"unitCost": 4.81,
+"unitPrice": 5.5315,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Appliance Bulb Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Appliance Bulb"
+},
+{
+"name": "Firex Hardwired Smoke Detector with Adapters, 9-Volt Battery Backup, and Front Load Battery Door by Kidde",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Hardwired Smoke Detector",
+"unitCost": 16.97,
+"unitPrice": 19.5155,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Hardwired Smoke Detector Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Hardwired Smoke Detector"
+},
+{
+"name": "GE White 1-Gang Coaxial Wall Plate (1-Pack)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Coax Wall Plate",
+"unitCost": 4.77,
+"unitPrice": 5.4855,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Coax Wall Plate Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Coax Wall Plate"
+},
+{
+"name": "Globe Electric 2-Light Wolfe Bronze Outdoor Flush Mount",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Outdoor Light",
+"unitCost": 139.0,
+"unitPrice": 159.85,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Outdoor Light Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Outdoor Light"
+},
+{
+"name": "Hampton Bay 8.5 in. White Decorative Outdoor Coach Lantern",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Outdoor Light",
+"unitCost": 16.48,
+"unitPrice": 18.952,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Outdoor Light Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Outdoor Light"
+},
+{
+"name": "Hampton Bay Wickford 15.4 in. 1-Light Weathered Bronze Outdoor Wall Light Fixture with Clear Glass (2-Pack)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Outdoor Wall Light",
+"unitCost": 69.97,
+"unitPrice": 80.465,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Outdoor Wall Light Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Outdoor Wall Light"
+},
+{
+"name": "Hampton Bay Wired Door Bell Push Button, Black",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Doorbell Button",
+"unitCost": 9.97,
+"unitPrice": 11.466,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Doorbell Button Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Doorbell Button"
+},
+{
+"name": "Hampton Bay Wired Door Chime in White",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Door Chime",
+"unitCost": 29.98,
+"unitPrice": 34.477,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Chime Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Chime"
+},
+{
+"name": "Legrand Wiremold Cordmate II Cord Cover 12 ft. Kit, Cord Hider for Home or Office, Holds 3 Cables, White",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Cord Cover",
+"unitCost": 30.0,
+"unitPrice": 34.5,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Cord Cover Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Cord Cover"
+},
+{
+"name": "Leviton 3-Amp Single-Pole Single Circuit (On-Off) Pull Chain Switch",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Pull Chain Switch",
+"unitCost": 15.44,
+"unitPrice": 17.756,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Pull Chain Switch Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Pull Chain Switch"
+},
+{
+"name": "Leviton 50 Amp Single Surface Mounted Single Outlet, Black",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "50 Amp Outlet",
+"unitCost": 16.81,
+"unitPrice": 19.331,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "50 Amp Outlet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "50 Amp Outlet"
+},
+{
+"name": "Leviton Plastic Pull-Chain Lampholder",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Lampholder",
+"unitCost": 4.61,
+"unitPrice": 5.301,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Lampholder Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Lampholder"
+},
+{
+"name": "Lithonia Lighting 10-Watt White Integrated LED Flush Mount Closet Light with Pull Chain",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Closet Light",
+"unitCost": 27.27,
+"unitPrice": 31.36,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Closet Light Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Closet Light"
+},
+{
+"name": "Lithonia Lighting 2-Lamp Outdoor White Flood Light",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Flood Light",
+"unitCost": 10.46,
+"unitPrice": 12.029,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Flood Light Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Flood Light"
+},
+{
+"name": "Metalux 2 ft. x 4 ft. 4500 Lumens Integrated LED Flat Panel Light 4000K",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "LED Flat Panel Light",
+"unitCost": 64.88,
+"unitPrice": 74.612,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "LED Flat Panel Light Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "LED Flat Panel Light"
+},
+{
+"name": "Raco 1/2 in. - 1 in. Bronze Ground Clamp",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Ground Clamp",
+"unitCost": 4.82,
+"unitPrice": 5.543,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Ground Clamp Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Ground Clamp"
+},
+{
+"name": "Romex 50 ft. 6/3 Stranded Romex SIMpull CU NM-B W/G Wire",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "6/3 Romex Wire",
+"unitCost": 242.0,
+"unitPrice": 278.3,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "6/3 Romex Wire Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "6/3 Romex Wire"
+},
+{
+"name": "Steel City 4 in. Square Metal Electrical Box Flat Cover",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Electrical Box Cover",
+"unitCost": 0.98,
+"unitPrice": 1.127,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Electrical Box Cover Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Electrical Box Cover"
+},
+{
+"name": "Suncourt Thru Wall Fan Hardwired Variable Speed",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Through-Wall Fan",
+"unitCost": 80.99,
+"unitPrice": 93.138,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Through-Wall Fan Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Through-Wall Fan"
+},
+{
+"name": "Sylvania 40-Watt G25 Double Life E26 Incandescent Light Bulb in 2850K Soft White Color Temperature (3-Pack)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": null,
+"labor": {
+"desc": "Globe Light Bulb",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Globe Light Bulb"
+},
+{
+"name": "Sylvania 40-Watt G25 Globe Double Life Clear Incandescent Light Bulb (3-Pack)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": null,
+"labor": {
+"desc": "Globe Light Bulb",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Globe Light Bulb"
+},
+{
+"name": "Tiparts 30 Feet Stainless Steel Ball Chains Necklace with 20pcs Connectors Clasps,Silver Bead Chain Sets (Chain Width 2.4mm+20pcs connectors)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": null,
+"labor": {
+"desc": "Ball Chain",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Ball Chain"
+},
+{
+"name": "WP 4 ft. 3200-Lumens 4000K Cool White 120-Volt White Integrated LED Wraparound Light by Metalux",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "LED Wraparound Light",
+"unitCost": 34.97,
+"unitPrice": 40.215,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "LED Wraparound Light Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "LED Wraparound Light"
+},
+{
+"name": "Westinghouse 4-3/4 in. Clear Shade with 3-1/4 in. Fitter and 3-5/8 in. Width",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Light Fixture Glass",
+"unitCost": 5.47,
+"unitPrice": 6.29,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Light Fixture Glass Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Light Fixture Glass"
+},
+{
+"name": "Westinghouse 5 in. Handblown White Schoolhouse Shade with 3-1/4 in. Fitter and 5-3/4 in. Width",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Light Fixture Glass",
+"unitCost": 6.76,
+"unitPrice": 7.774,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Light Fixture Glass Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Light Fixture Glass"
+},
+{
+"name": "Cooper Bussmann TL Style 15 Amp Plug Fuse (4-Pack)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Plug Fuse",
+"unitCost": 13.2,
+"unitPrice": 15.18,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Plug Fuse Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Plug Fuse"
+},
+{
+"name": "Cooper Bussmann TL Style 20 Amp Plug Fuse (4-Pack)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Plug Fuse",
+"unitCost": 13.2,
+"unitPrice": 15.18,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Plug Fuse Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Plug Fuse"
+},
+{
+"name": "Cooper Bussmann TL Style 30 Amp Plug Fuse (4-Pack)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Plug Fuse",
+"unitCost": 13.2,
+"unitPrice": 15.18,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Plug Fuse Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Plug Fuse"
+},
+{
+"name": "Square D Homeline 2-20 Amp Single-Pole Tandem Circuit Breaker",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Tandem Circuit Breaker",
+"unitCost": 16.88,
+"unitPrice": 19.412,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Tandem Circuit Breaker Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Tandem Circuit Breaker"
+},
+{
+"name": "3/4 in. x 72 in. Cable Bit",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Cable Bit",
+"unitCost": 71.97,
+"unitPrice": 82.765,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Cable Bit"
+},
+{
+"name": "Repair electrical wire",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": null,
+"labor": {
+"desc": "Electrical Wire Repair",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Electrical Wire Repair"
+},
+{
+"name": "Kitchen Pendant Light Fixture -- Contractor Grade",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Pendant Light – Contractor Grade",
+"unitCost": 40.0,
+"unitPrice": 46.0,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Pendant Light – Contractor Grade"
+},
+{
+"name": "Kitchen Pendant Light Fixture -- Design Grade",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Pendant Light – Design Grade",
+"unitCost": 75.0,
+"unitPrice": 86.25,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Pendant Light – Design Grade"
+},
+{
+"name": "Kitchen Pendant Light Fixture -- Premium",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Pendant Light – Premium",
+"unitCost": 175.0,
+"unitPrice": 201.25,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Pendant Light – Premium"
+},
+{
+"name": "Kitchen Pendant Light -- Labor (all grades)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": null,
+"labor": {
+"desc": "Pendant Light Labor",
+"unitCost": 50.0,
+"unitPrice": 57.5,
+"unit": "ea",
+"qty": 1
+},
+"short": "Pendant Light Labor"
+},
+{
+"name": "Kitchen Under-Cabinet Lighting -- Materials (per linear foot)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": {
+"desc": "Under-Cabinet Lighting",
+"unitCost": 2.5,
+"unitPrice": 2.88,
+"unit": "LF",
+"qty": 1
+},
+"labor": null,
+"short": "Under-Cabinet Lighting"
+},
+{
+"name": "Kitchen Under-Cabinet Lighting -- Labor (per linear foot)",
+"costCode": "1000 Electrical",
+"costCodeName": "Electrical",
+"materials": null,
+"labor": {
+"desc": "Under-Cabinet Lighting Labor",
+"unitCost": 15.0,
+"unitPrice": 17.25,
+"unit": "LF",
+"qty": 1
+},
+"short": "Under-Cabinet Lighting Labor"
+}
+],
+"1900 Cabinetry": [
+{
+"name": "165° 35 mm Full Overlay Frameless Cabinet Door Hinges with Installation Screws (1-Pair)",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Cabinet Hinges",
+"unitCost": 10.98,
+"unitPrice": 12.627,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Cabinet Hinges Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Cabinet Hinges"
+},
+{
+"name": "Cabinet Door Latch - Latch with Catch for Cabinet, Cupboard & Other Furniture (Antique Copper)",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Cabinet Latch",
+"unitCost": 12.98,
+"unitPrice": 14.927,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Cabinet Latch Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Cabinet Latch"
+},
+{
+"name": "Everbilt 20 in. Self-Closing Bottom Mount Drawer Slide Set",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Drawer Slides",
+"unitCost": 9.48,
+"unitPrice": 10.902,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Drawer Slides Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Drawer Slides"
+},
+{
+"name": "Hampton Bay 23.25 in. W x 34.5 in. H Base Cabinet End Panel in Unfinished Beech",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Cabinet End Panel",
+"unitCost": 26.0,
+"unitPrice": 29.9,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Cabinet End Panel Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Cabinet End Panel"
+},
+{
+"name": "Hampton Bay 3x30x0.75 in. Cabinet Filler in Satin White",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Cabinet Filler",
+"unitCost": 38.0,
+"unitPrice": 43.7,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Cabinet Filler Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Cabinet Filler"
+},
+{
+"name": "Hampton Bay Designer Series Melvern Assembled 24x90x23.75 in. Pantry Kitchen Cabinet in White",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Pantry Cabinet – 24 in",
+"unitCost": 689.0,
+"unitPrice": 792.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Pantry Cabinet – 24 in Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Pantry Cabinet – 24 in"
+},
+{
+"name": "Hampton Bay Shaker Satin White Stock Assembled Base Kitchen Cabinet with Ball-Bearing Drawer Glides (12 in. x 34.5 in. x 24 in.)",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Base Cabinet – 12 in",
+"unitCost": 189.0,
+"unitPrice": 217.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Base Cabinet – 12 in"
+},
+{
+"name": "Hampton Bay Shaker Satin White Stock Assembled Drawer Base Kitchen Cabinet with Drawer Glides (18 in. x 34.5 in. x 24 in.)",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Drawer Base Cabinet – 18 in",
+"unitCost": 329.0,
+"unitPrice": 378.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Drawer Base Cabinet – 18 in Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Drawer Base Cabinet – 18 in"
+},
+{
+"name": "Hampton Bay Shaker Satin White Stock Assembled Wall Bridge Kitchen Cabinet (36 in. x 23.5 in. x 12 in.)",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Wall Bridge Cabinet – 36 in",
+"unitCost": 189.0,
+"unitPrice": 217.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Wall Bridge Cabinet – 36 in Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Wall Bridge Cabinet – 36 in"
+},
+{
+"name": "Hampton Bay Shaker Satin White Stock Assembled Wall Kitchen Cabinet (18 in. x 42 in. x 12 in.)",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Wall Cabinet – 18 in",
+"unitCost": 189.0,
+"unitPrice": 217.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Wall Cabinet – 18 in Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Wall Cabinet – 18 in"
+},
+{
+"name": "Labor to install sink base cabinet",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": null,
+"labor": {
+"desc": "Sink Base Cabinet Labor",
+"unitCost": 200.0,
+"unitPrice": 230.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Sink Base Cabinet Labor"
+},
+{
+"name": "Mia 1 in. (26mm) Satin Nickel Round Cabinet Knob by Liberty",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Cabinet Knob",
+"unitCost": 2.28,
+"unitPrice": 2.622,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Cabinet Knob Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Cabinet Knob"
+},
+{
+"name": "Recessed Panel 24 in. W x 1.5 in. D x 34.5 in. H Dishwasher End Panel in Unfinished",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Dishwasher End Panel",
+"unitCost": 39.98,
+"unitPrice": 45.977,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Dishwasher End Panel"
+},
+{
+"name": "Labor to install wall cabinet",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": null,
+"labor": {
+"desc": "Wall Cabinet Labor",
+"unitCost": 200.0,
+"unitPrice": 230.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Wall Cabinet Labor"
+},
+{
+"name": "Cabinet Materials -- Design Grade (per linear foot)",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Cabinets – Design Grade",
+"unitCost": 170.0,
+"unitPrice": 195.5,
+"unit": "LF",
+"qty": 1
+},
+"labor": null,
+"short": "Cabinets – Design Grade"
+},
+{
+"name": "Cabinet Materials -- Contractor Grade (per linear foot)",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Cabinets – Contractor Grade",
+"unitCost": 120.0,
+"unitPrice": 138.0,
+"unit": "LF",
+"qty": 1
+},
+"labor": null,
+"short": "Cabinets – Contractor Grade"
+},
+{
+"name": "Cabinet Materials -- Premium (per linear foot)",
+"costCode": "1900 Cabinetry",
+"costCodeName": "Cabinetry",
+"materials": {
+"desc": "Cabinets – Premium",
+"unitCost": 280.0,
+"unitPrice": 322.0,
+"unit": "LF",
+"qty": 1
+},
+"labor": null,
+"short": "Cabinets – Premium"
+}
+],
+"2400 Appliances": [
+{
+"name": "1.6 cu. ft. Over the Range Microwave in White",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Over-the-Range Microwave",
+"unitCost": 229.0,
+"unitPrice": 263.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Over-the-Range Microwave Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Over-the-Range Microwave"
+},
+{
+"name": "Broan-NuTone 46000/42000/40000/F40000 Series Externally Vented Range Hood Aluminum Filter (1 each)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Range Hood Filter",
+"unitCost": 11.64,
+"unitPrice": 13.386,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Range Hood Filter Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Range Hood Filter"
+},
+{
+"name": "Broan-NuTone Replacement Grille for 688 Bathroom Exhaust Fan",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Exhaust Fan Grille",
+"unitCost": 13.58,
+"unitPrice": 15.617,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Exhaust Fan Grille Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Exhaust Fan Grille"
+},
+{
+"name": "Broan-NuToneRL6200 Series 24 in. Ductless Under Cabinet Range Hood with Light in White",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Range Hood",
+"unitCost": 94.0,
+"unitPrice": 108.1,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Range Hood Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Range Hood"
+},
+{
+"name": "Everbilt 8 in. Range Heating Element (GE)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Range Heating Element",
+"unitCost": 39.98,
+"unitPrice": 45.977,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Range Heating Element Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Range Heating Element"
+},
+{
+"name": "GE 4.0 Cu. Ft. SmartHQ Top Load Washing Machine With Stainless Steel Basket, Water Level Control, White",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Washing Machine",
+"unitCost": 819.0,
+"unitPrice": 941.85,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Washing Machine"
+},
+{
+"name": "GE Range Drip Bowl/Pan for GE, Hotpoint 4 -Pack",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Range Drip Pans",
+"unitCost": 14.39,
+"unitPrice": 16.549,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Range Drip Pans Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Range Drip Pans"
+},
+{
+"name": "GE White Laundry Center with 2.3 cu. ft. Washer and 4.4 cu. ft. 240-Volt Vented Electric Dryer",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Washer/Dryer Combo",
+"unitCost": 1248.0,
+"unitPrice": 1435.2,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Washer/Dryer Combo Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Washer/Dryer Combo"
+},
+{
+"name": "Hotpoint HPS18BTNDRBB Vegetable Pan Genuine OEM",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Refrigerator Crisper Drawer",
+"unitCost": 45.98,
+"unitPrice": 52.877,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Refrigerator Crisper Drawer Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Refrigerator Crisper Drawer"
+},
+{
+"name": "Over the Range Microwave",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Over the Range Microwave",
+"unitCost": 198.0,
+"unitPrice": 227.7,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Over the Range Microwave"
+},
+{
+"name": "Range - Electric",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Range - Electric",
+"unitCost": 628.0,
+"unitPrice": 722.2,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Range - Electric"
+},
+{
+"name": "Range - Electric - Black",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": null,
+"labor": {
+"desc": "Range - Electric",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Range - Electric"
+},
+{
+"name": "Range - Electric - Stainless Steel",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": null,
+"labor": {
+"desc": "Range - Electric",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Range - Electric"
+},
+{
+"name": "Range - Electric - White",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": null,
+"labor": {
+"desc": "Range - Electric",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Range - Electric"
+},
+{
+"name": "Range - Electric Install",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": null,
+"labor": {
+"desc": "Range - Electric Install",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Range - Electric Install"
+},
+{
+"name": "Range - Gas",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Range - Gas",
+"unitCost": 648.0,
+"unitPrice": 745.2,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Range - Gas"
+},
+{
+"name": "Range - Gas - Black",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": null,
+"labor": {
+"desc": "Range - Gas",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Range - Gas"
+},
+{
+"name": "Range - Gas - Stainless Steel",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": null,
+"labor": {
+"desc": "Range - Gas",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Range - Gas"
+},
+{
+"name": "Range - Gas - White",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": null,
+"labor": {
+"desc": "Range - Gas",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Range - Gas"
+},
+{
+"name": "Refrigerator Install",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Refrigerator Install",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Refrigerator Install"
+},
+{
+"name": "Range - Gas - Stainless Steel",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": null,
+"labor": {
+"desc": "Range - Gas",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Range - Gas"
+},
+{
+"name": "Appliance Package Dishwasher -- Contractor Grade (White)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Dishwasher – Contractor Grade",
+"unitCost": 400.0,
+"unitPrice": 460.0,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Dishwasher – Contractor Grade"
+},
+{
+"name": "Appliance Package Range -- Contractor Grade (White)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Range – Contractor Grade",
+"unitCost": 600.0,
+"unitPrice": 690.0,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Range – Contractor Grade"
+},
+{
+"name": "Appliance Package Refrigerator -- Contractor Grade (White)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Refrigerator – Contractor Grade",
+"unitCost": 550.0,
+"unitPrice": 632.5,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Refrigerator – Contractor Grade"
+},
+{
+"name": "Appliance Package OTR Microwave -- Contractor Grade (White)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Microwave – Contractor Grade",
+"unitCost": 180.0,
+"unitPrice": 207.0,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Microwave – Contractor Grade"
+},
+{
+"name": "Appliance Package Dishwasher -- Design Grade (Stainless)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Dishwasher – Design Grade",
+"unitCost": 500.0,
+"unitPrice": 575.0,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Dishwasher – Design Grade"
+},
+{
+"name": "Appliance Package Range -- Design Grade (Stainless)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Range – Design Grade",
+"unitCost": 759.0,
+"unitPrice": 872.85,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Range – Design Grade"
+},
+{
+"name": "Appliance Package Refrigerator -- Design Grade (Stainless)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Refrigerator – Design Grade",
+"unitCost": 700.0,
+"unitPrice": 805.0,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Refrigerator – Design Grade"
+},
+{
+"name": "Appliance Package OTR Microwave -- Design Grade (Stainless)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Microwave – Design Grade",
+"unitCost": 229.0,
+"unitPrice": 263.35,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Microwave – Design Grade"
+},
+{
+"name": "Appliance Package Dishwasher -- Premium (Stainless)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Dishwasher – Premium",
+"unitCost": 700.0,
+"unitPrice": 805.0,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Dishwasher – Premium"
+},
+{
+"name": "Appliance Package Range -- Premium (Stainless)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Range – Premium",
+"unitCost": 1100.0,
+"unitPrice": 1265.0,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Range – Premium"
+},
+{
+"name": "Appliance Package Refrigerator -- Premium (Stainless)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Refrigerator – Premium",
+"unitCost": 1000.0,
+"unitPrice": 1150.0,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Refrigerator – Premium"
+},
+{
+"name": "Appliance Package OTR Microwave -- Premium (Stainless)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": {
+"desc": "Microwave – Premium",
+"unitCost": 400.0,
+"unitPrice": 460.0,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Microwave – Premium"
+},
+{
+"name": "Appliance Package Labor -- Dishwasher Install (all grades)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": null,
+"labor": {
+"desc": "Dishwasher Labor",
+"unitCost": 300.0,
+"unitPrice": 345.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Dishwasher Labor"
+},
+{
+"name": "Appliance Package Labor -- Range Install (all grades)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": null,
+"labor": {
+"desc": "Range Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Range Labor"
+},
+{
+"name": "Appliance Package Labor -- Refrigerator Install (all grades)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": null,
+"labor": {
+"desc": "Refrigerator Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Refrigerator Labor"
+},
+{
+"name": "Appliance Package Labor -- OTR Microwave Install (all grades)",
+"costCode": "2400 Appliances",
+"costCodeName": "Appliances",
+"materials": null,
+"labor": {
+"desc": "Microwave Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Microwave Labor"
+}
+],
+"3100 Miscellaneous": [
+{
+"name": "1/16 in. x 4 ft. x 8 ft. Plastic Panel",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Plastic Wall Panel",
+"unitCost": 27.98,
+"unitPrice": 32.177,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Plastic Wall Panel Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Plastic Wall Panel"
+},
+{
+"name": "1/2 in. White Shelf Peg (12-Pack)",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Shelf Pegs",
+"unitCost": 1.98,
+"unitPrice": 2.277,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Shelf Pegs Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Shelf Pegs"
+},
+{
+"name": "14 in. x 14 in. Access Panel with Frame",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Access Panel",
+"unitCost": 18.98,
+"unitPrice": 21.827,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Access Panel Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Access Panel"
+},
+{
+"name": "Amerimax Home Products 24 in. Green Vinyl Splash Block",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Splash Block",
+"unitCost": 6.48,
+"unitPrice": 7.452,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Splash Block Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Splash Block"
+},
+{
+"name": "Architectural Mailboxes MB1 Black, Medium, Steel, Post Mount Mailbox and 2 in. In-Ground Post Kit",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Mailbox with Post",
+"unitCost": 52.98,
+"unitPrice": 60.927,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Mailbox with Post Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Mailbox with Post"
+},
+{
+"name": "Closet Door Roller, Front, 3/4 in. Offset, 3/4 in. Nylon Wheel, Atlas (2-pack)",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": null,
+"labor": {
+"desc": "Closet Door Rollers",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Closet Door Rollers"
+},
+{
+"name": "Compx National Mailbox Lock 4C Style Clockwise Brushed Nickel Key Lock",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Mailbox Lock",
+"unitCost": 23.48,
+"unitPrice": 27.002,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Mailbox Lock Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Mailbox Lock"
+},
+{
+"name": "Everbilt 1/4 in. x 3 in. Zinc-Plated Toggle Bolt with Round-Head Phillips Drive Screw (10-Piece)",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Toggle Bolts",
+"unitCost": 7.28,
+"unitPrice": 8.372,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Toggle Bolts Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Toggle Bolts"
+},
+{
+"name": "Everbilt 3 in. Self-Adhesive Vinyl Number Set",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "House Numbers",
+"unitCost": 3.28,
+"unitPrice": 3.772,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "House Numbers Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "House Numbers"
+},
+{
+"name": "Everbilt 6 in. Satin Nickel Square Corner Flush Bolt",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Flush Bolt",
+"unitCost": 10.98,
+"unitPrice": 12.627,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Flush Bolt Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Flush Bolt"
+},
+{
+"name": "Everbilt 6 in. x 18 in. 22-Gauge Aluminum Metal Sheet",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Aluminum Sheet",
+"unitCost": 13.98,
+"unitPrice": 16.077,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Aluminum Sheet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Aluminum Sheet"
+},
+{
+"name": "Everbilt Satin Nickel Light-Duty Handrail Bracket",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Handrail Bracket",
+"unitCost": 3.28,
+"unitPrice": 3.772,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Handrail Bracket Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Handrail Bracket"
+},
+{
+"name": "M-D Building Products 12 in. x 12 in. 28-Gauge Galvanized Sheet",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Galvanized Sheet",
+"unitCost": 9.98,
+"unitPrice": 11.477,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Galvanized Sheet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Galvanized Sheet"
+},
+{
+"name": "Master Lock Heavy-Duty Outdoor Padlock with Key, 1-7/8 in. W, 1-1/2 in. Shackle Keyed Padlock",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Padlock",
+"unitCost": 15.98,
+"unitPrice": 18.377,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Padlock Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Padlock"
+},
+{
+"name": "Paslode 3 in. x 0.120-Gauge Brite Smooth Shank FUEL + NAIL Pack (1,000 Nails + 1 Fuel Cell)",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Framing Nails",
+"unitCost": 52.98,
+"unitPrice": 60.927,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Framing Nails"
+},
+{
+"name": "Prime-Line 3 1/4 in., Rigid Vinyl, White, Self Adhesive Wall Protector",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Corner Guard",
+"unitCost": 3.58,
+"unitPrice": 4.117,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Corner Guard Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Corner Guard"
+},
+{
+"name": "Prime-Line 3-1/2 in. Chrome plated Back Plate",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Door Back Plate",
+"unitCost": 6.48,
+"unitPrice": 7.452,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Door Back Plate Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Back Plate"
+},
+{
+"name": "Prime-Line 5 in., Rigid Vinyl, White, Self Adhesive Wall Protector",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Corner Guard",
+"unitCost": 4.68,
+"unitPrice": 5.382,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Corner Guard Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Corner Guard"
+},
+{
+"name": "Trimaco Easy Mask 3 ft. x 167 ft. Red Rosin Medium Weight Paper",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Floor Protection Paper",
+"unitCost": 14.98,
+"unitPrice": 17.227,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Floor Protection Paper"
+},
+{
+"name": "YA MI 4-digit key lock box, outdoor waterproof hidden wall mounted key safe - key storage lock box for house （Gray）",
+"costCode": "3100 Miscellaneous",
+"costCodeName": "Miscellaneous",
+"materials": {
+"desc": "Key Lock Box",
+"unitCost": 15.99,
+"unitPrice": 18.3885,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Key Lock Box Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Key Lock Box"
+}
+],
+"0600 Framing": [
+{
+"name": "1/2 4 ft. x 8 ft. Oriented Strand Board",
+"costCode": "0600 Framing",
+"costCodeName": "Framing",
+"materials": {
+"desc": "OSB Sheathing",
+"unitCost": 17.58,
+"unitPrice": 20.217,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "OSB Sheathing"
+},
+{
+"name": "2 in. x 8 in. x 12 ft. #2 Premium Grade Southern Yellow Pine Dimensional Lumber",
+"costCode": "0600 Framing",
+"costCodeName": "Framing",
+"materials": {
+"desc": "2x8 Lumber",
+"unitCost": 16.5,
+"unitPrice": 18.975,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "2x8 Lumber Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "2x8 Lumber"
+},
+{
+"name": "2 in. x 8 in. x 16 ft. 2 Prime Cedar-Tone Ground Contact Pressure-Treated Southern Yellow Pine Lumber",
+"costCode": "0600 Framing",
+"costCodeName": "Framing",
+"materials": {
+"desc": "Pressure-Treated 2x8",
+"unitCost": 38.0,
+"unitPrice": 43.7,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Pressure-Treated 2x8 Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Pressure-Treated 2x8"
+},
+{
+"name": "4 in. x 4 in. x 8 ft. #2 Ground Contact Pressure-Treated Southern Yellow Pine Timber",
+"costCode": "0600 Framing",
+"costCodeName": "Framing",
+"materials": {
+"desc": "Pressure-Treated 4x4 Post",
+"unitCost": 17.5,
+"unitPrice": 20.125,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Pressure-Treated 4x4 Post Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Pressure-Treated 4x4 Post"
+},
+{
+"name": "Simpson Strong-Tie LUS ZMAX Galvanized Face-Mount Joist Hanger for 2x8 Nominal Lumber",
+"costCode": "0600 Framing",
+"costCodeName": "Framing",
+"materials": {
+"desc": "Joist Hanger",
+"unitCost": 2.94,
+"unitPrice": 3.381,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Joist Hanger"
+},
+{
+"name": "Tiger Brand Super S Series 8 ft. 4 in. Jack Post",
+"costCode": "0600 Framing",
+"costCodeName": "Framing",
+"materials": {
+"desc": "Jack Post",
+"unitCost": 112.0,
+"unitPrice": 128.8,
+"unit": "ea",
+"qty": 1
+},
+"labor": {
+"desc": "Jack Post Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "ea",
+"qty": 1
+},
+"short": "Jack Post"
+}
+],
+"1400 Drywall": [
+{
+"name": "5/8\" Drywall install per sqft",
+"costCode": "1400 Drywall",
+"costCodeName": "Drywall",
+"materials": {
+"desc": "5/8\" Drywall Install",
+"unitCost": 0.62,
+"unitPrice": 0.713,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "5/8\" Drywall Install Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "5/8\" Drywall Install"
+},
+{
+"name": "USG Sheetrock Brand1/2 in. x 23-5/8 in. x 23-5/8 in. Drywall Patching Panel",
+"costCode": "1400 Drywall",
+"costCodeName": "Drywall",
+"materials": {
+"desc": "Drywall Patch Panel",
+"unitCost": 7.48,
+"unitPrice": 8.602,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Drywall Patch Panel Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Drywall Patch Panel"
+}
+],
+"1700 Flooring": [
+{
+"name": "1/5 in. x 4 ft. x 8 ft. Hardwood Plywood Underlayment Specialty Panel",
+"costCode": "1700 Flooring",
+"costCodeName": "Flooring",
+"materials": {
+"desc": "Plywood Underlayment",
+"unitCost": 27.98,
+"unitPrice": 32.177,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Plywood Underlayment Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Plywood Underlayment"
+},
+{
+"name": "Black and White Marble Paver Residential Vinyl Sheet Flooring 12ft. Wide x Cut to Length by TrafficMaster",
+"costCode": "1700 Flooring",
+"costCodeName": "Flooring",
+"materials": {
+"desc": "Sheet Vinyl Flooring",
+"unitCost": 0.78,
+"unitPrice": 0.897,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Sheet Vinyl Flooring Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Sheet Vinyl Flooring"
+},
+{
+"name": "TrafficMaster Silver Fluted 36 in. x 1-1/4 in. Seam Binder",
+"costCode": "1700 Flooring",
+"costCodeName": "Flooring",
+"materials": {
+"desc": "Seam Binder",
+"unitCost": 12.98,
+"unitPrice": 14.927,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Seam Binder Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Seam Binder"
+},
+{
+"name": "Browning Supply Delivery Fee",
+"costCode": "1700 Flooring",
+"costCodeName": "Flooring",
+"materials": {
+"desc": "Delivery Fee",
+"unitCost": 150.0,
+"unitPrice": 172.5,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Delivery Fee"
+},
+{
+"name": "LVP Flooring -- Contractor Grade (12 mil)",
+"costCode": "1700 Flooring",
+"costCodeName": "Flooring",
+"materials": {
+"desc": "LVP – Contractor Grade",
+"unitCost": 1.89,
+"unitPrice": 2.1735,
+"unit": "sqft",
+"qty": 1
+},
+"labor": null,
+"short": "LVP – Contractor Grade"
+},
+{
+"name": "LVP Flooring -- Design Grade (20 mil)",
+"costCode": "1700 Flooring",
+"costCodeName": "Flooring",
+"materials": {
+"desc": "LVP – Design Grade",
+"unitCost": 2.49,
+"unitPrice": 2.8635,
+"unit": "sqft",
+"qty": 1
+},
+"labor": null,
+"short": "LVP – Design Grade"
+},
+{
+"name": "LVP Flooring -- Premium (24+ mil)",
+"costCode": "1700 Flooring",
+"costCodeName": "Flooring",
+"materials": {
+"desc": "LVP – Premium",
+"unitCost": 2.89,
+"unitPrice": 3.3235,
+"unit": "sqft",
+"qty": 1
+},
+"labor": null,
+"short": "LVP – Premium"
+}
+],
+"2300 Painting": [
+{
+"name": "12 oz. Satin Fossil General Purpose Spray Paint",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Spray Paint",
+"unitCost": 6.48,
+"unitPrice": 7.452,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Spray Paint Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Spray Paint"
+},
+{
+"name": "3M 10.1 fl. oz. Gray Fire Block Specialty Sealant",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Fire Block Sealant",
+"unitCost": 8.48,
+"unitPrice": 9.752,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Fire Block Sealant Labor",
+"unitCost": 50.0,
+"unitPrice": 57.5,
+"unit": "ea",
+"qty": 1
+},
+"short": "Fire Block Sealant"
+},
+{
+"name": "DAP DryDex 16 oz. Dry Time Indicator Spackling Paste",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Spackling Paste",
+"unitCost": 9.98,
+"unitPrice": 11.477,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Spackling Paste Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Spackling Paste"
+},
+{
+"name": "Everbilt 10.1 oz Multi-Purpose Construction Adhesive Sealant; 1 hour dry time",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Construction Adhesive",
+"unitCost": 19.98,
+"unitPrice": 22.977,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Construction Adhesive Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Construction Adhesive"
+},
+{
+"name": "KILZOriginal 13 oz. White Oil-Based Interior Primer Spray, Sealer, and Stain Blocker",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Primer Spray",
+"unitCost": 11.98,
+"unitPrice": 13.777,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Primer Spray Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Primer Spray"
+},
+{
+"name": "Resurfacing Plus: Bath counter",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Resurface Bath Counter",
+"unitCost": 40.0,
+"unitPrice": 46.0,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Resurface Bath Counter"
+},
+{
+"name": "Resurfacing Plus: Bath counter w/sink",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Resurface Bath Counter & Sink",
+"unitCost": 50.0,
+"unitPrice": 57.5,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Resurface Bath Counter & Sink"
+},
+{
+"name": "Resurfacing Plus: Bath counter w/sink & Specks",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Resurface Counter, Sink & Specks",
+"unitCost": 65.0,
+"unitPrice": 74.75,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Resurface Counter, Sink & Specks"
+},
+{
+"name": "Resurfacing Plus: Kitchen Countertops",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Resurface Kitchen Countertops",
+"unitCost": 155.0,
+"unitPrice": 178.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Resurface Kitchen Countertops"
+},
+{
+"name": "Resurfacing Plus: Partial tub strip or re-do",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Partial Tub Resurfacing",
+"unitCost": 50.0,
+"unitPrice": 57.5,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Partial Tub Resurfacing"
+},
+{
+"name": "Resurfacing Plus: Shower base",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Resurface Shower Base",
+"unitCost": 75.0,
+"unitPrice": 86.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Resurface Shower Base"
+},
+{
+"name": "Resurfacing Plus: Shower base & walls",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Resurface Shower Base & Walls",
+"unitCost": 200.0,
+"unitPrice": 230.0,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Resurface Shower Base & Walls"
+},
+{
+"name": "Resurfacing Plus: Surround",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Resurface Surround",
+"unitCost": 175.0,
+"unitPrice": 201.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Resurface Surround"
+},
+{
+"name": "Resurfacing Plus: Tub",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Resurface Tub",
+"unitCost": 175.0,
+"unitPrice": 201.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Resurface Tub"
+},
+{
+"name": "Resurfacing Plus: Tub & Surround",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Resurface Tub & Surround",
+"unitCost": 275.0,
+"unitPrice": 316.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Resurface Tub & Surround"
+},
+{
+"name": "ScotchBlue 1.41 in. x 60 yds. Original Multi-Surface Painter's Tape (6-Pack)",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Painter's Tape",
+"unitCost": 36.98,
+"unitPrice": 42.527,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Painter's Tape"
+},
+{
+"name": "Wallpaper removal/sqft of 8' wall",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": null,
+"labor": {
+"desc": "Wallpaper Removal",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Wallpaper Removal"
+},
+{
+"name": "6 in. x 25 ft. Aluminum Roll Valley Flashing",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Valley Flashing",
+"unitCost": 21.98,
+"unitPrice": 25.277,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Valley Flashing"
+},
+{
+"name": "Paint Kit -- 1 per 1,000 sqft, round up (Painter's Tape, Roller Cover, Sash Brush, Builder's Paper)",
+"costCode": "2300 Painting",
+"costCodeName": "Painting",
+"materials": {
+"desc": "Paint Kit",
+"unitCost": 84.42,
+"unitPrice": 97.083,
+"unit": "Kit",
+"qty": 1
+},
+"labor": null,
+"short": "Paint Kit"
+}
+],
+"2800 Concrete": [
+{
+"name": "3/8 in. x 4 ft. #3 Rebar",
+"costCode": "2800 Concrete",
+"costCodeName": "Concrete",
+"materials": {
+"desc": "Rebar",
+"unitCost": 5.48,
+"unitPrice": 6.302,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Rebar Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Rebar"
+},
+{
+"name": "Concrete replacement per sqft",
+"costCode": "2800 Concrete",
+"costCodeName": "Concrete",
+"materials": {
+"desc": "Concrete Replacement",
+"unitCost": 12.0,
+"unitPrice": 13.8,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Concrete Replacement"
+},
+{
+"name": "Quikrete 80 lb. Concrete Mix",
+"costCode": "2800 Concrete",
+"costCodeName": "Concrete",
+"materials": {
+"desc": "Concrete Mix",
+"unitCost": 5.98,
+"unitPrice": 6.877,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Concrete Mix Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Concrete Mix"
+},
+{
+"name": "Quikrete QUIK-TUBE 12 in. x 48 in. Building Form Tube",
+"costCode": "2800 Concrete",
+"costCodeName": "Concrete",
+"materials": {
+"desc": "Concrete Form Tube",
+"unitCost": 16.98,
+"unitPrice": 19.527,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Concrete Form Tube Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Concrete Form Tube"
+},
+{
+"name": "Sika 10.1 fl. oz. Sikaflex Self-Leveling Horizontal Joint Elastic Polyurethane Sealant in Gray",
+"costCode": "2800 Concrete",
+"costCodeName": "Concrete",
+"materials": {
+"desc": "Concrete Joint Sealant",
+"unitCost": 9.48,
+"unitPrice": 10.902,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Concrete Joint Sealant Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Concrete Joint Sealant"
+}
+],
+"2100 Trimwork": [
+{
+"name": "32 sq. ft. MDF Spartan Oak Wall Paneling 48 in. x 96 in. x 0.118 in.",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": {
+"desc": "Wall Paneling",
+"unitCost": 21.0,
+"unitPrice": 24.15,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Wall Paneling Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Wall Paneling"
+},
+{
+"name": "42 in. x 2 in. Pressure-Treated Beveled 1-End Baluster",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": {
+"desc": "Baluster",
+"unitCost": 2.18,
+"unitPrice": 2.507,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Baluster Labor",
+"unitCost": 10.0,
+"unitPrice": 11.5,
+"unit": "ea",
+"qty": 1
+},
+"short": "Baluster"
+},
+{
+"name": "6 in. x 12 ft. Aluminum Cedar Texture Fascia Trim in Birch White by Gibraltar Building Products",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": {
+"desc": "Fascia Trim",
+"unitCost": 24.98,
+"unitPrice": 28.727,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Fascia Trim Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Fascia Trim"
+},
+{
+"name": "Alexandria Moulding 1-1/4 in. x 2 in. x 84 in. Vinyl Brick Moulding Set (3-Pack)",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": {
+"desc": "Brick Moulding",
+"unitCost": 52.0,
+"unitPrice": 59.8,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Brick Moulding Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Brick Moulding"
+},
+{
+"name": "Baluster Install Labor",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": null,
+"labor": {
+"desc": "Baluster Labor",
+"unitCost": 10.0,
+"unitPrice": 11.5,
+"unit": "hr",
+"qty": 1
+},
+"short": "Baluster Labor"
+},
+{
+"name": "Eucatile 32 sq. ft. 3/16 in. x 48 in. x 96 in. Beadboard White True Bead Panel",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": {
+"desc": "Beadboard Panel",
+"unitCost": 25.0,
+"unitPrice": 28.75,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Beadboard Panel Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Beadboard Panel"
+},
+{
+"name": "FORMICA 4 ft. x 8 ft. Laminate Sheet in Brite White with Matte Finish",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": {
+"desc": "Laminate Sheet",
+"unitCost": 2.3,
+"unitPrice": 2.645,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Laminate Sheet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Laminate Sheet"
+},
+{
+"name": "Quarter round (paint & install) per linear foot",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": null,
+"labor": {
+"desc": "Quarter Round",
+"unitCost": 8.0,
+"unitPrice": 9.2,
+"unit": "hr",
+"qty": 1
+},
+"short": "Quarter Round"
+},
+{
+"name": "ROPPE Vinyl Self Stick Snow 4 in. x 0.080 in. x 20 ft. Wall Cove Base Coil",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": {
+"desc": "Vinyl Cove Base",
+"unitCost": 1.38,
+"unitPrice": 1.587,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Vinyl Cove Base Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Vinyl Cove Base"
+},
+{
+"name": "Royal Mouldings 5205 1 1/8 in. x 1 1/8 in. x 96 in. Finished PVC White Outside Corner Moulding (1-Piece - 8 Total Linear Feet",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": {
+"desc": "Outside Corner Moulding",
+"unitCost": 10.98,
+"unitPrice": 12.627,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Outside Corner Moulding Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Outside Corner Moulding"
+},
+{
+"name": "Stair Parts 39 in. x 1-1/4 in. Primed Square-Top Baluster",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": {
+"desc": "Baluster",
+"unitCost": 6.98,
+"unitPrice": 8.027,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Baluster Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Baluster"
+},
+{
+"name": "WM 129 7/16 in. x 11/16 in. Pine Shoe Base Moulding",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": {
+"desc": "Shoe Moulding",
+"unitCost": 5.98,
+"unitPrice": 6.877,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Shoe Moulding Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Shoe Moulding"
+},
+{
+"name": "White Melamine Wood Shelf 15.75 in. D x 97 in. L",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": {
+"desc": "Melamine Shelf",
+"unitCost": 31.0,
+"unitPrice": 35.65,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Melamine Shelf Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Melamine Shelf"
+},
+{
+"name": "Hampton Bay Hampton 91.5 in. W x 2.5 in. H x 0.5 in. D Kitchen Cabinet Traditional Crown Molding in Medium Oak",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": {
+"desc": "Cabinet Crown Molding",
+"unitCost": 58.0,
+"unitPrice": 66.7,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Cabinet Crown Molding"
+},
+{
+"name": "Crown Molding Install Labor",
+"costCode": "2100 Trimwork",
+"costCodeName": "Trimwork",
+"materials": null,
+"labor": {
+"desc": "Crown Molding Labor",
+"unitCost": 4.0,
+"unitPrice": 4.6,
+"unit": "lf",
+"qty": 1
+},
+"short": "Crown Molding Labor"
+}
+],
+"2200 Specialty Finishes": [
+{
+"name": "4 in. Black Flush Mount Metal House Number",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "House Number",
+"unitCost": 6.98,
+"unitPrice": 8.027,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "House Number Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "House Number"
+},
+{
+"name": "Basco Classic 60 in. x 70 in. Semi-Frameless Sliding Shower Door in Chrome with Clear Glass",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "Sliding Shower Door",
+"unitCost": 349.0,
+"unitPrice": 401.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Sliding Shower Door Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Sliding Shower Door"
+},
+{
+"name": "ClosetMaid 12 in. x 1 in. White Shelving Support Bracket (2-Pack)",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "Shelf Bracket",
+"unitCost": 10.98,
+"unitPrice": 12.627,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Shelf Bracket Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Shelf Bracket"
+},
+{
+"name": "ClosetMaid Preloaded Back Wall Clips for Wire Shelving (7-Pack)",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "Wire Shelf Wall Clips",
+"unitCost": 4.28,
+"unitPrice": 4.922,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Wire Shelf Wall Clips Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Wire Shelf Wall Clips"
+},
+{
+"name": "ClosetMaid Preloaded Wall Brackets for SuperSlide Ventilated Wire Shelving (2-Pack)",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "Wire Shelf Brackets",
+"unitCost": 5.78,
+"unitPrice": 6.647,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Wire Shelf Brackets Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Wire Shelf Brackets"
+},
+{
+"name": "ClosetMaid Shelf and Rod 6 ft. x 12 in. Ventilated Wire Shelf",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "Wire Shelf & Rod",
+"unitCost": 21.48,
+"unitPrice": 24.702,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Wire Shelf & Rod Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Wire Shelf & Rod"
+},
+{
+"name": "ClosetMaid Style+ 10 in. x 17 in. White Shaker Drawer Kit for 17 in. W Style+ Tower",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "Closet Drawer Kit",
+"unitCost": 52.0,
+"unitPrice": 59.8,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Closet Drawer Kit Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Closet Drawer Kit"
+},
+{
+"name": "ClosetMaid SuperSlide 72 in. White Closet Rod",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "Closet Rod",
+"unitCost": 13.98,
+"unitPrice": 16.077,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Closet Rod Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Closet Rod"
+},
+{
+"name": "ClosetMaid Superslide 48 in. Hanging Closet Rod",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "Closet Rod",
+"unitCost": 10.98,
+"unitPrice": 12.627,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Closet Rod Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Closet Rod"
+},
+{
+"name": "Delta Pro-Series 60 in. W x 57 in. H Five Piece Glue Up Tub Surrounds in High Gloss White",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "Tub Surround",
+"unitCost": 115.0,
+"unitPrice": 132.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Tub Surround Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Tub Surround"
+},
+{
+"name": "Kingston Brass 64 in. x 27 in. Corner Shower Rod in Chrome",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "Corner Shower Rod",
+"unitCost": 112.0,
+"unitPrice": 128.8,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Corner Shower Rod Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Corner Shower Rod"
+},
+{
+"name": "Replacement Double Post Toilet Paper Roller in White",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "Toilet Paper Roller",
+"unitCost": 4.28,
+"unitPrice": 4.922,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Toilet Paper Roller Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Toilet Paper Roller"
+},
+{
+"name": "Rubbed Bronze Steel Mail Slot Accessory",
+"costCode": "2200 Specialty Finishes",
+"costCodeName": "Specialty Finishes",
+"materials": {
+"desc": "Mail Slot",
+"unitCost": 36.0,
+"unitPrice": 41.4,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Mail Slot Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Mail Slot"
+}
+],
+"2600 Fencing": [
+{
+"name": "5/8 in. x 5-1/2 in. x 6 ft. Pressure-Treated Pine Dog-Ear Fence Picket",
+"costCode": "2600 Fencing",
+"costCodeName": "Fencing",
+"materials": {
+"desc": "Fence Picket",
+"unitCost": 2.48,
+"unitPrice": 2.852,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Fence Picket Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Fence Picket"
+},
+{
+"name": "Black Gate Latch by Everbilt",
+"costCode": "2600 Fencing",
+"costCodeName": "Fencing",
+"materials": {
+"desc": "Gate Latch",
+"unitCost": 5.98,
+"unitPrice": 6.877,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Gate Latch Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Gate Latch"
+},
+{
+"name": "Everbilt 1-3/8 in. Dia x 10 ft. 6 in. L 17-Gauge Galvanized Metal Top Rail Chain Link Fence Post",
+"costCode": "2600 Fencing",
+"costCodeName": "Fencing",
+"materials": {
+"desc": "Chain Link Top Rail",
+"unitCost": 23.98,
+"unitPrice": 27.577,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Chain Link Top Rail Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Chain Link Top Rail"
+},
+{
+"name": "Everbilt 2-1/2 in. Zinc-Plated Rotating Post Safety Hasp",
+"costCode": "2600 Fencing",
+"costCodeName": "Fencing",
+"materials": {
+"desc": "Safety Hasp",
+"unitCost": 6.19,
+"unitPrice": 7.1185,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Safety Hasp Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Safety Hasp"
+},
+{
+"name": "Everbilt 2-3/8 in. Dia x 8 ft. 16-Gauge Galvanized Steel Chain Link Fence Corner Post",
+"costCode": "2600 Fencing",
+"costCodeName": "Fencing",
+"materials": {
+"desc": "Chain Link Corner Post",
+"unitCost": 31.97,
+"unitPrice": 36.765,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Chain Link Corner Post Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Chain Link Corner Post"
+},
+{
+"name": "Everbilt 2-3/8 in. Galvanized Chain Link Fence Aluminum End/Gate Post Set for 5 ft. & 6 ft.",
+"costCode": "2600 Fencing",
+"costCodeName": "Fencing",
+"materials": {
+"desc": "Chain Link End/Gate Post",
+"unitCost": 22.98,
+"unitPrice": 26.427,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Chain Link End/Gate Post Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Chain Link End/Gate Post"
+},
+{
+"name": "Everbilt Chain Link Fence 2-3/8 in. Galvanized Steel Walk Gate Hardware Set",
+"costCode": "2600 Fencing",
+"costCodeName": "Fencing",
+"materials": {
+"desc": "Gate Hardware Set",
+"unitCost": 31.5,
+"unitPrice": 36.225,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Gate Hardware Set Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Gate Hardware Set"
+},
+{
+"name": "Everbilt Chain link 6 ft. W x 4 ft. H Galvanized Steel Fence Gate Kit",
+"costCode": "2600 Fencing",
+"costCodeName": "Fencing",
+"materials": {
+"desc": "Chain Link Gate",
+"unitCost": 79.97,
+"unitPrice": 91.965,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Chain Link Gate Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Chain Link Gate"
+},
+{
+"name": "Veranda `5 in. x 5 in. White Vinyl New England Fence Post Cap",
+"costCode": "2600 Fencing",
+"costCodeName": "Fencing",
+"materials": {
+"desc": "Fence Post Cap",
+"unitCost": 8.39,
+"unitPrice": 9.6485,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Fence Post Cap Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Fence Post Cap"
+},
+{
+"name": "YARDGARD 1-5/8 in. Galvanized Aluminum Plain Dome Post Cap",
+"costCode": "2600 Fencing",
+"costCodeName": "Fencing",
+"materials": {
+"desc": "Fence Post Cap",
+"unitCost": 1.28,
+"unitPrice": 1.472,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Fence Post Cap Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Fence Post Cap"
+},
+{
+"name": "allFENZ 1-3/8 in. x 1-3/8 in. Galvanized Fork Latch Kit (2-Pack)",
+"costCode": "2600 Fencing",
+"costCodeName": "Fencing",
+"materials": {
+"desc": "Fork Latch",
+"unitCost": 12.98,
+"unitPrice": 14.927,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Fork Latch Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Fork Latch"
+}
+],
+"1600 Garage": [
+{
+"name": "9 ft. x 2.75 in. Dual Vinyl Garage Door Top and Side Seal, White",
+"costCode": "1600 Garage",
+"costCodeName": "Garage",
+"materials": {
+"desc": "Garage Door Seal",
+"unitCost": 15.57,
+"unitPrice": 17.905,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Garage Door Seal"
+}
+],
+"0000 Uncategorized": [
+{
+"name": "9X$ Bathroom- Framing and Drywall",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Bathroom Framing & Drywall",
+"unitCost": 0,
+"unitPrice": 0.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Bathroom Framing & Drywall"
+},
+{
+"name": "9X5 Bathroom - Electrical Rough",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Bathroom Electrical Rough-In",
+"unitCost": 0,
+"unitPrice": 0.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Bathroom Electrical Rough-In"
+},
+{
+"name": "9X5 Bathroom - Underlayment Install- materials included",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Bathroom Underlayment",
+"unitCost": 800.0,
+"unitPrice": 920.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Bathroom Underlayment"
+},
+{
+"name": "9X5 Bathroom Floor- Ceramic Tile",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Bathroom Ceramic Tile Floor",
+"unitCost": 1200.0,
+"unitPrice": 1380.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Bathroom Ceramic Tile Floor"
+},
+{
+"name": "9X5 Bathroom Rough Plumbing",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Bathroom Rough Plumbing",
+"unitCost": 0,
+"unitPrice": 0.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Bathroom Rough Plumbing"
+},
+{
+"name": "9X5 Bathroom- Electrical Final",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Bathroom Electrical Final",
+"unitCost": 1.0,
+"unitPrice": 1.15,
+"unit": "hr",
+"qty": 1
+},
+"short": "Bathroom Electrical Final"
+},
+{
+"name": "9X5 Bathroom- Painting",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Bathroom Painting",
+"unitCost": 800.0,
+"unitPrice": 920.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Bathroom Painting"
+},
+{
+"name": "9X5 Plumbing Final",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Plumbing Final",
+"unitCost": 0,
+"unitPrice": 0.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Plumbing Final"
+},
+{
+"name": "9X5- Trim out",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Bathroom Trim Out",
+"unitCost": 500.0,
+"unitPrice": 575.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Bathroom Trim Out"
+},
+{
+"name": "Carpet cleaning 2bd/1ba(Complete carpet care)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Carpet Cleaning – 2BR/1BA",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Carpet Cleaning – 2BR/1BA"
+},
+{
+"name": "Carpet cleaning per room",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Carpet Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Carpet Cleaning"
+},
+{
+"name": "Carpet cleaning per room (Complete carpet care), $115 minimum",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Carpet Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Carpet Cleaning"
+},
+{
+"name": "Chamberlain Universal Clicker Black Garage Door Remote Control",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Garage Door Remote",
+"unitCost": 29.98,
+"unitPrice": 34.477,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Garage Door Remote Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Garage Door Remote"
+},
+{
+"name": "Clean window track",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Clean Window Track",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Clean Window Track"
+},
+{
+"name": "Clean: Fridge",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Clean Fridge",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Clean Fridge"
+},
+{
+"name": "Clean: Range",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Clean Range",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Clean Range"
+},
+{
+"name": "Cost to write scope",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Scope Writing",
+"unitCost": 400.0,
+"unitPrice": 460.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Scope Writing"
+},
+{
+"name": "Decal/sticker removal",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Decal/Sticker Removal",
+"unitCost": 10.0,
+"unitPrice": 11.5,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Decal/Sticker Removal"
+},
+{
+"name": "Floor cleaning/buffing per sqft",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Floor Cleaning/Buffing",
+"unitCost": 1.0,
+"unitPrice": 1.15,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Floor Cleaning/Buffing"
+},
+{
+"name": "Labor and materials to fix door",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Door Repair",
+"unitCost": 500.0,
+"unitPrice": 575.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Door Repair"
+},
+{
+"name": "Labor for final plumbing",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Final Plumbing Labor",
+"unitCost": 5000.0,
+"unitPrice": 5750.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Final Plumbing Labor"
+},
+{
+"name": "Labor to install 220 outlet",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "220V Outlet Labor",
+"unitCost": 50.0,
+"unitPrice": 57.5,
+"unit": "hr",
+"qty": 1
+},
+"short": "220V Outlet Labor"
+},
+{
+"name": "Labor to install cabinet spacers",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Cabinet Spacer Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Cabinet Spacer Labor"
+},
+{
+"name": "Labor to install finishes on tub and shower",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Tub/Shower Trim Labor",
+"unitCost": 200.0,
+"unitPrice": 230.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Tub/Shower Trim Labor"
+},
+{
+"name": "Labor to install pickets on a fence",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Fence Picket Labor",
+"unitCost": 10.0,
+"unitPrice": 11.5,
+"unit": "hr",
+"qty": 1
+},
+"short": "Fence Picket Labor"
+},
+{
+"name": "Labor to install toilet",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Toilet Labor",
+"unitCost": 200.0,
+"unitPrice": 230.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Toilet Labor"
+},
+{
+"name": "Materials (Window)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Window Materials",
+"unitCost": 450.0,
+"unitPrice": 517.5,
+"unit": "hr",
+"qty": 1
+},
+"short": "Window Materials"
+},
+{
+"name": "Misc Construction Materials",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Misc Construction Materials",
+"unitCost": 150.0,
+"unitPrice": 172.5,
+"unit": "hr",
+"qty": 1
+},
+"short": "Misc Construction Materials"
+},
+{
+"name": "Miscellaneous Supplies",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Miscellaneous Supplies",
+"unitCost": 125.0,
+"unitPrice": 143.75,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "Miscellaneous Supplies"
+},
+{
+"name": "Mold Armor 64 oz. House Wash Hose End Sprayer Mold and Mildew Remover",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "House Wash Cleaner",
+"unitCost": 13.97,
+"unitPrice": 16.066,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "House Wash Cleaner"
+},
+{
+"name": "Paint 1 gallon- standard",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Paint – 1 Gallon",
+"unitCost": 25.58,
+"unitPrice": 29.417,
+"unit": "Gallons",
+"qty": 1
+},
+"labor": null,
+"short": "Paint – 1 Gallon"
+},
+{
+"name": "Pest Treatment (Pro-Tec)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Pest Treatment",
+"unitCost": 75.0,
+"unitPrice": 86.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Pest Treatment Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Pest Treatment"
+},
+{
+"name": "Raid 1.5 oz. Deep Reach Insect Foggers (3-Pack)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Insect Foggers",
+"unitCost": 9.97,
+"unitPrice": 11.466,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Insect Foggers Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Insect Foggers"
+},
+{
+"name": "SUMMIT BRANDS Glisten 12 oz. Dishwasher Detergent Magic Cleaner and Disinfectan",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Dishwasher Cleaner",
+"unitCost": 4.98,
+"unitPrice": 5.727,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Dishwasher Cleaner Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Dishwasher Cleaner"
+},
+{
+"name": "Smoke cleaning fee",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Smoke Cleaning Fee",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Smoke Cleaning Fee"
+},
+{
+"name": "Spectracide 20 oz. Wasp and Hornet Aerosol Spray Killer",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Wasp and Hornet Spray",
+"unitCost": 4.97,
+"unitPrice": 5.715,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Wasp and Hornet Spray Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Wasp and Hornet Spray"
+},
+{
+"name": "Stringer Strap Labor",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Stringer Strap Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Stringer Strap Labor"
+},
+{
+"name": "Wall Wipe down/Clean up (per room)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Wall Wipe Down/Clean Up",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Wall Wipe Down/Clean Up"
+},
+{
+"name": "appliances labor",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Appliance Labor",
+"unitCost": 200.0,
+"unitPrice": 230.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Appliance Labor"
+},
+{
+"name": "labor to install garage door seal",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Garage Door Seal Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Garage Door Seal Labor"
+},
+{
+"name": "labor to install tub drain",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Tub Drain Labor",
+"unitCost": 200.0,
+"unitPrice": 230.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Tub Drain Labor"
+},
+{
+"name": "labor to pull electrical",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Electrical Pull Labor",
+"unitCost": 4.0,
+"unitPrice": 4.6,
+"unit": "hr",
+"qty": 1
+},
+"short": "Electrical Pull Labor"
+},
+{
+"name": "labor/materials (unknown) to fix electrical junction box",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Junction Box Repair",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Junction Box Repair"
+},
+{
+"name": "permits",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": null,
+"labor": {
+"desc": "Permits",
+"unitCost": 1600.0,
+"unitPrice": 1840.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Permits"
+},
+{
+"name": "Black Jack",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Black Jack",
+"unitCost": 125.0,
+"unitPrice": 143.75,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Black Jack"
+},
+{
+"name": "Breckenridge Hills",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Breckenridge Hills",
+"unitCost": 75.0,
+"unitPrice": 86.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Breckenridge Hills"
+},
+{
+"name": "Clean: 1bd/1ba (Sparkling Cleaning)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 1bd/1ba",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 1bd/1ba"
+},
+{
+"name": "Clean: 1bd/1ba SFR (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 1bd/1ba House",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 1bd/1ba House"
+},
+{
+"name": "Clean: 1bd/1ba apartment (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 1bd/1ba Apartment",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 1bd/1ba Apartment"
+},
+{
+"name": "Clean: 1bd/1ba apartment (Koala-fied)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 1bd/1ba Apartment",
+"unitCost": 125.0,
+"unitPrice": 143.75,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 1bd/1ba Apartment"
+},
+{
+"name": "Clean: 2bd/1.5ba Townhouse (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 2bd/1.5ba Townhouse",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 2bd/1.5ba Townhouse"
+},
+{
+"name": "Clean: 2bd/1ba (Sparkling Cleaning)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 2bd/1ba",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 2bd/1ba"
+},
+{
+"name": "Clean: 2bd/1ba SFR (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 2bd/1ba House",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 2bd/1ba House"
+},
+{
+"name": "Clean: 2bd/1ba apartment (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 2bd/1ba Apartment",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 2bd/1ba Apartment"
+},
+{
+"name": "Clean: 2bd/1ba apartment (Koala-fied)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 2bd/1ba Apartment",
+"unitCost": 160.0,
+"unitPrice": 184.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 2bd/1ba Apartment"
+},
+{
+"name": "Clean: 2bd/2ba SFR (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 2bd/2ba House",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 2bd/2ba House"
+},
+{
+"name": "Clean: 2bd/2ba Townhouse (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 2bd/2ba Townhouse",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 2bd/2ba Townhouse"
+},
+{
+"name": "Clean: 2bd/2ba apartment (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 2bd/2ba Apartment",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 2bd/2ba Apartment"
+},
+{
+"name": "Clean: 3bd/1ba (Sparkling Cleaning)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 3bd/1ba",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 3bd/1ba"
+},
+{
+"name": "Clean: 3bd/2ba SFR (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 3bd/2ba House",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 3bd/2ba House"
+},
+{
+"name": "Clean: 3bd/2ba Townhouse (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 3bd/2ba Townhouse",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 3bd/2ba Townhouse"
+},
+{
+"name": "Clean: 3bd/2ba apartment (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 3bd/2ba Apartment",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 3bd/2ba Apartment"
+},
+{
+"name": "Clean: 4bd/1ba (Sparkling Cleaning)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 4bd/1ba",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 4bd/1ba"
+},
+{
+"name": "Clean: 4bd/1ba apartment (Koala-fied)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 4bd/1ba Apartment",
+"unitCost": 250.0,
+"unitPrice": 287.5,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 4bd/1ba Apartment"
+},
+{
+"name": "Clean: 4bd/2ba SFR (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 4bd/2ba House",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 4bd/2ba House"
+},
+{
+"name": "Clean: 4bd/2ba apartment (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 4bd/2ba Apartment",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 4bd/2ba Apartment"
+},
+{
+"name": "Clean: 5bd/1ba (Sparkling Cleaning)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cleaning – 5bd/1ba",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cleaning – 5bd/1ba"
+},
+{
+"name": "Clean: Baseboards (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Baseboard Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Baseboard Cleaning"
+},
+{
+"name": "Clean: Bathroom-All (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Bathroom Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Bathroom Cleaning"
+},
+{
+"name": "Clean: Bathtub or shower (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Tub/Shower Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Tub/Shower Cleaning"
+},
+{
+"name": "Clean: Blinds (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Blind Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Blind Cleaning"
+},
+{
+"name": "Clean: Cabinets (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Cabinet Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Cabinet Cleaning"
+},
+{
+"name": "Clean: Dishwasher (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Dishwasher Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Dishwasher Cleaning"
+},
+{
+"name": "Clean: Extra full bath (Sparkling Cleaning)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Extra Full Bath Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Extra Full Bath Cleaning"
+},
+{
+"name": "Clean: Extra half bath (Koala-fied)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Extra Half Bath Cleaning",
+"unitCost": 25.0,
+"unitPrice": 28.75,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Extra Half Bath Cleaning"
+},
+{
+"name": "Clean: Extra half bath (Sparkling Cleaning)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Extra Half Bath Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Extra Half Bath Cleaning"
+},
+{
+"name": "Clean: Floors-construction dust or scraping (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Construction Dust Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Construction Dust Cleaning"
+},
+{
+"name": "Clean: Hair- pet or human (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Hair Removal Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Hair Removal Cleaning"
+},
+{
+"name": "Clean: Microwave (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Microwave Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Microwave Cleaning"
+},
+{
+"name": "Clean: Oven, stovetop, or hood (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Oven/Stove/Hood Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Oven/Stove/Hood Cleaning"
+},
+{
+"name": "Clean: Refrigerator (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Refrigerator Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Refrigerator Cleaning"
+},
+{
+"name": "Clean: Stairwell (Koala-fied)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Stairwell Cleaning",
+"unitCost": 40.0,
+"unitPrice": 46.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Stairwell Cleaning"
+},
+{
+"name": "Clean: Toilet (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Toilet Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Toilet Cleaning"
+},
+{
+"name": "Clean: Trash-2nd or more per bag (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Extra Trash Bag Removal",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Extra Trash Bag Removal"
+},
+{
+"name": "Clean: Windows (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Window Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Window Cleaning"
+},
+{
+"name": "Common Stairwell/Basement (Dirt Fighters)",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Stairwell/Basement Cleaning",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Hours",
+"qty": 1
+},
+"labor": null,
+"short": "Stairwell/Basement Cleaning"
+},
+{
+"name": "Dellwood",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Dellwood",
+"unitCost": 75.0,
+"unitPrice": 86.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Dellwood"
+},
+{
+"name": "Ferguson",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Ferguson",
+"unitCost": 115.0,
+"unitPrice": 132.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Ferguson"
+},
+{
+"name": "Jennings",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Jennings",
+"unitCost": 50.0,
+"unitPrice": 57.5,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Jennings"
+},
+{
+"name": "Kirkwood",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Kirkwood",
+"unitCost": 75.0,
+"unitPrice": 86.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Kirkwood"
+},
+{
+"name": "Lake St. Louis",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Lake St. Louis",
+"unitCost": 75.0,
+"unitPrice": 86.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Lake St. Louis"
+},
+{
+"name": "Moline Acres",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Moline Acres",
+"unitCost": 95.0,
+"unitPrice": 109.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Moline Acres"
+},
+{
+"name": "Northwoods",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Northwoods",
+"unitCost": 150.0,
+"unitPrice": 172.5,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Northwoods"
+},
+{
+"name": "O'Fallon",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "O'Fallon",
+"unitCost": 75.0,
+"unitPrice": 86.25,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "O'Fallon"
+},
+{
+"name": "Overland",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Overland",
+"unitCost": 40.0,
+"unitPrice": 46.0,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Overland"
+},
+{
+"name": "Riverview",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "Riverview",
+"unitCost": 50.0,
+"unitPrice": 57.5,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Riverview"
+},
+{
+"name": "STL County",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "STL County",
+"unitCost": 95.5,
+"unitPrice": 109.825,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "STL County"
+},
+{
+"name": "St. Ann",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "St. Ann",
+"unitCost": 95.5,
+"unitPrice": 109.825,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "St. Ann"
+},
+{
+"name": "St. John",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "St. John",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "St. John"
+},
+{
+"name": "St. Louis City",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "St. Louis City",
+"unitCost": 120.0,
+"unitPrice": 138.0,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "St. Louis City"
+},
+{
+"name": "University City",
+"costCode": "0000 Uncategorized",
+"costCodeName": "Uncategorized",
+"materials": {
+"desc": "University City",
+"unitCost": 60.0,
+"unitPrice": 69.0,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "University City"
+}
+],
+"0900 Roofing": [
+{
+"name": "Amerimax Home Products 2 in. x 3 in. Aluminum Downspout B Elbow",
+"costCode": "0900 Roofing",
+"costCodeName": "Roofing",
+"materials": {
+"desc": "Downspout Elbow",
+"unitCost": 4.28,
+"unitPrice": 4.922,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Downspout Elbow"
+},
+{
+"name": "Amerimax Home Products 5 in. Aluminum Hidden Gutter Hanger with Screw",
+"costCode": "0900 Roofing",
+"costCodeName": "Roofing",
+"materials": {
+"desc": "Gutter Hanger",
+"unitCost": 2.43,
+"unitPrice": 2.794,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Gutter Hanger"
+},
+{
+"name": "Amerimax Home Products Snap-In Filter 3 ft. White Vinyl Micro-Mesh Gutter Guard (25-Pack) (per l/f)",
+"costCode": "0900 Roofing",
+"costCodeName": "Roofing",
+"materials": {
+"desc": "Gutter Guard",
+"unitCost": 1.98,
+"unitPrice": 2.277,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Gutter Guard"
+},
+{
+"name": "Clean gutters, 1 story",
+"costCode": "0900 Roofing",
+"costCodeName": "Roofing",
+"materials": null,
+"labor": {
+"desc": "Gutter Cleaning – 1 Story",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Gutter Cleaning – 1 Story"
+},
+{
+"name": "Clean gutters, 2 story",
+"costCode": "0900 Roofing",
+"costCodeName": "Roofing",
+"materials": null,
+"labor": {
+"desc": "Gutter Cleaning – 2 Story",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Gutter Cleaning – 2 Story"
+},
+{
+"name": "15 lb. Asphalt Saturated Felt Underlayment (4 sq. roll)",
+"materials": {
+"desc": "Felt Underlayment",
+"unitCost": 34.63,
+"unitPrice": 39.8245,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"costCode": "0900 Roofing",
+"costCodeName": "Roofing",
+"short": "Felt Underlayment"
+},
+{
+"name": "Broan-NuTone Aluminum Roof Louver Static Vent",
+"materials": {
+"desc": "Roof Louver Vent",
+"unitCost": 53.33,
+"unitPrice": 61.329,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"costCode": "0900 Roofing",
+"costCodeName": "Roofing",
+"short": "Roof Louver Vent"
+},
+{
+"name": "Lomanco 750 Aluminum Turbine Roof Vent",
+"materials": {
+"desc": "Turbine Roof Vent",
+"unitCost": 61.28,
+"unitPrice": 70.472,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"costCode": "0900 Roofing",
+"costCodeName": "Roofing",
+"short": "Turbine Roof Vent"
+},
+{
+"name": "Aluminum Step Flashing, 5 in. x 7 in. (bundle of 50)",
+"materials": {
+"desc": "Step Flashing",
+"unitCost": 24.98,
+"unitPrice": 28.727,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"costCode": "0900 Roofing",
+"costCodeName": "Roofing",
+"short": "Step Flashing"
+},
+{
+"name": "Roof inspection / storm damage assessment",
+"materials": null,
+"labor": {
+"desc": "Roof Inspection",
+"unitCost": 150.0,
+"unitPrice": 172.5,
+"unit": "ea",
+"qty": 1
+},
+"costCode": "0900 Roofing",
+"costCodeName": "Roofing",
+"short": "Roof Inspection"
+}
+],
+"1800 Tiling": [
+{
+"name": "Calacatta Nowy White Single Beveled 6 in. x 73 in.Polished Engineered Marble Threshold Tile (6.08 linear ft.)",
+"costCode": "1800 Tiling",
+"costCodeName": "Tiling",
+"materials": {
+"desc": "Marble Threshold",
+"unitCost": 74.0,
+"unitPrice": 85.1,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Marble Threshold Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Marble Threshold"
+},
+{
+"name": "Custom Building Products Polyblend #640 10.5 oz. Arctic White Sanded Ceramic Tile Caulk",
+"costCode": "1800 Tiling",
+"costCodeName": "Tiling",
+"materials": {
+"desc": "Tile Caulk",
+"unitCost": 12.48,
+"unitPrice": 14.352,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Tile Caulk Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Tile Caulk"
+},
+{
+"name": "Daltile Restore Bright White 4-1/4 in. x 4-1/4 in. Ceramic Wall Tile (0.125 sq. ft./ Each (cost includes grout and mortar)",
+"costCode": "1800 Tiling",
+"costCodeName": "Tiling",
+"materials": null,
+"labor": {
+"desc": "Ceramic Wall Tile",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Ceramic Wall Tile"
+},
+{
+"name": "Polyblend Plus #333 Alabaster 10 lb. Unsanded Grout",
+"costCode": "1800 Tiling",
+"costCodeName": "Tiling",
+"materials": {
+"desc": "Grout",
+"unitCost": 20.98,
+"unitPrice": 24.127,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Grout Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Grout"
+},
+{
+"name": "USG Durock Brand 1/2 in. x 3 ft. x 5 ft. Cement Board with EdgeGuard",
+"costCode": "1800 Tiling",
+"costCodeName": "Tiling",
+"materials": {
+"desc": "Cement Board",
+"unitCost": 12.9,
+"unitPrice": 14.835,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Cement Board Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Cement Board"
+}
+],
+"1300 Insulation": [
+{
+"name": "Cellulose Blown-In insulation/saft",
+"costCode": "1300 Insulation",
+"costCodeName": "Insulation",
+"materials": {
+"desc": "Blown-In Insulation",
+"unitCost": 2.05,
+"unitPrice": 2.3575,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Blown-In Insulation"
+},
+{
+"name": "Greenfiber 25 lbs. Cellulose Blown-In Insulation or Spray Applied Insulation (48.8sqft per bag @ R-19)",
+"costCode": "1300 Insulation",
+"costCodeName": "Insulation",
+"materials": {
+"desc": "Blown-In Insulation",
+"unitCost": 15.98,
+"unitPrice": 18.377,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Blown-In Insulation"
+},
+{
+"name": "Loctite TITE FOAM Big Gaps Spray Foam, Bright White, 12 oz. Can, Insulating Spray Foam Sealant",
+"costCode": "1300 Insulation",
+"costCodeName": "Insulation",
+"materials": {
+"desc": "Spray Foam Sealant",
+"unitCost": 8.48,
+"unitPrice": 9.752,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Spray Foam Sealant"
+},
+{
+"name": "OWENS CORNING FOAMULAR NGX F-150 1 in. x 4 ft. x 8 ft. SSE R-5 XPS Rigid Foam Board Insulation",
+"costCode": "1300 Insulation",
+"costCodeName": "Insulation",
+"materials": {
+"desc": "Rigid Foam Insulation",
+"unitCost": 23.0,
+"unitPrice": 26.45,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Rigid Foam Insulation"
+},
+{
+"name": "Owen Corning 15 in. x 47 in. R15 Thermafiber Fire and Sound Guard Plus Mineral Wool Insulation Batt",
+"costCode": "1300 Insulation",
+"costCodeName": "Insulation",
+"materials": {
+"desc": "Mineral Wool Insulation",
+"unitCost": 1.45,
+"unitPrice": 1.6675,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Mineral Wool Insulation"
+}
+],
+"2000 Countertops": [
+{
+"name": "Countertop -- Design Grade, Materials + Labor Combined (per sqft, includes undermount sink)",
+"costCode": "2000 Countertops",
+"costCodeName": "Countertops",
+"materials": {
+"desc": "Countertop – Design Grade",
+"unitCost": 97.0,
+"unitPrice": 111.55,
+"unit": "sqft",
+"qty": 1
+},
+"labor": null,
+"short": "Countertop – Design Grade"
+},
+{
+"name": "Countertop -- Premium, Materials + Labor Combined (per sqft, includes undermount sink)",
+"costCode": "2000 Countertops",
+"costCodeName": "Countertops",
+"materials": {
+"desc": "Countertop – Premium",
+"unitCost": 189.0,
+"unitPrice": 217.35,
+"unit": "sqft",
+"qty": 1
+},
+"labor": null,
+"short": "Countertop – Premium"
+},
+{
+"name": "Countertop -- Contractor Grade, Materials + Labor Combined (per sqft, no undermount sink)",
+"costCode": "2000 Countertops",
+"costCodeName": "Countertops",
+"materials": {
+"desc": "Countertop – Contractor Grade",
+"unitCost": 59.0,
+"unitPrice": 67.85,
+"unit": "sqft",
+"qty": 1
+},
+"labor": null,
+"short": "Countertop – Contractor Grade"
+}
+],
+"0800 Siding": [
+{
+"name": "Everbilt 4 in. Louvered Vent Cap in White",
+"costCode": "0800 Siding",
+"costCodeName": "Siding",
+"materials": {
+"desc": "Vent Cap",
+"unitCost": 7.98,
+"unitPrice": 9.177,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Vent Cap Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Vent Cap"
+},
+{
+"name": "Mobile Home Skirting Vinyl Underpinning Vented Panel White 16\" W x 35\" L",
+"costCode": "0800 Siding",
+"costCodeName": "Siding",
+"materials": {
+"desc": "Skirting Panel",
+"unitCost": 6.48,
+"unitPrice": 7.452,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Skirting Panel Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Skirting Panel"
+},
+{
+"name": "Ply Gem 3 in. x 3/4 in. White Outside Corner Post",
+"costCode": "0800 Siding",
+"costCodeName": "Siding",
+"materials": {
+"desc": "Outside Corner Post",
+"unitCost": 18.5,
+"unitPrice": 21.275,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Outside Corner Post Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Outside Corner Post"
+},
+{
+"name": "Ply Gem 3/4 in. White Inside Corner Post",
+"costCode": "0800 Siding",
+"costCodeName": "Siding",
+"materials": {
+"desc": "Inside Corner Post",
+"unitCost": 13.5,
+"unitPrice": 15.525,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Inside Corner Post Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Inside Corner Post"
+},
+{
+"name": "Ply Gem Transformations Double 4.5 in. x 145 in. White Dutch Lap Vinyl Siding",
+"costCode": "0800 Siding",
+"costCodeName": "Siding",
+"materials": {
+"desc": "Vinyl Siding",
+"unitCost": 8.98,
+"unitPrice": 10.327,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Vinyl Siding Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Vinyl Siding"
+},
+{
+"name": "3/4 in. x 5-1/2 in. x 8 ft. White PVC Trim",
+"costCode": "0800 Siding",
+"costCodeName": "Siding",
+"materials": {
+"desc": "PVC Trim",
+"unitCost": 27.0,
+"unitPrice": 31.05,
+"unit": "ea",
+"qty": 1
+},
+"labor": null,
+"short": "PVC Trim"
+}
+],
+"2900 Landscaping": [
+{
+"name": "Harmony 500 sq. ft. Bluegrass Sod (1-Pallet)",
+"costCode": "2900 Landscaping",
+"costCodeName": "Landscaping",
+"materials": {
+"desc": "Sod",
+"unitCost": 519.0,
+"unitPrice": 596.85,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Sod Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Sod"
+},
+{
+"name": "Landscaping Clean Up",
+"costCode": "2900 Landscaping",
+"costCodeName": "Landscaping",
+"materials": null,
+"labor": {
+"desc": "Landscaping Clean Up",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Landscaping Clean Up"
+},
+{
+"name": "Mow & Trim (Joe Nunn)",
+"costCode": "2900 Landscaping",
+"costCodeName": "Landscaping",
+"materials": null,
+"labor": {
+"desc": "Mow & Trim",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Mow & Trim"
+},
+{
+"name": "Spectracide Weed and Grass Killer 64 oz. Concentrate (1 per gallon application)",
+"costCode": "2900 Landscaping",
+"costCodeName": "Landscaping",
+"materials": {
+"desc": "Weed Killer Concentrate",
+"unitCost": 29.97,
+"unitPrice": 34.465,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Weed Killer Concentrate Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Weed Killer Concentrate"
+}
+],
+"0100 Planning": [
+{
+"name": "Property Readiness & Scope Planning Assessment",
+"costCode": "0100 Planning",
+"costCodeName": "Planning",
+"materials": {
+"desc": "Property Readiness Assessment",
+"unitCost": 425.0,
+"unitPrice": 488.75,
+"unit": "Each",
+"qty": 1
+},
+"labor": null,
+"short": "Property Readiness Assessment"
+}
+],
+"0500 Foundation": [
+{
+"name": "Hydraulic Cement Crack Repair - Interior",
+"costCode": "0500 Foundation",
+"costCodeName": "Foundation",
+"materials": {
+"desc": "Interior Crack Repair",
+"unitCost": 13.98,
+"unitPrice": 16.077,
+"unit": "lf",
+"qty": 1
+},
+"labor": {
+"desc": "Interior Crack Repair Labor",
+"unitCost": 25.0,
+"unitPrice": 28.75,
+"unit": "lf",
+"qty": 1
+},
+"short": "Interior Crack Repair"
+},
+{
+"name": "Hydraulic Cement Crack Repair - Exterior",
+"costCode": "0500 Foundation",
+"costCodeName": "Foundation",
+"materials": {
+"desc": "Exterior Crack Repair",
+"unitCost": 13.98,
+"unitPrice": 16.077,
+"unit": "lf",
+"qty": 1
+},
+"labor": {
+"desc": "Exterior Crack Repair Labor",
+"unitCost": 30.0,
+"unitPrice": 34.5,
+"unit": "lf",
+"qty": 1
+},
+"short": "Exterior Crack Repair"
+},
+{
+"name": "Foundation Inspection",
+"costCode": "0500 Foundation",
+"costCodeName": "Foundation",
+"materials": null,
+"labor": {
+"desc": "Foundation Inspection",
+"unitCost": 150.0,
+"unitPrice": 172.5,
+"unit": "ea",
+"qty": 1
+},
+"short": "Foundation Inspection"
+}
+],
+"1901 Bath Vanities": [
+{
+"name": "30-3/8 in. W x 30-3/16 in. H Frameless Surface-Mount Tri-View Bathroom Medicine Cabinet",
+"costCode": "1901 Bath Vanities",
+"costCodeName": "Bath Vanities",
+"materials": {
+"desc": "Medicine Cabinet",
+"unitCost": 149.0,
+"unitPrice": 171.35,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Medicine Cabinet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Medicine Cabinet"
+},
+{
+"name": "Glacier Bay 15-1/8 in. W x 19-1/4 in. H Framed Recessed or Surface-Mount Bathroom Medicine Cabinet in White",
+"costCode": "1901 Bath Vanities",
+"costCodeName": "Bath Vanities",
+"materials": {
+"desc": "Medicine Cabinet",
+"unitCost": 54.0,
+"unitPrice": 62.1,
+"unit": "Each",
+"qty": 1
+},
+"labor": {
+"desc": "Medicine Cabinet Labor",
+"unitCost": 100.0,
+"unitPrice": 115.0,
+"unit": "hr",
+"qty": 1
+},
+"short": "Medicine Cabinet"
+}
+]
+}
