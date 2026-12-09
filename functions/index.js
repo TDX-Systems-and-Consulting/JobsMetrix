@@ -5972,13 +5972,13 @@ exports.ownerCashPullNow = functions.runWith({ secrets: QBO_SECRETS_LIST, timeou
 //    only when settings/bankReport.enabled is true.
 // Read-only: nothing here can move money.
 // ─────────────────────────────────────────────────────────────────────────────
-const PLAID_SECRETS = ['PLAID_CLIENT_ID', 'PLAID_SECRET', 'PLAID_ENV', 'QBO_TOKEN_ENCRYPTION_KEY', 'GMAIL_SERVICE_ACCOUNT_KEY'];
+const PLAID_SECRETS = ['PLAID_CLIENT_ID', 'Plaid_Secret', 'PLAID_ENV', 'QBO_TOKEN_ENCRYPTION_KEY', 'GMAIL_SERVICE_ACCOUNT_KEY'];
 async function plaidPost(path, body) {
   const env = String(process.env.PLAID_ENV || 'sandbox').trim().toLowerCase();
   const host = env === 'production' ? 'production' : 'sandbox';
   const r = await fetch(`https://${host}.plaid.com${path}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ client_id: String(process.env.PLAID_CLIENT_ID || '').trim(), secret: String(process.env.PLAID_SECRET || '').trim(), ...body }),
+    body: JSON.stringify({ client_id: String(process.env.PLAID_CLIENT_ID || '').trim(), secret: String(process.env.Plaid_Secret || '').trim(), ...body }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.error_message || j.display_message || ('Plaid ' + r.status)); e.code = j.error_code; throw e; }
