@@ -65,8 +65,7 @@ const JTXD_BUDGET_V2 = {
     ['Payroll tax (9% of W-2 pay)', (100000 + 50000 + 50000) * 0.09 / 12],
     ['Office lease', 2000], ['Electric', 150], ['Gas', 200], ['Phone, internet, insurance, software', 450],
     ['Jason coaching', 1500],
-    // Shane $100K superintendent: 40 hrs/wk = Team 1 8h, Team 2 16h, Team 3 8h (paid from team pay), office 8h (20%) here.
-    ['Shane salary, office share (20%)', 100000 * 0.20 / 12], ['Payroll tax on Shane (9% of $100K)', 100000 * 0.09 / 12],
+
   ],
   marketingMonthly: [
     ['Alicia salary', 50000 / 12], ['Payroll tax (9%)', 50000 * 0.09 / 12], ['Sponsorship', 250],
@@ -74,6 +73,11 @@ const JTXD_BUDGET_V2 = {
   crews: 3, workdaysPerMonth: 21,
 };
 const GO_NO_GO_FLOOR = 0.05;
+// SUPERVISION_V1 (Travis 12/9/26): Shane's $100K + 9% payroll tax ($109K/yr) is
+// carried by every job like Jason's commission was: a % of labor billed taken
+// before the Pool. 6.1% covers $109K when the 3 teams bill all 747 crew-days of
+// 2027 ($1.79M labor billed). Teams keep their full 60%.
+const SUPERVISION_PCT = 0.061;
 function jtxdBudgetPerCrewDay() {
   const sum = a => a.reduce((t, x) => t + x[1], 0);
   const days = JTXD_BUDGET_V2.crews * JTXD_BUDGET_V2.workdaysPerMonth;
@@ -25177,7 +25181,8 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // pay. Overhead is for rent and bills only; Jason's total is unchanged.
   const superintendentPay = v2 ? 0 : laborBilled * JTXD_LOCKED_RATES.superintendentPct;
   const consultantPay = v2 ? 0 : laborBilled * JTXD_LOCKED_RATES.consultantPct;
-  const jtxdActual = laborBilled - realLaborCost - jasonCommission - superintendentPay - consultantPay - feeLaborShare + (v2 ? feeIncome : 0);
+  const supervisionPay = v2 ? laborBilled * SUPERVISION_PCT : 0;   // SUPERVISION_V1: Shane
+  const jtxdActual = laborBilled - realLaborCost - jasonCommission - superintendentPay - consultantPay - supervisionPay - feeLaborShare + (v2 ? feeIncome : 0);
 
   // PRICING_V2: overhead & marketing = the real monthly costs, per crew-day used.
   const _bpd = jtxdBudgetPerCrewDay();
@@ -25233,7 +25238,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
     reOfRevenuePct, goNoGo,
     ownerW2, ownerDraw, employerPayrollTax, savings, materialsCostReal, materialsMarkup,
     checking, overheadNet, jasonTotal, laborShare,
-    pricingV2: v2, crewDays, feeIncome, feePrice, goNoGoFloor: GO_NO_GO_FLOOR,
+    pricingV2: v2, crewDays, feeIncome, feePrice, goNoGoFloor: GO_NO_GO_FLOOR, supervisionPay,
     overheadPerCrewDay: v2 ? _bpd.overhead : null, marketingPerCrewDay: v2 ? _bpd.marketing : null,
   };
 }
@@ -25503,8 +25508,9 @@ function buildJobMarginRowsV2(tm) {
 
     ['Off the top of labor billed', null, '', 'sec'],
     ['Real labor cost (subs)', tm.realLaborCost, 'Estimate: ' + pct(R.realLaborCostPct) + ' of labor billed · Actual: agreed sub amounts', 'minus', 'down'],
+    ['Supervision (Shane)', tm.supervisionPay || 0, pct(SUPERVISION_PCT) + ' of labor billed, before the Pool (like the old commission)', 'minus'],
     ['Card fee on labor (Stripe)', tm.feeLaborShare || 0, pct(R.processingFeePct) + ' of labor billed', 'minus', 'down'],
-    ['JTXD Pool', tm.jtxdActual, 'Labor billed − subs − card fee on labor + fees', 'total', 'up'],
+    ['JTXD Pool', tm.jtxdActual, 'Labor billed − subs − supervision − card fee on labor + fees', 'total', 'up'],
 
     ['The buckets', null, '', 'sec'],
     ['Overhead', tm.overhead, m0(bpd.overhead) + ' per crew-day: Jason, Travis, Julia, payroll tax, lease, utilities, phone, insurance (' + m0(bpd.overheadMonthly) + '/mo)', 'minus', 'up'],
@@ -25575,6 +25581,7 @@ function buildJobMarginBuckets(tm) {
   if (tm.pricingV2) return [
     ['Materials suppliers', 'Paid out', tm.materialsCostReal, '#8b93a7'],
     ['Subcontractors', 'Paid out', tm.realLaborCost, '#4f6db8'],
+    ['Supervision (Shane)', 'Payroll', tm.supervisionPay || 0, '#7a5ab8'],
     ['Fee costs', 'Permits, coordination', Math.max(0, (tm.feePrice || 0) - (tm.feeIncome || 0)), '#a78bfa'],
     ['Stripe', 'Card processing fees', tm.processingFees || 0, '#635bff'],
     ['Overhead account', 'Salaries (Jason, Travis, Julia), lease, bills', tm.overheadNet, '#2f8f9d'],
