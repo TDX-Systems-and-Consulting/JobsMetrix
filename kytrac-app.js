@@ -39396,6 +39396,8 @@ function wnToKey(v) {
 }
 function wnShift(n) { _wnOffset = n === 0 ? 0 : Math.min(0, _wnOffset + n); renderWeeklyNumbers(); }
 window.wnShift = wnShift;
+// WN_HONEST_V1 (Travis 12/10/26): 'profit' relabeled 'net job cash' -- it never
+// counted unrecorded crew pay, costs still owed, or company overhead.
 // WN_PERIODS_V1 (Travis 12/4/26): one bad week hid a great one, so the page
 // also reads by month and by year (current month/year = to date), and a strip
 // at the top always shows this week, month to date and year to date together.
@@ -39519,6 +39521,7 @@ async function renderWeeklyNumbers() {
     <div>
       <div style="font-size:1.15rem;font-weight:900">${pLabel(W)}${cur && M !== 'week' ? ' (to date)' : ''}</div>
       <div class="small muted">Cash in and cash out for the ${unit}${M === 'week' ? ', Monday to Sunday' : ''}.</div>
+      <div class="small" style="margin-top:6px;padding:8px 10px;border:1px solid #f59e0b;border-radius:8px;max-width:720px">⚠️ <b>This is job cash, not profit.</b> It leaves out crew/sub pay that wasn't entered as a paid sub payment, costs still owed on jobs whose deposits are already in, and company costs (salaries, Jason, rent, utilities). For what you can really spend, use the Owner Portal cash board.</div>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       ${segBtn('week', 'Week')}${segBtn('month', 'Month')}${segBtn('year', 'Year')}
@@ -39529,13 +39532,13 @@ async function renderWeeklyNumbers() {
     </div>
   </div>
   <div class="kt-card" style="margin:0 0 14px;padding:10px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
-    ${snap.map(([l, x]) => `<div><div class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:.68rem">${l} profit</div><div style="font-size:1.2rem;font-weight:900;font-variant-numeric:tabular-nums;color:${x.net >= 0 ? '#1dbb87' : '#ef5350'}">${wnMoney(x.net)}</div><div class="small muted">${wnMoney(x.moneyIn)} in · ${wnMoney(x.out)} out · ${wnMoney(x.signed)} sold</div></div>`).join('')}
+    ${snap.map(([l, x]) => `<div><div class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:.68rem">${l} net job cash</div><div style="font-size:1.2rem;font-weight:900;font-variant-numeric:tabular-nums;color:${x.net >= 0 ? '#1dbb87' : '#ef5350'}">${wnMoney(x.net)}</div><div class="small muted">${wnMoney(x.moneyIn)} in · ${wnMoney(x.out)} out · ${wnMoney(x.signed)} sold</div></div>`).join('')}
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px">
     ${tile('Sold ' + thisU, wnMoney(c.signed), 'var(--amber)', `${c.signedCt} proposal${c.signedCt === 1 ? '' : 's'} signed`)}
     ${tile('Money in', wnMoney(c.moneyIn), '#1dbb87', 'Payments received')}
     ${tile('Money out', wnMoney(c.out), '#f59e0b', 'Materials, subs, bills')}
-    ${tile('Profit ' + thisU, wnMoney(c.net), c.net >= 0 ? '#1dbb87' : '#ef5350', margin === null ? 'No money in yet' : margin + '% of money in')}
+    ${tile('Net job cash ' + thisU, wnMoney(c.net), c.net >= 0 ? '#1dbb87' : '#ef5350', margin === null ? 'No money in yet' : margin + '% of money in')}
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:14px">
     <div class="kt-card" style="margin:0"><div class="kt-card-head" style="padding:12px 16px 8px"><h3 style="font-size:.9rem">🎯 Sales ${thisU}</h3></div>
@@ -39560,7 +39563,7 @@ async function renderWeeklyNumbers() {
       : `<div class="small muted" style="padding:10px">No money moved on any job ${thisU}.</div>`}</div></div>
   <div class="kt-card" style="margin-bottom:14px"><div class="kt-card-head" style="padding:12px 16px 8px"><h3 style="font-size:.9rem">📈 ${M === 'month' ? 'Last 12 months' : M === 'year' ? 'Last 3 years' : 'Last 8 weeks'}</h3></div>
     <div style="overflow-x:auto;padding:0 6px 10px"><table style="width:100%;border-collapse:collapse;font-size:.84rem;min-width:560px">
-      <thead><tr style="text-align:left;color:var(--muted);font-size:.72rem;text-transform:uppercase"><th style="${td}">${M === 'month' ? 'Month' : M === 'year' ? 'Year' : 'Week of'}</th><th style="${td};text-align:right">Sold</th><th style="${td};text-align:right">In</th><th style="${td};text-align:right">Out</th><th style="${td};text-align:right">Profit</th><th style="${td}">In vs. out</th></tr></thead>
+      <thead><tr style="text-align:left;color:var(--muted);font-size:.72rem;text-transform:uppercase"><th style="${td}">${M === 'month' ? 'Month' : M === 'year' ? 'Year' : 'Week of'}</th><th style="${td};text-align:right">Sold</th><th style="${td};text-align:right">In</th><th style="${td};text-align:right">Out</th><th style="${td};text-align:right">Net cash</th><th style="${td}">In vs. out</th></tr></thead>
       <tbody>${trend.slice().reverse().map(t => `<tr style="${t.w === W ? 'background:rgba(217,119,6,.08)' : ''}"><td style="${td}">${rowLabel(t.w)}</td><td style="${td};text-align:right">${wnMoney(t.signed)}</td><td style="${td};text-align:right">${wnMoney(t.moneyIn)}</td><td style="${td};text-align:right">${wnMoney(t.out)}</td><td style="${td};text-align:right;font-weight:700;color:${t.net >= 0 ? '#1dbb87' : '#ef5350'}">${wnMoney(t.net)}</td>
         <td style="${td};min-width:140px"><div style="height:6px;border-radius:3px;background:#1dbb87;width:${Math.round(t.moneyIn / maxIn * 100)}%;margin-bottom:3px"></div><div style="height:6px;border-radius:3px;background:#f59e0b;width:${Math.round(t.out / maxIn * 100)}%"></div></td></tr>`).join('')}</tbody></table></div></div>
   <div class="small muted" style="padding:0 4px 20px">How it's counted: money in is payments received (invoices and card-paid change orders) on the day they were paid. Money out is materials purchases and receipts, subcontractor payments marked Paid, and vendor bills paid. Overhead like rent isn't included unless it's entered as a vendor bill.</div>`;
