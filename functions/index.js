@@ -5816,7 +5816,7 @@ async function buildL10Packet(companyId) {
   // Owner-portal data
   const op = co.collection('jobs').doc('_owner');
   const [mS, rS, tS, iS] = await Promise.all(['metrics', 'rocks', 'todos', 'issues'].map(n => op.collection(n).get().catch(() => ({ docs: [] }))));
-  const metrics = mS.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const metrics = mS.docs.map(d => ({ id: d.id, ...d.data() })).filter(m => !m.retired).sort((a, b) => (a.order || 0) - (b.order || 0));
   for (const m of metrics) {
     const v = m.auto ? auto[m.auto] : undefined;
     if (v === undefined || v === null || Number.isNaN(v)) continue;

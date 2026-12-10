@@ -27811,7 +27811,7 @@ function opSubscribe() {
   opLoaded = true;
   opUnsubs.forEach(u => u()); opUnsubs = [];
   const sub = (name, key, sort) => opUnsubs.push(opColl(name).onSnapshot(snap => {
-    const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+    const arr = []; snap.forEach(d => { const x = { id: d.id, ...d.data() }; if (!(key === 'metrics' && x.retired)) arr.push(x); });   // SCORECARD_V2: retired measurables keep their history, hidden
     if (sort) arr.sort(sort);
     opData[key] = arr;
     if (document.getElementById('ktPageOwner')?.classList.contains('active')) renderOwnerPortalBody();
@@ -27935,6 +27935,13 @@ const OP_AUTO = {
   conversations:  { label: 'Leads: calls / texts / emails logged', match: /calls|conversations/i },
   proposalsSent:  { label: 'Proposals sent this week ($)', match: /proposals sent/i },
   signedValue:    { label: 'Signed this week ($)', match: /signed \$|\$ signed|signed \(\$\)/i },
+  // SCORECARD_V2 (Travis 12/9/26): the 12-line scorecard
+  newLeads:       { label: 'Leads: new leads this week', match: /new leads/i },
+  crewDaysBooked: { label: 'Crew-days booked in the next 4 weeks (3 teams = 60)', match: /crew-days booked/i },
+  crewEfficiency: { label: 'Crew efficiency: billed hours ÷ real hours logged (%)', match: /efficiency/i },
+  invoicedWeek:   { label: 'Invoiced this week ($)', match: /invoiced this week/i },
+  overdueAR:      { label: 'Overdue invoices ($)', match: /overdue/i },
+  runwayMonths:   { label: 'Months of fixed costs covered by cash', match: /months .*covered|payroll covered/i },
 };
 let _opAutoAt = 0, _opAutoBusy = false, _opAutoLast = null;
 function opAutoDetect(m) {
@@ -27942,6 +27949,7 @@ function opAutoDetect(m) {
   const k = Object.keys(OP_AUTO).find(k => OP_AUTO[k].match.test(m.name || ''));
   return k || '';
 }
+function opAddDaysStr(d, n) { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }
 function opWeekRange() {
   const start = getWeekKey();
   const e = new Date(start + 'T12:00:00'); e.setDate(e.getDate() + 6);
@@ -28018,6 +28026,61 @@ async function opComputeAuto(keys) {
       if (!l.isActivityLog && l.wonAt >= wr.startMs && l.wonAt <= wr.endMs) won++;
     });
     out.salesAppts = appts; out.hipshots = hips; out.salesClosed = won;
+  }
+  if (need.has('newLeads')) {   // SCORECARD_V2
+    const leads = typeof _klLeads !== 'undefined' ? _klLeads : [];
+    out.newLeads = leads.filter(l => !l.isActivityLog && (l.createdMs || 0) >= wr.startMs && (l.createdMs || 0) <= wr.endMs).length;
+  }
+  if (need.has('crewDaysBooked')) {
+    const from = new Date(today + 'T12:00:00'), to = new Date(from.getTime() + 27 * 864e5);
+    let days = 0;
+    jobs.filter(j => ['Scheduled', 'In Progress', 'Permitting', 'To Be Scheduled'].includes(j.status) && j.startDate && j.endDate).forEach(j => {
+      const a = new Date(Math.max(from, new Date(j.startDate + 'T12:00:00'))), b = new Date(Math.min(to, new Date(j.endDate + 'T12:00:00')));
+      for (let d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) if (d.getDay() > 0 && d.getDay() < 6) days++;
+    });
+    out.crewDaysBooked = Math.min(60, days);
+  }
+  if (need.has('crewEfficiency')) {
+    // Finished jobs only (partial hours on a running job would look too good):
+    // billed person-hours (labor billed ÷ $100) ÷ hours actually logged.
+    try {
+      const done = jobs.filter(j => ['Complete', 'Customer Inspection', 'Inspection Pending', 'Closed Completed'].includes(j.status));
+      let bill = 0, real = 0;
+      await Promise.all(done.map(async j => {
+        const t = await coll('timeentries').where('jobId', '==', j.id).get().catch(() => null);
+        let h = 0; if (t) t.forEach(d => { h += Number(d.data().hours) || 0; });
+        if (h < 4) return;
+        const b = await getJobMarginBoth(j.id).catch(() => null);
+        if (!b || !b.tmA.laborPrice) return;
+        bill += b.tmA.laborPrice / 100; real += h;
+      }));
+      if (real > 0) out.crewEfficiency = Math.round(bill / real * 100);
+    } catch (e) { console.warn('efficiency', e.message); }
+  }
+  if (need.has('invoicedWeek') || need.has('overdueAR')) {
+    let inv = 0, overdue = 0;
+    const invJobs = jobs.filter(j => OP_ACTIVE_JOB.includes(j.status) || ['Complete', 'Closed Completed'].includes(j.status));
+    await Promise.all(invJobs.map(async j => {
+      const s2 = await coll('jobs').doc(j.id).collection('invoices').get().catch(() => null);
+      if (!s2) return;
+      s2.forEach(d => {
+        const x = d.data();
+        if (String(x.status || '').toLowerCase() === 'draft' || x.voided || x.status === 'Void') return;
+        const total = Number(x.total) || 0, bal = Math.max(0, total - (Number(x.amtPaid) || 0));
+        const dt = x.date || x.invoiceDate || (x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toISOString().slice(0, 10) : '');
+        if (dt && dt >= wr.start && dt <= wr.end) inv += total;
+        if (bal > 0.005 && x.dueDate && x.dueDate < today) overdue += bal;
+      });
+    }));
+    out.invoicedWeek = Math.round(inv); out.overdueAR = Math.round(overdue);
+  }
+  if (need.has('runwayMonths')) {
+    const oc = await coll('settings').doc('ownerCash').get().catch(() => null);
+    const x = oc && oc.exists ? oc.data() : {};
+    const live = Array.isArray(x.bankAccountsLive) && x.bankAccountsLive.length ? x.bankAccountsLive.reduce((t, a) => t + (Number(a.balance) || 0), 0) : null;
+    const cash = live != null ? live : Number(x.checkingBalance) || 0;
+    const b = jtxdBudgetPerCrewDay(); const monthly = b.overheadMonthly + b.marketingMonthly;
+    if (monthly > 0) out.runwayMonths = Math.round(cash / monthly * 10) / 10;
   }
   if (need.has('marketingHours') || need.has('conversations')) {   // EFFORT_SCORECARD_V1
     const leads = typeof _klLeads !== 'undefined' ? _klLeads : [];
