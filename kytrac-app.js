@@ -65,6 +65,8 @@ const JTXD_BUDGET_V2 = {
     ['Payroll tax (9% of W-2 pay)', (100000 + 50000 + 50000) * 0.09 / 12],
     ['Office lease', 2000], ['Electric', 150], ['Gas', 200], ['Phone, internet, insurance, software', 450],
     ['Jason coaching', 1500],
+    // Shane $100K superintendent: 40 hrs/wk = Team 1 8h, Team 2 16h, Team 3 8h (paid from team pay), office 8h (20%) here.
+    ['Shane salary, office share (20%)', 100000 * 0.20 / 12], ['Payroll tax on Shane (9% of $100K)', 100000 * 0.09 / 12],
   ],
   marketingMonthly: [
     ['Alicia salary', 50000 / 12], ['Payroll tax (9%)', 50000 * 0.09 / 12], ['Sponsorship', 250],
