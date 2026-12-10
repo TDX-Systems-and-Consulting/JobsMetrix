@@ -65,6 +65,8 @@ const JTXD_BUDGET_V2 = {
     ['Payroll tax (9% of W-2 pay)', (100000 + 50000 + 50000) * 0.09 / 12],
     ['Office lease', 2000], ['Electric', 150], ['Gas', 200], ['Phone, internet, insurance, software', 450],
     ['Jason coaching', 1500],
+    // Shane $100K: teams fund their hours out of their agreed pay (Team 1 8h, Team 2 16h, Team 3 8h a week); the office's 8h (20%) + all of his payroll tax is overhead.
+    ['Shane salary, office share (8 of 40 hrs)', 100000 * 0.20 / 12], ['Payroll tax on Shane (9% of $100K)', 100000 * 0.09 / 12],
 
   ],
   marketingMonthly: [
@@ -77,7 +79,16 @@ const GO_NO_GO_FLOOR = 0.05;
 // carried by every job like Jason's commission was: a % of labor billed taken
 // before the Pool. 6.1% covers $109K when the 3 teams bill all 747 crew-days of
 // 2027 ($1.79M labor billed). Teams keep their full 60%.
-const SUPERVISION_PCT = 0.061;
+const SUPERVISION_PCT = 0;   // TEAM_FUNDED_SHANE (12/9/26): teams fund Shane from their agreed pay, so no company line here
+// Share of each team's pay that goes to Shane (hours a week ÷ 40 crew-hours at $180):
+// Team 1 (Kyle) 8h, Team 2 (Troy) 16h, Team 3 (Gonzalo) 8h of Shane's $48.08/hr.
+const SHANE_TEAM_SHARE = { kyle: 8 * (100000 / 2080) / (40 * 180), troy: 16 * (100000 / 2080) / (40 * 180), gonzalo: 8 * (100000 / 2080) / (40 * 180) };
+function shaneShareForJob(job) {
+  const s = String([job && job.teamLead, job && job.crew, job && job.superintendent].filter(Boolean).join(' ')).toLowerCase();
+  for (const k of Object.keys(SHANE_TEAM_SHARE)) if (s.includes(k)) return { pct: SHANE_TEAM_SHARE[k], team: k };
+  return { pct: (SHANE_TEAM_SHARE.kyle + SHANE_TEAM_SHARE.troy + SHANE_TEAM_SHARE.gonzalo) / 3, team: '' };
+}
+window.shaneShareForJob = shaneShareForJob;
 function jtxdBudgetPerCrewDay() {
   const sum = a => a.reduce((t, x) => t + x[1], 0);
   const days = JTXD_BUDGET_V2.crews * JTXD_BUDGET_V2.workdaysPerMonth;
@@ -25239,6 +25250,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
     ownerW2, ownerDraw, employerPayrollTax, savings, materialsCostReal, materialsMarkup,
     checking, overheadNet, jasonTotal, laborShare,
     pricingV2: v2, crewDays, feeIncome, feePrice, goNoGoFloor: GO_NO_GO_FLOOR, supervisionPay,
+    shaneFromTeams: v2 ? realLaborCost * shaneShareForJob(job).pct : 0, shaneTeam: v2 ? shaneShareForJob(job).team : '',
     overheadPerCrewDay: v2 ? _bpd.overhead : null, marketingPerCrewDay: v2 ? _bpd.marketing : null,
   };
 }
@@ -25508,7 +25520,8 @@ function buildJobMarginRowsV2(tm) {
 
     ['Off the top of labor billed', null, '', 'sec'],
     ['Real labor cost (subs)', tm.realLaborCost, 'Estimate: ' + pct(R.realLaborCostPct) + ' of labor billed · Actual: agreed sub amounts', 'minus', 'down'],
-    ['Supervision (Shane)', tm.supervisionPay || 0, pct(SUPERVISION_PCT) + ' of labor billed, before the Pool (like the old commission)', 'minus'],
+    ['  of which goes to Shane (from team pay)', tm.shaneFromTeams || 0, (tm.shaneTeam ? 'Team ' + ({kyle:'1 (Kyle) 8 hrs/wk',troy:'2 (Troy) 16 hrs/wk',gonzalo:'3 (Gonzalo) 8 hrs/wk'})[tm.shaneTeam] : 'Team not set on the job: average of the 3 teams') + ' — withheld from the team\'s pay as agreed, not an extra cost', 'indent'],
+    ['  Team keeps', (tm.realLaborCost || 0) - (tm.shaneFromTeams || 0), 'Pay the team this; the rest goes to Shane\'s salary', 'indent'],
     ['Card fee on labor (Stripe)', tm.feeLaborShare || 0, pct(R.processingFeePct) + ' of labor billed', 'minus', 'down'],
     ['JTXD Pool', tm.jtxdActual, 'Labor billed − subs − supervision − card fee on labor + fees', 'total', 'up'],
 
@@ -25581,7 +25594,6 @@ function buildJobMarginBuckets(tm) {
   if (tm.pricingV2) return [
     ['Materials suppliers', 'Paid out', tm.materialsCostReal, '#8b93a7'],
     ['Subcontractors', 'Paid out', tm.realLaborCost, '#4f6db8'],
-    ['Supervision (Shane)', 'Payroll', tm.supervisionPay || 0, '#7a5ab8'],
     ['Fee costs', 'Permits, coordination', Math.max(0, (tm.feePrice || 0) - (tm.feeIncome || 0)), '#a78bfa'],
     ['Stripe', 'Card processing fees', tm.processingFees || 0, '#635bff'],
     ['Overhead account', 'Salaries (Jason, Travis, Julia), lease, bills', tm.overheadNet, '#2f8f9d'],
