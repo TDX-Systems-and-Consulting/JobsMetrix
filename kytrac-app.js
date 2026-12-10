@@ -40019,7 +40019,9 @@ ${open.length ? `<h2>Open bids and leads (not sold)</h2><table><tr><th>Job</th><
 }
 window.openFinancialSnapshot = openFinancialSnapshot;
 // FIN_SNAPSHOT_V1: show the nav button to Owners only, once the role is known.
-(function () { const t = setInterval(() => { if (typeof currentUserRole !== 'undefined' && currentUserRole) { const b = document.getElementById('navFinSnapshot'); if (b) b.style.display = currentUserRole === 'Owner' ? '' : 'none'; clearInterval(t); } }, 1000); })();
+// FIN_SNAPSHOT_HIDDEN (Travis 12/10/26): not needed -- Dashboard cash flow and the
+// job P&L cover it. Button stays hidden; the spot is kept for the Bluevine weekly P&L.
+(function () { const b = document.getElementById('navFinSnapshot'); if (b) b.style.display = 'none'; })();
 
 
 // L10_PACKET_V1 (Travis 12/7/26): the Friday packet built server-side
