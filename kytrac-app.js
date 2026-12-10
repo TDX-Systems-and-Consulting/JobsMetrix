@@ -182,6 +182,8 @@ function jobTitle(job) {
 window.jobTitle = jobTitle;
 
 const esc = s => ((s==null?'':s)).toString().replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+// A string passed as a '...' argument inside an onclick="..." attribute: safe for ' \\ and " (item names like 60"W).
+const jsArg = s => esc(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
 // For embedding a value as a JS string-literal ARGUMENT inside an
 // onclick="..." HTML attribute -- a genuinely different job from esc()
 // above, which is for visible text content. esc() HTML-encodes a
@@ -33944,7 +33946,7 @@ function wizardSelectCategory(cat) {
 
   grid.innerHTML = Object.entries(rooms).map(([room, data]) => {
     const tradeCount = data.phases.length;
-    return `<div class="wizard-card" onclick="wizardSelectRoom('${room.replace(/'/g,"\\'")}')">
+    return `<div class="wizard-card" onclick="wizardSelectRoom('${jsArg(room)}')">
       <div class="wc-icon">${data.icon}</div>
       <div class="wc-name">${room}</div>
       <div class="wc-count">${tradeCount} trade${tradeCount!==1?'s':''}</div>
@@ -33972,7 +33974,7 @@ function wizardSelectRoom(room) {
   grid.innerHTML = phases.map(phase => {
     const icon = PHASE_ICONS[phase.label] || '🔨';
     const items = CATALOG_DATA[phase.trade] || [];
-    return `<div class="wizard-trade-btn" onclick="wizardSelectPhase('${phase.label.replace(/'/g,"\\'")}','${phase.trade.replace(/'/g,"\\'")}')">
+    return `<div class="wizard-trade-btn" onclick="wizardSelectPhase('${jsArg(phase.label)}','${jsArg(phase.trade)}')">
       ${icon} ${esc(phase.label)}<div style="font-size:.68rem;color:var(--muted);font-weight:400;margin-top:2px">${items.length} items</div>
     </div>`;
   }).join('');
@@ -34077,7 +34079,7 @@ function wizardSelectTrade(trade) {
     bundlesEl.innerHTML = bundles.length ? (
       '<div style="font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:8px">⚡ Quick bundles</div>' +
       bundles.map(b =>
-        '<div onclick="wizardSelectBundle(\'' + b.name.replace(/'/g,"\\'") + '\')" ' +
+        '<div onclick="wizardSelectBundle(\'' + jsArg(b.name) + '\')" ' +
         'style="border:1px solid rgba(217,119,6,.25);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer;display:flex;align-items:center;gap:12px;background:rgba(217,119,6,.04)" ' +
         'onmouseover="this.style.borderColor=\'rgba(217,119,6,.5)\'" onmouseout="this.style.borderColor=\'rgba(217,119,6,.25)\'">' +
         '<div style="font-size:1.6rem;flex-shrink:0">' + b.icon + '</div>' +
@@ -34116,7 +34118,7 @@ function wizardRenderBundleTasks(trade, bundles) {
   itemListEl.innerHTML =
     '<div style="font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:10px">Select a job bundle:</div>' +
     bundles.map(b =>
-      '<div onclick="wizardSelectBundle(\'' + b.name.replace(/'/g,"\\'") + '\')" ' +
+      '<div onclick="wizardSelectBundle(\'' + jsArg(b.name) + '\')" ' +
       'style="border:1px solid rgba(110,145,210,.15);border-radius:12px;padding:14px;margin-bottom:10px;cursor:pointer;display:flex;align-items:center;gap:14px" ' +
       'onmouseover="this.style.borderColor=\'rgba(217,119,6,.4)\';this.style.background=\'rgba(217,119,6,.05)\'" ' +
       'onmouseout="this.style.borderColor=\'rgba(110,145,210,.15)\';this.style.background=\'\'">' +
@@ -34126,7 +34128,7 @@ function wizardRenderBundleTasks(trade, bundles) {
       '<div style="font-size:.72rem;color:var(--amber);margin-top:4px">' +
       Object.values(b.tiers).map(t => t.label).join(' · ') + '</div></div></div>'
     ).join('') +
-    '<button onclick="wizardSelectTradeFallback(\'' + trade.replace(/'/g,"\\'") + '\')" ' +
+    '<button onclick="wizardSelectTradeFallback(\'' + jsArg(trade) + '\')" ' +
     'style="width:100%;margin-top:4px;padding:10px;background:transparent;border:1px dashed rgba(110,145,210,.2);border-radius:10px;color:var(--muted);font-size:.82rem;cursor:pointer">' +
     '📦 Browse individual catalog items instead</button>' +
     wizardCustomItemCardHtml();
@@ -34496,7 +34498,7 @@ function wizardSelectTradeFallback(trade) {
   if (itemsPanel) {
     itemsPanel.innerHTML = _wizardCurrentItems.length ? _wizardCurrentItems.map(item => {
       const total = (item.materials?.unitPrice || 0) + (item.labor?.unitPrice || 0);
-      return '<div class="wizard-item" onclick="wizardToggleItem(\'' + item.name.replace(/'/g,"\\'") + '\',this)">' +
+      return '<div class="wizard-item" onclick="wizardToggleItem(\'' + jsArg(item.name) + '\',this)">' +
         '<div class="wizard-item-check"></div>' +
         '<div class="wizard-item-info"><div class="wizard-item-name">' + esc(item.short || item.name) + '</div></div>' +
         '<div class="wizard-item-price">' + (total > 0 ? '$' + total.toFixed(2) : '') + '</div></div>';
@@ -34827,7 +34829,7 @@ function wizardRenderItems(items) {
     const matPrice = item.materials?.unitPrice || 0;
     const labPrice = item.labor?.unitPrice || 0;
     const totalPrice = matPrice + labPrice;
-    return `<div class="wizard-item ${isSelected?'selected':''}" onclick="wizardToggleItem('${item.name.replace(/'/g,"\\'")}',this)">
+    return `<div class="wizard-item ${isSelected?'selected':''}" onclick="wizardToggleItem('${jsArg(item.name)}',this)">
       <div class="wizard-item-check">${isSelected?'✓':''}</div>
       <div class="wizard-item-info">
         <div class="wizard-item-name">${esc(item.short || item.name)}</div>
