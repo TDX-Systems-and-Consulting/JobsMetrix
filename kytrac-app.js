@@ -376,6 +376,7 @@ const KT_PAGES = {
   companyreceipts:    { el:'ktPageCompanyReceipts',    title:'🧾 Company Receipts' },
   owner:              { el:'ktPageOwner',              title:'🛡 Owner Portal' },
   weekly:             { el:'ktPageWeekly',             title:'📈 Weekly Numbers' },
+  finsnap:            { el:'ktPageFinSnap',            title:'📄 Financial Snapshot' },
   settings:           { el:'ktPageSettings',           title:'⚙️ Company Settings' },
 };
 
@@ -862,6 +863,7 @@ function ktNav(key, btn) {
   if (key === 'companyreceipts' && canViewFinancialsTab()) { key = 'owner'; btn = document.querySelector('.kt-nav-item[onclick*="\'owner\'"]'); opTab = 'financials'; } // receipts live in the portal now
   if (key === 'owner' && !canViewFinancialsTab()) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); }
   if ((key === 'owner' || key === 'companyreceipts') && isCoreTenant()) { key = 'weekly'; btn = document.querySelector('.kt-nav-item[onclick*="\'weekly\'"]'); }
+  if (key === 'finsnap' && (!canViewFinancialsTab() || isCoreTenant())) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); }
   if (key === 'weekly' && !canViewFinancialsTab()) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); }
   if (key === 'crewmap' && !canViewCrewMap()) {
     key = 'dashboard';
@@ -910,6 +912,7 @@ function ktNav(key, btn) {
   if(key==='costing') renderJobCostDashboard();
   if(key==='leads' && typeof openLeadsPage === 'function') openLeadsPage(); // KYTLEAD_V1
   if(key==='weekly') renderWeeklyNumbers(); // WEEKLY_NUMBERS_V1
+  if(key==='finsnap') renderFinSnapshot(); // FIN_SNAPSHOT_V3
 
   if(key==='jobs') {
     if(_jobsView === 'kanban') renderJobsBoard();
@@ -16831,6 +16834,7 @@ function applyRolePermissions() {
     'companyreceipts': false, // moved inside the Owner Portal
     'owner': canViewFinancialsTab() && !isCoreTenant(), // Travis + Jason only
     'weekly': canViewFinancialsTab(),
+    'finsnap': canViewFinancialsTab() && !isCoreTenant(),
   };
 
   // Field Technician sidebar allowlist -- confirmed with Travis directly
@@ -40019,9 +40023,202 @@ ${open.length ? `<h2>Open bids and leads (not sold)</h2><table><tr><th>Job</th><
 }
 window.openFinancialSnapshot = openFinancialSnapshot;
 // FIN_SNAPSHOT_V1: show the nav button to Owners only, once the role is known.
-// FIN_SNAPSHOT_HIDDEN (Travis 12/10/26): not needed -- Dashboard cash flow and the
-// job P&L cover it. Button stays hidden; the spot is kept for the Bluevine weekly P&L.
-(function () { const b = document.getElementById('navFinSnapshot'); if (b) b.style.display = 'none'; })();
+// The old job-export Financial Snapshot (openFinancialSnapshot) is retired from
+// the menu (Travis 12/10/26); the button now opens the Bluevine business P&L.
+
+// ════════════════════════════════════════════════════════════════════
+// FIN_SNAPSHOT_V3 (Travis 12/10/26): Financial Snapshot = the weekly
+// BUSINESS P&L from Bluevine checking -- money in, subs, materials,
+// salaries, utilities, rent, everything -- by week / month / year, with
+// Save as PDF for Jason. Transactions live in jobs/_owner/bankTxns (from
+// a Bluevine CSV export now; the Plaid feed fills it once approved).
+// Internal moves between our own Bluevine accounts are left out, except
+// money moved to Subcontractor Payroll, which counts as subs paid.
+// ════════════════════════════════════════════════════════════════════
+const FS_CATS = [
+  ['in', 'Money in'], ['subs', 'Subcontractors'], ['materials', 'Materials and supplies'], ['salaries', 'Salaries and payroll'],
+  ['rent', 'Rent'], ['utilities', 'Utilities and phone'], ['dumpsters', 'Dumpsters'], ['permits', 'Permits'],
+  ['insurance', 'Insurance'], ['fees', 'Card processing fees'], ['software', 'Software'], ['fuel', 'Fuel'],
+  ['marketing', 'Marketing'], ['owner', 'Owner draw'], ['taxes', 'Taxes'], ['other', 'Other'], ['skip', 'Not counted (moved between our accounts)'],
+];
+const FS_RULES = [
+  ['skip', /TRANSFER (TO|FROM) (RETAINED|TAXES|OVERHEAD|MARKETING|BLUEVINE CHECKING)|ACCTVERIFY/i],
+  ['subs', /TRANSFER TO SUBCONTRACTOR PAYROLL|SUBCONTRACT/i],
+  ['fees', /TRAN FEE|STRIPE.*FEE|PROCESSING FEE|SERVICE FEE/i],
+  ['salaries', /GUSTO|PAYROLL|ADP |PAYCHEX/i],
+  ['materials', /HOME DEPOT|LOWE'?S|MENARDS|MNRD|SHERWIN|BROWNING|FLOORING|FERGUSON|ABC SUPPLY|LUMBER|DH PACE|OVERHEAD DOOR|FLOOR ?& ?DECOR|TILE|PLUMBING SUP|ELECTRIC SUP|BUILDERS/i],
+  ['dumpsters', /DUMPSTER|WASTE|REPUBLIC SERV|WM\.COM|ROLL.?OFF/i],
+  ['permits', /CITY OF|CITY [A-Z]+ FINANCE|COUNTY|PERMIT|4TE\*/i],
+  ['insurance', /INSURANCE|INS EXCH|FARMERS|STATE FARM|PROGRESSIVE|NEXT INS|HISCOX/i],
+  ['utilities', /AMEREN|SPIRE|SPECTRUM|AT ?& ?T|VERIZON|T-MOBILE|WATER|ELECTRIC CO|CHARTER/i],
+  ['rent', /\bLEASE\b|\bRENT\b|PROPERTY MGMT|PROPERTIES LLC/i],
+  ['software', /QBOOKS|QUICKBOOKS|GROK|XAI|GAMMA|CANVA|GOOGLE \*|GSUITE|MICROSOFT|ADOBE|OPENAI|ANTHROPIC|CLAUDE|REMARKABLE|FIREBASE|GITHUB|DROPBOX|ZOOM/i],
+  ['fuel', /CIRCLE K|QUIKTRIP|\bQT\b|SHELL|\bBP\b|MOBIL|EXXON|PHILLIPS 66|CASEY|CONOCO|MARATHON|SPEEDWAY|FUEL/i],
+  ['marketing', /FACEBK|META ADS|GOOGLE ADS|ANGI|THUMBTACK|NEXTDOOR|YELP|VISTAPRINT/i],
+  ['taxes', /IRS|DEPT OF REVENUE|MO DOR|TAX PAYMENT/i],
+];
+let _fsTxns = null, _fsRules = {}, _fsMode = 'week', _fsOffset = 0;
+function fsVendorKey(desc) { return String(desc || '').toUpperCase().replace(/[#*]?\d[\d,.\-\/]*/g, ' ').replace(/[^A-Z' ]/g, ' ').trim().split(/\s+/).slice(0, 3).join(' '); }
+function fsAutoCat(desc, amt) {
+  const vk = fsVendorKey(desc);
+  if (_fsRules[vk]) return _fsRules[vk];
+  for (const [c, re] of FS_RULES) if (re.test(desc)) return c === 'materials' && amt > 0 ? 'materials' : c;
+  if (amt > 0) return /DEPOSIT|STRIPE|INTUIT|ZELLE|MOBILE|CHECK|ACH CREDIT|TRANSFER/i.test(desc) ? 'in' : 'other';
+  return 'other';
+}
+function fsCatOf(t) { return t.catManual || fsAutoCat(t.desc, t.amt); }
+async function fsLoad() {
+  const [s, r] = await Promise.all([opColl('bankTxns').get(), opColl('docs').doc('bankRules').get().catch(() => null)]);
+  _fsRules = (r && r.exists && r.data().rules) || {};
+  _fsTxns = s.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+function fsPeriod(mode, off) {
+  const now = new Date();
+  if (mode === 'month') { const s = new Date(now.getFullYear(), now.getMonth() + off, 1); return { s, e: new Date(s.getFullYear(), s.getMonth() + 1, 0), label: s.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) }; }
+  if (mode === 'year') { const y = now.getFullYear() + off; return { s: new Date(y, 0, 1), e: new Date(y, 11, 31), label: String(y) }; }
+  const s = wnMonday(now); s.setDate(s.getDate() + 7 * off); const e = new Date(s); e.setDate(e.getDate() + 6);
+  const f = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return { s, e, label: 'Week of ' + f(s) + ' – ' + f(e) + ', ' + e.getFullYear() };
+}
+function fsMoney(v) { const n = Math.round((Number(v) || 0) * 100) / 100; return (n < 0 ? '–$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fsCompute(P) {
+  const a = wnKey(P.s), b = wnKey(P.e);
+  const rows = (_fsTxns || []).filter(t => t.date >= a && t.date <= b).sort((x, y) => x.date < y.date ? -1 : 1);
+  const by = {}; FS_CATS.forEach(([k]) => by[k] = { total: 0, items: [] });
+  rows.forEach(t => { const c = fsCatOf(t); by[c].items.push(t); by[c].total += c === 'in' ? t.amt : -t.amt; });
+  const moneyIn = by.in.total;
+  const out = FS_CATS.filter(([k]) => k !== 'in' && k !== 'skip').reduce((s, [k]) => s + by[k].total, 0);
+  const last = (_fsTxns || []).reduce((m, t) => t.date > m ? t.date : m, '');
+  return { rows, by, moneyIn, out, net: moneyIn - out, a, b, last };
+}
+function fsShift(n) { _fsOffset = n === 0 ? 0 : Math.min(0, _fsOffset + n); renderFinSnapshot(); }
+function fsSetMode(m) { _fsMode = m; _fsOffset = 0; renderFinSnapshot(); }
+function fsHtml(P, R, forPdf) {
+  const vendors = items => { const g = {}; items.forEach(t => { const k = fsVendorKey(t.desc) || t.desc; g[k] = (g[k] || 0) + 1; }); return Object.entries(g).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, n]) => k.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) + (n > 1 ? ' (' + n + ')' : '')).join(', '); };
+  const outCats = FS_CATS.filter(([k]) => k !== 'in' && k !== 'skip');
+  const c1 = forPdf ? '#111' : 'var(--text)', mu = forPdf ? '#666' : 'var(--muted)', ln = forPdf ? '#ddd' : 'var(--line)';
+  const td = `padding:6px 8px;border-bottom:1px solid ${ln};font-variant-numeric:tabular-nums;vertical-align:top`;
+  const box = (l, v, col) => `<div style="border:1px solid ${ln};border-radius:8px;padding:10px 12px"><div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:${mu}">${l}</div><div style="font-size:1.35rem;font-weight:900;color:${col}">${v}</div></div>`;
+  return `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 14px">
+      ${box('Money in', fsMoney(R.moneyIn), '#1dbb87')}${box('Money out', fsMoney(R.out), '#f59e0b')}${box('Net for the ' + _fsMode, fsMoney(R.net), R.net >= 0 ? '#1dbb87' : '#ef5350')}</div>
+    <div style="font-weight:800;margin:6px 0">Money in</div>
+    <table style="width:100%;border-collapse:collapse;font-size:.84rem;color:${c1}">${R.by.in.items.length ? R.by.in.items.map(t => `<tr><td style="${td};width:80px">${t.date.slice(5).replace('-', '/')}</td><td style="${td}">${esc(t.desc)}${forPdf ? '' : fsCatPick(t)}</td><td style="${td};text-align:right">${fsMoney(t.amt)}</td></tr>`).join('') : `<tr><td style="${td};color:${mu}">No deposits.</td></tr>`}
+      <tr><td style="${td}"></td><td style="${td};font-weight:800">Total money in</td><td style="${td};text-align:right;font-weight:800">${fsMoney(R.moneyIn)}</td></tr></table>
+    <div style="font-weight:800;margin:14px 0 6px">Money out</div>
+    <table style="width:100%;border-collapse:collapse;font-size:.84rem;color:${c1}">
+      ${outCats.map(([k, l]) => { const b = R.by[k]; if (!b.items.length && !['subs', 'materials', 'salaries', 'rent', 'utilities'].includes(k)) return ''; const open = !forPdf && _fsOpen[k];
+        return `<tr ${forPdf ? '' : `onclick="fsToggle('${k}')" style="cursor:pointer"`}><td style="${td};font-weight:700;width:190px">${forPdf ? '' : (open ? '▾ ' : '▸ ')}${l}</td><td style="${td};color:${mu}">${b.items.length ? vendors(b.items) : 'None'}</td><td style="${td};text-align:right;font-weight:700">${b.items.length ? fsMoney(b.total) : '—'}</td></tr>`
+          + (open ? b.items.map(t => `<tr><td style="${td};padding-left:22px;color:${mu}">${t.date.slice(5).replace('-', '/')}</td><td style="${td}">${esc(t.desc)}${fsCatPick(t)}</td><td style="${td};text-align:right">${fsMoney(-t.amt)}</td></tr>`).join('') : ''); }).join('')}
+      <tr><td style="${td};font-weight:800">Total money out</td><td style="${td}"></td><td style="${td};text-align:right;font-weight:800">${fsMoney(R.out)}</td></tr></table>
+    ${R.by.skip.items.length ? `<div style="font-size:.78rem;color:${mu};margin-top:8px">Not counted: ${R.by.skip.items.length} move${R.by.skip.items.length === 1 ? '' : 's'} between our own Bluevine accounts (buckets).${forPdf ? '' : ` <a href="#" onclick="fsToggle('skip');return false">${_fsOpen.skip ? 'Hide' : 'Show'}</a>`}</div>${!forPdf && _fsOpen.skip ? `<table style="width:100%;border-collapse:collapse;font-size:.8rem">${R.by.skip.items.map(t => `<tr><td style="${td};width:80px">${t.date.slice(5).replace('-', '/')}</td><td style="${td}">${esc(t.desc)}${fsCatPick(t)}</td><td style="${td};text-align:right">${fsMoney(t.amt)}</td></tr>`).join('')}</table>` : ''}` : ''}
+    <div style="font-size:.78rem;color:${mu};margin-top:10px;line-height:1.45">Cash that moved through Bluevine Checking for the ${_fsMode}. Money moved to Subcontractor Payroll counts as subs paid; other moves between our own accounts are left out. Most money in is progress and final payments on jobs that still have subs and materials to pay, so a strong ${_fsMode} here also pays the next few weeks of job costs, salaries and rent.</div>`;
+}
+let _fsOpen = {};
+function fsToggle(k) { _fsOpen[k] = !_fsOpen[k]; renderFinSnapshot(); }
+function fsCatPick(t) {
+  const c = fsCatOf(t);
+  return ` <select onclick="event.stopPropagation()" onchange="fsSetCat('${t.id}',this.value)" style="font-size:.72rem;padding:1px 4px;margin-left:6px;max-width:170px">${FS_CATS.map(([k, l]) => `<option value="${k}" ${k === c ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+}
+async function fsSetCat(id, cat) {
+  const t = (_fsTxns || []).find(x => x.id === id); if (!t) return;
+  t.catManual = cat;
+  await opColl('bankTxns').doc(id).update({ catManual: cat }).catch(() => {});
+  const vk = fsVendorKey(t.desc);
+  if (vk && confirm(`Always put "${vk}" under ${(FS_CATS.find(x => x[0] === cat) || [, cat])[1]}?`)) {
+    _fsRules[vk] = cat;
+    await opColl('docs').doc('bankRules').set({ rules: { [vk]: cat } }, { merge: true }).catch(() => {});
+  }
+  renderFinSnapshot();
+}
+async function renderFinSnapshot() {
+  const page = document.getElementById('ktPageFinSnap'); if (!page) return;
+  if (!canViewFinancialsTab()) { page.innerHTML = '<div class="small muted" style="padding:20px">Not available.</div>'; return; }
+  if (!_fsTxns) { page.innerHTML = '<div class="small muted" style="padding:20px">Loading Bluevine transactions…</div>'; try { await fsLoad(); } catch (e) { page.innerHTML = '<div style="padding:20px">Could not load: ' + esc(e.message) + '</div>'; return; } }
+  const P = fsPeriod(_fsMode, _fsOffset), R = fsCompute(P);
+  const unit = _fsMode;
+  const seg = (m, l) => `<button class="btn" onclick="fsSetMode('${m}')" style="${_fsMode === m ? 'background:var(--amber);color:#111;border-color:var(--amber);font-weight:800' : ''}">${l}</button>`;
+  page.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
+      <div><div style="font-size:1.15rem;font-weight:900">Business P&L · ${esc(P.label)}${_fsOffset === 0 && unit !== 'week' ? ' (to date)' : ''}</div>
+        <div class="small muted">From Bluevine Checking · ${R.last ? 'transactions through ' + new Date(R.last + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'no transactions loaded yet'}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${seg('week', 'Week')}${seg('month', 'Month')}${seg('year', 'Year')}<span style="width:6px"></span>
+        <button class="btn" onclick="fsShift(-1)">‹ Previous</button><button class="btn" onclick="fsShift(0)" ${_fsOffset === 0 ? 'disabled' : ''}>This ${unit}</button><button class="btn" onclick="fsShift(1)" ${_fsOffset === 0 ? 'disabled' : ''}>Next ›</button>
+        <button class="btn-amber" onclick="fsPdf(this)" style="padding:6px 12px;font-weight:800">Save as PDF</button></div></div>
+    <div class="kt-card" style="padding:14px 16px;margin-top:12px">${fsHtml(P, R, false)}</div>
+    <div class="kt-card" style="padding:12px 16px;margin-top:12px"><div style="font-weight:800;margin-bottom:4px">Bring in new Bluevine transactions</div>
+      <div class="small muted" style="margin-bottom:8px">Until the Plaid connection is approved: in Bluevine, open Bluevine Checking, tap <b>Export</b>, and choose this file here. Transactions already loaded are skipped, so overlapping dates are fine. Tap ▸ on a category to see each charge and change its category.</div>
+      <input type="file" accept=".csv,text/csv" onchange="fsImportCsv(this)"></div>`;
+}
+function fsParseCsv(text) {
+  const out = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) { const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true; else if (ch === ',') { row.push(cur); cur = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); out.push(row); row = []; cur = ''; } else cur += ch; }
+  if (cur || row.length) { row.push(cur); out.push(row); }
+  return out.filter(r => r.some(c => c.trim()));
+}
+function fsToIso(s) { s = String(s || '').trim(); let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; } return ''; }
+function fsNum(s) { s = String(s || '').replace(/[$,\s]/g, ''); if (/^\(.*\)$/.test(s)) s = '-' + s.slice(1, -1); const n = parseFloat(s); return isNaN(n) ? 0 : n; }
+async function fsSaveTxns(list, source) {
+  if (!_fsTxns) await fsLoad();
+  const seen = {}, have = new Set((_fsTxns || []).map(t => t.id)); let added = 0;
+  let batch = firebase.firestore().batch(), n = 0;
+  for (const t of list) {
+    if (!t.date || !t.amt) continue;
+    const base = (t.date + '|' + String(t.desc).toUpperCase().replace(/\s+/g, ' ').trim() + '|' + t.amt.toFixed(2));
+    seen[base] = (seen[base] || 0) + 1;
+    let h = 0; const key = base + '|' + seen[base]; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    const id = t.date.replace(/-/g, '') + '_' + h.toString(36);
+    if (have.has(id)) continue;
+    const doc = { date: t.date, desc: String(t.desc).trim(), amt: Math.round(t.amt * 100) / 100, source, account: 'Bluevine Checking', createdMs: Date.now() };
+    batch.set(opColl('bankTxns').doc(id), doc); (_fsTxns || []).push({ id, ...doc }); have.add(id); added++;
+    if (++n >= 400) { await batch.commit(); batch = firebase.firestore().batch(); n = 0; }
+  }
+  if (n) await batch.commit();
+  return added;
+}
+async function fsImportCsv(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  try {
+    const rows = fsParseCsv(await f.text());
+    const hi = rows.findIndex(r => r.some(c => /date/i.test(c)) && r.some(c => /desc|memo|payee|name|detail/i.test(c)));
+    if (hi < 0) throw new Error('Could not find Date and Description columns in that file.');
+    const H = rows[hi].map(c => c.trim().toLowerCase());
+    const ci = re => H.findIndex(h => re.test(h));
+    const cD = ci(/date/), cDesc = ci(/desc|memo|payee|name|detail/), cAmt = ci(/^amount|debit\/credit|amount/), cDr = ci(/^debit|withdraw/), cCr = ci(/^credit|deposit/);
+    const list = rows.slice(hi + 1).map(r => {
+      let amt = cAmt >= 0 ? fsNum(r[cAmt]) : 0;
+      if (cAmt < 0) { const dr = fsNum(r[cDr]), cr = fsNum(r[cCr]); amt = cr ? Math.abs(cr) : -Math.abs(dr); }
+      return { date: fsToIso(r[cD]), desc: r[cDesc] || '', amt };
+    }).filter(t => t.date && t.amt);
+    const added = await fsSaveTxns(list, 'csv');
+    alert(`Read ${list.length} transactions · ${added} new added.`);
+    renderFinSnapshot();
+  } catch (e) { alert('Could not read the file: ' + e.message); }
+  inp.value = '';
+}
+async function fsPdf(btn) {
+  const P = fsPeriod(_fsMode, _fsOffset), R = fsCompute(P);
+  const o = btn.textContent; btn.textContent = 'Making PDF…'; btn.disabled = true;
+  try {
+    await loadHtml2Pdf();
+    const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#111;width:760px;padding:10px;background:#fff">
+      <div style="font-size:20px;font-weight:800;color:#1f3a5f">JTXD Contracting — Business P&amp;L</div>
+      <div style="font-size:12px;color:#555">${esc(P.label)}${_fsOffset === 0 && _fsMode !== 'week' ? ' (to date)' : ''} · From Bluevine Checking · transactions through ${esc(R.last)}</div>
+      ${fsHtml(P, R, true)}</div>`;
+    const holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:0;top:0;width:780px;z-index:-1;background:#fff;pointer-events:none'; holder.innerHTML = html; document.body.appendChild(holder);
+    const sx = window.scrollX, sy = window.scrollY; window.scrollTo(0, 0);
+    const name = 'JTXD_PL_' + R.a + (R.a !== R.b ? '_to_' + R.b : '') + '.pdf';
+    let blob;
+    try { blob = await window.html2pdf().set({ margin: [10, 10, 10, 10], filename: name, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', windowWidth: 800, width: 780, scrollX: 0, scrollY: 0, x: 0, y: 0 }, jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] } }).from(holder.firstElementChild).outputPdf('blob'); }
+    finally { holder.remove(); window.scrollTo(sx, sy); }
+    const file = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Business P&L' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  } catch (e) { alert('Could not make the PDF: ' + e.message); }
+  finally { btn.textContent = o; btn.disabled = false; }
+}
+Object.assign(window, { renderFinSnapshot, fsShift, fsSetMode, fsToggle, fsSetCat, fsImportCsv, fsPdf, fsSaveTxns });
+
 
 
 // L10_PACKET_V1 (Travis 12/7/26): the Friday packet built server-side

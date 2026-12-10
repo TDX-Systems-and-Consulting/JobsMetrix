@@ -1261,7 +1261,7 @@
       </button>
 
       <div class="kt-nav-section" id="navSectionFinancials">Financials</div>
-      <button class="kt-nav-item" id="navFinSnapshot" onclick="openFinancialSnapshot(this)" style="display:none">
+      <button class="kt-nav-item" id="navFinSnapshot" onclick="ktNav('finsnap',this)" style="display:none">
         <span class="kt-nav-icon">📄</span> Financial Snapshot
       </button>
       <button class="kt-nav-item" onclick="ktNav('costing',this)">
@@ -2333,6 +2333,7 @@
 
     <!-- ── PAGE: WEEKLY NUMBERS (owner's weekly P&L) ── -->
     <div class="kt-page" id="ktPageWeekly" style="padding:16px"></div>
+    <div class="kt-page" id="ktPageFinSnap" style="padding:16px"></div>
 
     <!-- ── PAGE: COMPANY RECEIPTS (Travis + Jason only) ── -->
     <div class="kt-page" id="ktPageCompanyReceipts">
@@ -5342,7 +5343,7 @@
 <div class="photo-queue-badge" style="display:none;position:fixed;bottom:18px;right:18px;z-index:9999;background:#d97706;color:#fff;border-radius:999px;padding:8px 16px;font-size:.8rem;font-weight:700;box-shadow:var(--shadow);align-items:center;gap:6px"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="kytrac-app.js?v=202612101330"></script>
+<script src="kytrac-app.js?v=202612101339"></script>
 <script src="kytlead.js?v=202612101305"></script>
 <script>
   // Register PWA service worker for installability + offline app-shell
