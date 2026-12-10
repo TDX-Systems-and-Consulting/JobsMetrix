@@ -13800,6 +13800,7 @@ async function renderOwnerCash(force) {
         bucketsAll: _c2(c.receivedAll * m.bucketPct),
         onHand: _c2(c.receivedAll - c.receivedAll * m.bucketPct - c.spentAll),
         endTrue: _c2(c.receivedAll - c.receivedAll * m.bucketPct - c.spentAll + toCollect * (1 - m.bucketPct) - costToFinish),
+        fwd: _c2(toCollect * (1 - m.bucketPct) - costToFinish),   // BANK_TRUTH_V1: this job's cash from today on
       });
     }
     rows.sort((a, b) => b.receivedAll - a.receivedAll);
@@ -13864,13 +13865,13 @@ function drawOwnerCash() {
     const th = s => `<th style="text-align:right;padding:6px 8px;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap">${s}</th>`;
     const td = (v, c) => `<td style="text-align:right;padding:7px 8px;font-variant-numeric:tabular-nums;white-space:nowrap;${c ? 'color:' + c + ';font-weight:800' : ''}">${_cm(v)}</td>`;
     html += `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.84rem">
-      <thead><tr><th style="text-align:left;padding:6px 8px;font-size:.68rem;text-transform:uppercase;color:var(--muted)">Job</th>${th('Contract')}${th('Collected')}${th('Spent')}${th('Buckets’ share')}${th('On hand for job')}${th('Still to collect')}${th('Cost to finish')}${th('Left at the end')}</tr></thead>
+      <thead><tr><th style="text-align:left;padding:6px 8px;font-size:.68rem;text-transform:uppercase;color:var(--muted)">Job</th>${th('Contract')}${th('Collected')}${th('Spent')}${th('Still to collect')}${th('…to buckets (from 12/14)')}${th('Cost to finish')}${th('Job’s cash from here')}</tr></thead>
       <tbody>${rows.map(r => `<tr style="border-top:1px solid var(--line);cursor:pointer" onclick="ownerCashSelect('${r.job.id}')">
         <td style="padding:7px 8px;font-weight:700">${esc(_cashName(r.job))}</td>
-        ${td(r.m.revenue)}${td(r.receivedAll)}${td(r.spentAll)}${td(r.bucketsAll)}${td(r.onHand, pos(r.onHand))}${td(r.toCollect)}${td(r.costToFinish)}${td(r.endTrue, pos(r.endTrue))}</tr>`).join('')}
-        <tr style="border-top:2px solid var(--line);font-weight:800"><td style="padding:7px 8px">Total</td>${td(rows.reduce((a, r) => a + r.m.revenue, 0))}${td(sum('receivedAll'))}${td(sum('spentAll'))}${td(sum('bucketsAll'))}${td(sum('onHand'), pos(sum('onHand')))}${td(sum('toCollect'))}${td(sum('costToFinish'))}${td(sum('endTrue'), pos(sum('endTrue')))}</tr>
+        ${td(r.m.revenue)}${td(r.receivedAll)}${td(r.spentAll)}${td(r.toCollect)}${td(r.toCollect * r.m.bucketPct)}${td(r.costToFinish)}${td(r.fwd, pos(r.fwd))}</tr>`).join('')}
+        <tr style="border-top:2px solid var(--line);font-weight:800"><td style="padding:7px 8px">Total</td>${td(rows.reduce((a, r) => a + r.m.revenue, 0))}${td(sum('receivedAll'))}${td(sum('spentAll'))}${td(sum('toCollect'))}${td(rows.reduce((a, r) => a + r.toCollect * r.m.bucketPct, 0))}${td(sum('costToFinish'))}${td(sum('fwd'), pos(sum('fwd')))}</tr>
       </tbody></table></div>
-      <div class="small muted" style="margin-top:8px">Every job start to finish. On hand = collected − the buckets’ share of it − spent. Left at the end = on hand + what’s still to collect (after buckets) − cost to finish. Tap a job for the detail.</div>`;
+      <div class="small muted" style="margin-top:8px">Job’s cash from here = still to collect − its buckets’ share (payments from Dec 14 on) − cost to finish. Money already collected and spent is history: the bank balance above already has it. Tap a job for the detail.</div>`;
   } else {
     const r = rows.find(x => x.job.id === _cashSel);
     const line = (label, v, o) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;${o && o.top ? 'border-top:1px solid var(--line);margin-top:4px;' : ''}${o && o.indent ? 'padding-left:16px;font-size:.8rem;color:var(--muted);' : ''}${o && o.bold ? 'font-weight:800;' : ''}"><span>${label}</span><span style="font-variant-numeric:tabular-nums;${o && o.color ? 'color:' + o.color : ''}">${v}</span></div>`;
