@@ -13822,7 +13822,16 @@ function drawOwnerCash() {
   const byHand = Number(_cashData.movedByHand) || 0;
   const notMoved = Math.max(0, _c2(sum('notMoved') - byHand));
   const hasBal = balance != null && balance !== '';
-  const free = hasBal ? _c2(Number(balance) - held - notMoved) : null;
+  // BANK_TRUTH_V1 (Travis 12/10/26): Bluevine is the number of record. History
+  // before today is not chased; what matters is the bank today, the bucket
+  // money still owed out of it, and each active job's money still to come in vs.
+  // its cost still to pay.
+  const netIn = r => r.toCollect * (1 - r.m.bucketPct);
+  const owedOut = rows.reduce((a, r) => a + r.costToFinish, 0);
+  const comingIn = rows.reduce((a, r) => a + netIn(r), 0);
+  const gapNow = rows.reduce((a, r) => a + Math.max(0, r.costToFinish - netIn(r)), 0);   // costs a job's own future draws won't cover
+  const free = hasBal ? _c2(Number(balance) - notMoved - gapNow) : null;
+  const afterAll = hasBal ? _c2(Number(balance) - notMoved - owedOut + comingIn) : null;
   const pos = v => v >= 0 ? '#1dbb87' : '#ef5350';
   const startLbl = new Date(start + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   const tile = (label, val, color, sub) => `<div style="flex:1 1 150px;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px">
@@ -13831,9 +13840,10 @@ function drawOwnerCash() {
       ${sub ? `<div style="font-size:.7rem;color:var(--muted);margin-top:2px">${sub}</div>` : ''}</div>`;
   let html = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
       ${tile('Regular checking', hasBal ? _cm(balance) : '—', 'var(--text)', hasBal ? 'as of ' + esc(balanceDate) + (/^Bluevine/.test(_cashData.balanceBy || '') ? ' · live from Bluevine' : /^QuickBooks/.test(_cashData.balanceBy || '') ? ' · from QuickBooks' : ' · typed in') : '')}
-      ${tile('Jobs should have on hand', _cm(held), 'var(--amber)', 'collected − buckets’ share − spent, every active job start to finish')}
       ${tile('Not moved to buckets yet', _cm(notMoved), notMoved > 1 ? '#f97316' : '#1dbb87', (notMoved > 1 ? 'buckets’ share still sitting in checking' : 'all caught up') + (byHand ? ' · ' + _cm(byHand) + ' already moved by hand' : ''))}
-      ${tile(hasBal && free < 0 ? 'Short vs. the jobs' : 'Truly available', hasBal ? _cm(free) : '—', hasBal ? pos(free) : 'var(--muted)', hasBal ? (free < 0 ? 'job money already used for other costs (payroll, overhead, older jobs)' : 'free to spend right now') : 'enter the balance below')}
+      ${tile('Active jobs: still to pay', _cm(owedOut), 'var(--amber)', 'subs owed + materials not bought, every active job · ' + _cm(comingIn) + ' still coming in after buckets')}
+      ${tile('Free right now', hasBal ? _cm(free) : '—', hasBal ? pos(free) : 'var(--muted)', hasBal ? 'bank − bucket money − job costs their own draws won’t cover' : 'enter the balance below')}
+      ${tile('After every active job is done', hasBal ? _cm(afterAll) : '—', hasBal ? pos(afterAll) : 'var(--muted)', 'bank − bucket money − still to pay + still coming in (before overhead and payroll)')}
     </div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
       <input id="ownerCashBal" type="number" step="0.01" placeholder="Regular checking balance" value="${hasBal ? esc(String(balance)) : ''}" style="width:170px;padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--input-bg);color:var(--text);font-size:.82rem">
@@ -13841,7 +13851,7 @@ function drawOwnerCash() {
       <button class="btn-amber" onclick="pullOwnerCashNow(this)" style="padding:6px 10px;font-size:.78rem;font-weight:700">↻ Pull from QuickBooks</button>
       ${(_cashData.bankAccounts || []).length > 1 ? `<select onchange="pullOwnerCashNow(null,this.value)" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--input-bg);color:var(--text);font-size:.78rem">${(_cashData.bankAccounts || []).map(a => `<option value="${esc(a.id)}" ${a.id === _cashData.bankQboId ? 'selected' : ''}>${esc(a.name)}${a.num ? ' · ' + esc(a.num) : ''}</option>`).join('')}</select>` : ''}
       ${_cashData.bankSyncError ? `<div class="small" style="flex-basis:100%;color:#f97316">${esc(_cashData.bankSyncError)}</div>` : `<div class="small muted" style="flex-basis:100%">Pulls itself from QuickBooks every morning at 6:10 (Mon–Sat). It matches the bank once that day's bank feed is added in QuickBooks.</div>`}
-      <span class="small muted">Jobs below are start to finish. Bucket to-dos count payments from ${esc(startLbl)} on.</span></div>`;
+      <span class="small muted">The bank balance is the number of record: money before today isn’t chased. Job rows below are start to finish, for each job’s own profit.</span></div>`;
   html += `<div id="bankPlaidBox" style="margin-top:12px">${bankBoxHtml()}</div>`;   // PLAID_BANK_V1
   const notSent = Math.max(0, rows.reduce((a, r) => a + (r.notSent > 1 ? r.notSent : 0), 0) - byHand);
   if (notSent > 1) html += `<div style="margin-top:10px;padding:10px 12px;border:1px solid #f9731655;border-radius:10px;background:#f973160f;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
