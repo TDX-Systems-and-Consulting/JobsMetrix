@@ -13735,21 +13735,23 @@ async function cashSinceStart(job, start) {
   if (inv) inv.forEach(d => { const x = d.data(); const a = Number(x.amtPaid) || 0; receivedAll += a; if (after(_cashDay(x.paidDate))) received += a; });
   if (cos) cos.forEach(d => { const c = d.data(); if (c.invoiceId) return; const a = Number(c.amtPaid) || 0; receivedAll += a; if (after(_cashDay(c.paidDate))) received += a; });
   const parts = { 'Receipts & expenses': 0, 'Sub payments paid': 0, 'Vendor bills paid': 0 };
+  const partsAll = { 'Receipts & expenses': 0, 'Sub payments paid': 0, 'Vendor bills paid': 0 };   // JOB_TRUE_V1: start to finish
   const logged = new Set();
-  if (exp) exp.forEach(d => { const x = d.data(); if (x.receiptId) logged.add(x.receiptId); if (after(_cashDay(x.date) || _cashDay(x.createdAt))) parts['Receipts & expenses'] += Number(x.amount) || 0; });
-  if (rcpt) rcpt.forEach(d => { const r = d.data(); if (logged.has(d.id) || r.expenseId) return; if (after(_cashDay(r.date) || _cashDay(r.createdAt))) parts['Receipts & expenses'] += Number(r.amount) || 0; });
+  if (exp) exp.forEach(d => { const x = d.data(); if (x.receiptId) logged.add(x.receiptId); partsAll['Receipts & expenses'] += Number(x.amount) || 0; if (after(_cashDay(x.date) || _cashDay(x.createdAt))) parts['Receipts & expenses'] += Number(x.amount) || 0; });
+  if (rcpt) rcpt.forEach(d => { const r = d.data(); if (logged.has(d.id) || r.expenseId) return; partsAll['Receipts & expenses'] += Number(r.amount) || 0; if (after(_cashDay(r.date) || _cashDay(r.createdAt))) parts['Receipts & expenses'] += Number(r.amount) || 0; });
   // Cash basis: an "Agreed" sub payment is owed, not spent. It counts the day it's marked Paid.
   // The payment's own date is the day the money went out (Riverwood's were marked Paid
   // weeks after the bank sent them); fall back to the day it was marked Paid.
-  if (pays) pays.forEach(d => { const p = d.data(); if (p.status !== 'Paid') return; if (after(_cashDay(p.date) || _cashDay(p.paidDate) || _cashDay(p.updatedAt))) parts['Sub payments paid'] += Number(p.amount) || 0; });
+  if (pays) pays.forEach(d => { const p = d.data(); if (p.status !== 'Paid') return; partsAll['Sub payments paid'] += Number(p.amount) || 0; if (after(_cashDay(p.date) || _cashDay(p.paidDate) || _cashDay(p.updatedAt))) parts['Sub payments paid'] += Number(p.amount) || 0; });
   try {
     const vSnap = await coll('vendors').get();
     await Promise.all(vSnap.docs.map(v => v.ref.collection('bills').where('jobId', '==', job.id).get().then(b => b.forEach(d => {
-      const x = d.data(); if (after(_cashDay(x.billDate) || _cashDay(x.createdAt))) parts['Vendor bills paid'] += Number(x.amtPaid) || 0;
+      const x = d.data(); partsAll['Vendor bills paid'] += Number(x.amtPaid) || 0; if (after(_cashDay(x.billDate) || _cashDay(x.createdAt))) parts['Vendor bills paid'] += Number(x.amtPaid) || 0;
     })).catch(() => {})));
   } catch (e) {}
   const spent = Object.values(parts).reduce((a, v) => a + v, 0);
-  return { received, receivedAll, spent, parts };
+  const spentAll = Object.values(partsAll).reduce((a, v) => a + v, 0);
+  return { received, receivedAll, spent, parts, spentAll, partsAll };
 }
 async function renderOwnerCash(force) {
   const card = document.getElementById('ownerCashCard');
@@ -13793,9 +13795,14 @@ async function renderOwnerCash(force) {
         job, m, opening, hasOpening: job.id in openings, received: c.received, spent: c.spent, spentParts: c.parts,
         toBuckets, available, costToFinish, subsOwed, matLeft, toCollect, notMoved: _c2(notMoved), notSent: _c2(notSent),
         leftover: _c2(available + toCollect * (1 - m.bucketPct) - costToFinish),
+        // JOB_TRUE_V1: the job start to finish, no matter when it started
+        receivedAll: _c2(c.receivedAll), spentAll: _c2(c.spentAll), spentPartsAll: c.partsAll,
+        bucketsAll: _c2(c.receivedAll * m.bucketPct),
+        onHand: _c2(c.receivedAll - c.receivedAll * m.bucketPct - c.spentAll),
+        endTrue: _c2(c.receivedAll - c.receivedAll * m.bucketPct - c.spentAll + toCollect * (1 - m.bucketPct) - costToFinish),
       });
     }
-    rows.sort((a, b) => (b.opening + b.received) - (a.opening + a.received));
+    rows.sort((a, b) => b.receivedAll - a.receivedAll);
     _cashData = { key: conJobs.map(j => j.id + ':' + j.status).join('|'), rows, todos, start, balance: s.checkingBalance, balanceDate: s.checkingBalanceDate || '', movedByHand: Number(s.movedByHand) || 0, movedByHandNote: s.movedByHandNote || '',
       balanceBy: s.updatedBy || '', bankSyncError: s.bankSyncError || '', bankAccounts: s.bankAccounts || [], bankQboId: s.bankQboId || '', bankLive: s.bankAccountsLive || [], bankLiveAt: s.bankLiveAt || 0 }; // OWNER_CASH_QBO_V1 + PLAID_BANK_V1
     drawOwnerCash();
@@ -13807,7 +13814,10 @@ function drawOwnerCash() {
   const body = document.getElementById('ownerCashBody'); if (!body || !_cashData) return;
   const { rows, balance, balanceDate, start } = _cashData;
   const sum = k => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
-  const held = rows.reduce((a, r) => a + Math.max(0, r.available), 0);
+  // JOB_TRUE_V1 (Travis 12/10/26): jobs show start-to-finish numbers no matter
+  // when they started; the bank side is compared against what the jobs should
+  // still have on hand, and the difference is shown as its own number.
+  const held = rows.reduce((a, r) => a + r.onHand, 0);
   // Transfers to the bucket accounts made by hand (not through a to-do) since the start.
   const byHand = Number(_cashData.movedByHand) || 0;
   const notMoved = Math.max(0, _c2(sum('notMoved') - byHand));
@@ -13821,9 +13831,9 @@ function drawOwnerCash() {
       ${sub ? `<div style="font-size:.7rem;color:var(--muted);margin-top:2px">${sub}</div>` : ''}</div>`;
   let html = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
       ${tile('Regular checking', hasBal ? _cm(balance) : '—', 'var(--text)', hasBal ? 'as of ' + esc(balanceDate) + (/^Bluevine/.test(_cashData.balanceBy || '') ? ' · live from Bluevine' : /^QuickBooks/.test(_cashData.balanceBy || '') ? ' · from QuickBooks' : ' · typed in') : '')}
-      ${tile('Held for jobs', _cm(held), 'var(--amber)', 'subs, materials, buffer still owed out')}
+      ${tile('Jobs should have on hand', _cm(held), 'var(--amber)', 'collected − buckets’ share − spent, every active job start to finish')}
       ${tile('Not moved to buckets yet', _cm(notMoved), notMoved > 1 ? '#f97316' : '#1dbb87', (notMoved > 1 ? 'buckets’ share still sitting in checking' : 'all caught up') + (byHand ? ' · ' + _cm(byHand) + ' already moved by hand' : ''))}
-      ${tile('Truly available', hasBal ? _cm(free) : '—', hasBal ? pos(free) : 'var(--muted)', hasBal ? 'free to spend right now' : 'enter the balance below')}
+      ${tile(hasBal && free < 0 ? 'Short vs. the jobs' : 'Truly available', hasBal ? _cm(free) : '—', hasBal ? pos(free) : 'var(--muted)', hasBal ? (free < 0 ? 'job money already used for other costs (payroll, overhead, older jobs)' : 'free to spend right now') : 'enter the balance below')}
     </div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
       <input id="ownerCashBal" type="number" step="0.01" placeholder="Regular checking balance" value="${hasBal ? esc(String(balance)) : ''}" style="width:170px;padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--input-bg);color:var(--text);font-size:.82rem">
@@ -13831,7 +13841,7 @@ function drawOwnerCash() {
       <button class="btn-amber" onclick="pullOwnerCashNow(this)" style="padding:6px 10px;font-size:.78rem;font-weight:700">↻ Pull from QuickBooks</button>
       ${(_cashData.bankAccounts || []).length > 1 ? `<select onchange="pullOwnerCashNow(null,this.value)" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--input-bg);color:var(--text);font-size:.78rem">${(_cashData.bankAccounts || []).map(a => `<option value="${esc(a.id)}" ${a.id === _cashData.bankQboId ? 'selected' : ''}>${esc(a.name)}${a.num ? ' · ' + esc(a.num) : ''}</option>`).join('')}</select>` : ''}
       ${_cashData.bankSyncError ? `<div class="small" style="flex-basis:100%;color:#f97316">${esc(_cashData.bankSyncError)}</div>` : `<div class="small muted" style="flex-basis:100%">Pulls itself from QuickBooks every morning at 6:10 (Mon–Sat). It matches the bank once that day's bank feed is added in QuickBooks.</div>`}
-      <span class="small muted">Fresh start ${esc(startLbl)}: only money in and out since then counts.</span></div>`;
+      <span class="small muted">Jobs below are start to finish. Bucket to-dos count payments from ${esc(startLbl)} on.</span></div>`;
   html += `<div id="bankPlaidBox" style="margin-top:12px">${bankBoxHtml()}</div>`;   // PLAID_BANK_V1
   const notSent = Math.max(0, rows.reduce((a, r) => a + (r.notSent > 1 ? r.notSent : 0), 0) - byHand);
   if (notSent > 1) html += `<div style="margin-top:10px;padding:10px 12px;border:1px solid #f9731655;border-radius:10px;background:#f973160f;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -13844,27 +13854,25 @@ function drawOwnerCash() {
     const th = s => `<th style="text-align:right;padding:6px 8px;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap">${s}</th>`;
     const td = (v, c) => `<td style="text-align:right;padding:7px 8px;font-variant-numeric:tabular-nums;white-space:nowrap;${c ? 'color:' + c + ';font-weight:800' : ''}">${_cm(v)}</td>`;
     html += `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.84rem">
-      <thead><tr><th style="text-align:left;padding:6px 8px;font-size:.68rem;text-transform:uppercase;color:var(--muted)">Job</th>${th('Start ' + esc(startLbl))}${th('Received since')}${th('To buckets')}${th('Spent since')}${th('Available')}${th('Still to collect')}</tr></thead>
+      <thead><tr><th style="text-align:left;padding:6px 8px;font-size:.68rem;text-transform:uppercase;color:var(--muted)">Job</th>${th('Contract')}${th('Collected')}${th('Spent')}${th('Buckets’ share')}${th('On hand for job')}${th('Still to collect')}${th('Cost to finish')}${th('Left at the end')}</tr></thead>
       <tbody>${rows.map(r => `<tr style="border-top:1px solid var(--line);cursor:pointer" onclick="ownerCashSelect('${r.job.id}')">
-        <td style="padding:7px 8px;font-weight:700">${esc(_cashName(r.job))}${(r.hasOpening || _cashDay(r.job.createdAt) >= _cashData.start) ? '' : ' <span style="color:#f97316;font-size:.7rem">set start</span>'}</td>
-        ${td(r.opening)}${td(r.received)}${td(r.toBuckets)}${td(r.spent)}${td(r.available, pos(r.available))}${td(r.toCollect)}</tr>`).join('')}
-        <tr style="border-top:2px solid var(--line);font-weight:800"><td style="padding:7px 8px">Total</td>${td(sum('opening'))}${td(sum('received'))}${td(sum('toBuckets'))}${td(sum('spent'))}${td(sum('available'), pos(sum('available')))}${td(sum('toCollect'))}</tr>
+        <td style="padding:7px 8px;font-weight:700">${esc(_cashName(r.job))}</td>
+        ${td(r.m.revenue)}${td(r.receivedAll)}${td(r.spentAll)}${td(r.bucketsAll)}${td(r.onHand, pos(r.onHand))}${td(r.toCollect)}${td(r.costToFinish)}${td(r.endTrue, pos(r.endTrue))}</tr>`).join('')}
+        <tr style="border-top:2px solid var(--line);font-weight:800"><td style="padding:7px 8px">Total</td>${td(rows.reduce((a, r) => a + r.m.revenue, 0))}${td(sum('receivedAll'))}${td(sum('spentAll'))}${td(sum('bucketsAll'))}${td(sum('onHand'), pos(sum('onHand')))}${td(sum('toCollect'))}${td(sum('costToFinish'))}${td(sum('endTrue'), pos(sum('endTrue')))}</tr>
       </tbody></table></div>
-      <div class="small muted" style="margin-top:8px">Available = start balance + received since − the buckets’ share of it − spent since. Tap a job for the detail.</div>`;
+      <div class="small muted" style="margin-top:8px">Every job start to finish. On hand = collected − the buckets’ share of it − spent. Left at the end = on hand + what’s still to collect (after buckets) − cost to finish. Tap a job for the detail.</div>`;
   } else {
     const r = rows.find(x => x.job.id === _cashSel);
     const line = (label, v, o) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;${o && o.top ? 'border-top:1px solid var(--line);margin-top:4px;' : ''}${o && o.indent ? 'padding-left:16px;font-size:.8rem;color:var(--muted);' : ''}${o && o.bold ? 'font-weight:800;' : ''}"><span>${label}</span><span style="font-variant-numeric:tabular-nums;${o && o.color ? 'color:' + o.color : ''}">${v}</span></div>`;
-    let d = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px"><div style="min-width:0"><div style="font-weight:800;margin-bottom:4px">Money for this job</div>`;
-    d += `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;flex-wrap:wrap"><span>Start balance on ${esc(startLbl)}</span>
-      <span style="display:flex;gap:6px;align-items:center"><input id="ownerCashOpen" type="number" step="0.01" value="${r.opening}" style="width:120px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--input-bg);color:var(--text);font-size:.82rem;text-align:right">
-      <button class="btn" onclick="saveOwnerCashOpening('${r.job.id}')" style="padding:5px 9px;font-size:.75rem">Save</button></span></div>`;
-    d += line('Received since', _cm(r.received));
-    d += line(`Buckets’ share (${(r.m.bucketPct * 100).toFixed(1)}% of each payment)`, '−' + _cm(r.toBuckets));
-    if (r.received) CASH_BUCKETS.forEach(bk => { d += line(bk.label, _cm((r.m.whole[bk.key] || 0) * r.received / r.m.revenue), { indent: true }); });
-    d += line('Spent since', '−' + _cm(r.spent));
-    Object.entries(r.spentParts).forEach(([k, v]) => { if (v >= 0.01) d += line(k, _cm(v), { indent: true }); });
-    d += line('Available for this job now', _cm(r.available), { top: true, bold: true, color: pos(r.available) });
-    if (r.available < 0) d += `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#ef53501a;font-size:.8rem">This job has spent ${_cm(-r.available)} more than it has. Other jobs’ money is covering it until the next draw.</div>`;
+    let d = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px"><div style="min-width:0"><div style="font-weight:800;margin-bottom:4px">Money for this job, start to finish</div>`;
+    d += line('Contract (incl. change orders)', _cm(r.m.revenue));
+    d += line('Collected', _cm(r.receivedAll));
+    d += line(`Buckets’ share (${(r.m.bucketPct * 100).toFixed(1)}% of each payment)`, '−' + _cm(r.bucketsAll));
+    if (r.receivedAll) CASH_BUCKETS.forEach(bk => { d += line(bk.label, _cm((r.m.whole[bk.key] || 0) * r.receivedAll / r.m.revenue), { indent: true }); });
+    d += line('Spent', '−' + _cm(r.spentAll));
+    Object.entries(r.spentPartsAll || {}).forEach(([k, v]) => { if (v >= 0.01) d += line(k, _cm(v), { indent: true }); });
+    d += line('On hand for this job', _cm(r.onHand), { top: true, bold: true, color: pos(r.onHand) });
+    if (r.onHand < 0) d += `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#ef53501a;font-size:.8rem">This job has spent ${_cm(-r.onHand)} more than it has brought in after its buckets. Other jobs’ money is covering it until the next draw.</div>`;
     if (r.notMoved > 1) d += `<div class="small" style="margin-top:8px;color:#f97316">${_cm(r.notMoved)} for this job is on Julia’s list and not moved yet.</div>`;
     d += `</div><div style="min-width:0"><div style="font-weight:800;margin-bottom:4px">To finish the job</div>`;
     d += line('Still to collect', _cm(r.toCollect));
@@ -13872,7 +13880,7 @@ function drawOwnerCash() {
     d += line('Cost still to pay', '−' + _cm(r.costToFinish));
     d += line('Subs still owed (agreed − marked Paid)', _cm(r.subsOwed), { indent: true });
     d += line('Materials budget not bought yet', _cm(r.matLeft), { indent: true });
-    d += line('Left in checking at the end', _cm(r.leftover), { top: true, bold: true, color: pos(r.leftover) });
+    d += line('Left at the end', _cm(r.endTrue), { top: true, bold: true, color: pos(r.endTrue) });
     d += `<div class="small muted" style="margin-top:6px">Subs count as paid only once their payment is marked Paid. Log old receipts with their real dates and this gets accurate without touching the balance above.</div>`;
     d += `</div></div>`;
     html += d;
