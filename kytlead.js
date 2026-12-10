@@ -302,7 +302,13 @@ function klScorecardHtml() {
   const closeRate = (won90.length + lost90.length) ? won90.length / (won90.length + lost90.length) : null;
   const openVal = leads.filter(l => KL_OPEN.includes(l.stage) && mine(l)).reduce((s, l) => s + (Number(l.value) || 0), 0);
   const wk = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const cell = (v, goal, unit) => { const c = goal == null || typeof v !== 'number' ? 'var(--text)' : v >= goal ? '#1dbb87' : '#ef5350'; return `<td style="text-align:right;padding:8px;font-weight:800;color:${c}">${unit === '$' && typeof v === 'number' ? klMoney(v) : v}</td>`; };
+  // EFFORT_POSITIVE_V1 (Travis 12/10/26): effort is shown as progress, never red.
+  const cell = (v, goal, unit) => {
+    const hit = goal != null && typeof v === 'number' && v >= goal;
+    const pct = goal && typeof v === 'number' ? Math.min(100, Math.round(v / goal * 100)) : null;
+    const bar = pct == null ? '' : `<div style="height:4px;background:rgba(127,127,127,.18);border-radius:3px;margin-top:4px"><div style="height:4px;width:${pct}%;background:${hit ? '#1dbb87' : '#3b82f6'};border-radius:3px"></div></div>`;
+    return `<td style="text-align:right;padding:8px;font-weight:800;color:${hit ? '#1dbb87' : 'var(--text)'}">${unit === '$' && typeof v === 'number' ? klMoney(v) : v}${hit ? ' ✓' : ''}${bar}</td>`;
+  };
   return `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px">
       <div class="kt-card" style="padding:14px"><div style="font-size:1.4rem;font-weight:900;color:#a3f2d2">${klMoney(openVal)}</div><div class="small muted">Open pipeline</div></div>
@@ -323,7 +329,7 @@ function klScorecardHtml() {
         <thead><tr><th style="text-align:left">Measure</th><th style="text-align:right">Goal</th>${weeks.map((w, i) => `<th style="text-align:right">${i === 0 ? 'This week' : 'Wk of ' + wk(w)}</th>`).join('')}</tr></thead>
         <tbody>${rows.map(([label, fn, goal, unit]) => `<tr><td style="padding:8px">${label}</td><td style="text-align:right;padding:8px;color:var(--muted)">${goal == null ? '—' : (unit === '$' ? klMoney(goal) : goal)}</td>${weeks.map(w => cell(fn(w), goal, unit)).join('')}</tr>`).join('')}</tbody>
       </table></div>
-      <div class="small muted" style="margin-top:8px">Effort shows up the week it's done; signed work follows weeks later. 2027 plan: $52,700 signed a week = 5% profit, $35,400 = break-even. Goals from your company Scorecard. Green = hit, red = missed. Weeks run Monday–Sunday. Log activity from a lead's card, or use the quick buttons for ones not tied to a lead.</div>
+      <div class="small muted" style="margin-top:8px">Effort shows up the week it's done; signed work follows weeks later. 2027 plan: $52,700 signed a week = 5% profit, $35,400 = break-even. Goals come from the 2027 plan. The bar shows progress toward each weekly goal; green ✓ = goal reached. Weeks run Monday–Sunday. Log activity from a lead's card, or use the quick buttons for ones not tied to a lead.</div>
     </div>`;
 }
 async function klQuickLog(type) {
