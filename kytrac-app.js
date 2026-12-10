@@ -39971,13 +39971,13 @@ ${kpi('Sold, not yet invoiced', money(T.notInvoiced), 'future billing')}
 ${kpi('Spent on sold jobs', money(T.spent), 'receipts, bills, subs, labor')}
 ${kpi('JTXD Pool (sold jobs)', money(T.pool), 'labor billed − real labor − Jason − fees')}
 ${kpi('Retained Earnings (sold jobs)', money(T.retained), 'after overhead, marketing, flex, taxes')}
-${kpi('Travis pay from these jobs', money(T.travisPay), 'locked formula share of Retained Earnings')}
+${kpi('Travis draw (2026 jobs)', money(T.travisPay), '2026 formula; 2027 jobs pay Travis from Overhead')}
 </div>
 <h2>Cash collected by month (last 12 months)</h2>
 <table><tr>${months.map(m => `<th class="r">${m.slice(5)}/${m.slice(2, 4)}</th>`).join('')}</tr><tr>${months.map(m => `<td class="r">${money(cashByMonth[m])}</td>`).join('')}</tr></table>
 <p>Average collected per month, last 3 months: <b>${money(last3)}</b>.</p>
 <h2>Sold jobs</h2>
-<table><tr><th>Job</th><th>Client</th><th>Status</th><th class="r">Value</th><th class="r">Collected</th><th class="r">Owed</th><th class="r">Not invoiced</th><th class="r">Spent</th><th class="r">Ret. Earnings</th><th class="r">Travis pay</th><th>Basis</th></tr>
+<table><tr><th>Job</th><th>Client</th><th>Status</th><th class="r">Value</th><th class="r">Collected</th><th class="r">Owed</th><th class="r">Not invoiced</th><th class="r">Spent</th><th class="r">Ret. Earnings</th><th class="r">Travis draw (2026)</th><th>Basis</th></tr>
 ${sold.map(r => `<tr><td>${esc(r.number)}<br><span style="color:#666">${esc(r.address)}</span></td><td>${esc(r.client)}</td><td>${esc(r.status)}</td><td class="r">${money(r.value)}</td><td class="r">${money(r.collected)}</td><td class="r">${money(r.owed)}</td><td class="r">${money(r.notInvoiced)}</td><td class="r">${money(r.spent)}</td><td class="r">${money(r.retained)}</td><td class="r">${money(r.travisPay)}</td><td>${r.basis}</td></tr>`).join('')}
 </table>
 ${open.length ? `<h2>Open bids and leads (not sold)</h2><table><tr><th>Job</th><th>Client</th><th>Status</th><th class="r">Estimate</th></tr>${open.map(r => `<tr><td>${esc(r.number)} · ${esc(r.address)}</td><td>${esc(r.client)}</td><td>${esc(r.status)}</td><td class="r">${money(n((jobs.find(j => (j.jobNumber || j.name) === r.number) || {}).estPrice))}</td></tr>`).join('')}</table>` : ''}
@@ -39994,13 +39994,16 @@ ${open.length ? `<h2>Open bids and leads (not sold)</h2><table><tr><th>Job</th><
     const base = 'Financial_Snapshot_' + today.toISOString().slice(0, 10);
     const csvFile = new File([csv], base + '.csv', { type: 'text/csv' });
     await loadHtml2Pdf();
-    const holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:-10000px;top:0;background:#fff'; holder.innerHTML = html; document.body.appendChild(holder);
+    // FIN_SNAPSHOT_V2 (12/10/26): render on-screen at 0,0 behind the app -- off-screen
+    // rendering made html2canvas clip the left side of every page.
+    const holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:0;top:0;width:800px;z-index:-1;background:#fff;pointer-events:none'; holder.innerHTML = html; document.body.appendChild(holder);
+    const sx = window.scrollX, sy = window.scrollY; window.scrollTo(0, 0);
     let pdfBlob;
     try {
       pdfBlob = await window.html2pdf().set({ margin: [8, 8, 10, 8], filename: base + '.pdf', image: { type: 'jpeg', quality: 0.95 },
-        html2canvas: { scale: 2, backgroundColor: '#ffffff', windowWidth: 800 }, jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' },
+        html2canvas: { scale: 2, backgroundColor: '#ffffff', windowWidth: 800, width: 800, scrollX: 0, scrollY: 0, x: 0, y: 0 }, jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' },
         pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.k'] } }).from(holder.firstElementChild).outputPdf('blob');
-    } finally { holder.remove(); }
+    } finally { holder.remove(); window.scrollTo(sx, sy); }
     const pdfFile = new File([pdfBlob], base + '.pdf', { type: 'application/pdf' });
     const files = [pdfFile, csvFile];
     if (navigator.canShare && navigator.canShare({ files })) {
