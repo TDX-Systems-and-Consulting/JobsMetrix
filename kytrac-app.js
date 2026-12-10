@@ -27921,7 +27921,7 @@ function opRockPill(s) { return OP_PILL(s || 'On Track', s === 'Done' ? OP_GREEN
 const OP_ACTIVE_JOB = ['Awaiting Deposit', 'To Be Scheduled', 'Permitting', 'Scheduled', 'In Progress', 'Customer Inspection', 'Inspection Pending'];
 const OP_AUTO = {
   pctCollected:   { label: '% of due invoices collected (invoices)', match: /collect/i },
-  belowGoNoGo:    { label: 'Active jobs under 10% retained earnings', match: /go\s*\/?\s*no.?go/i },
+  belowGoNoGo:    { label: 'Active jobs under the 5% Go/No-Go', match: /go\s*\/?\s*no.?go/i },
   moneyOwed:      { label: 'Unpaid invoices on finished jobs', match: /owed|awaiting payment/i },
   jobsDelayed:    { label: 'In-progress jobs past their end date', match: /delay|behind schedule/i },
   daysBooked:     { label: 'Days until the least-booked team runs out of work', match: /booked/i },
@@ -27981,7 +27981,7 @@ async function opComputeAuto(keys) {
       if (j.status === 'Awaiting Deposit' && !getJobValue(j)) continue;
       const b = await getJobMarginBoth(j.id).catch(() => null);
       if (!b || !b.tmA || !b.tmA.revenue) continue;
-      if ((b.tmA.reOfRevenuePct || 0) < 0.10) below++;
+      if ((b.tmA.reOfRevenuePct || 0) < GO_NO_GO_FLOOR) below++;
       re += b.tmA.retainedEarnings || 0; rev += b.tmA.revenue || 0;
     }
     out.belowGoNoGo = below;
