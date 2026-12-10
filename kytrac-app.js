@@ -27462,6 +27462,7 @@ function renderJobReceipts() {
         ${(typeof isCoreTenant === 'function' && isCoreTenant()) ? `<button class="btn" onclick="openReceiptPriceUpdate('${r.id}')" style="padding:4px 10px;font-size:.74rem">💲 Update catalog prices</button>` : ''}
         ${canViewFinancialsTab() ? `<button class="btn" onclick="rcMoveToCompany('${r.id}')" style="padding:4px 10px;font-size:.74rem">Not for this job → company expense</button>` : ''}
       </div>` : '';
+    const moveBtn = rcCanMoveJob() ? `<div style="margin-top:6px"><button class="btn" onclick="rcMoveToJob('${r.id}')" style="padding:4px 10px;font-size:.74rem">↪ Wrong job? Move to another job</button></div>` : '';
     return `<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)">
       ${thumb}
       <div style="flex:1;min-width:0">
@@ -27470,7 +27471,7 @@ function renderJobReceipts() {
         </div>
         <div class="small muted">${esc(r.uploadedByName || '')} · ${esc(r.paidWith || '')}${r.needsReimbursement ? ' · <span style="color:#f59e0b;font-weight:700">needs reimbursement</span>' : ''}${when ? ' · ' + when : ''}</div>
         ${r.note ? `<div class="small" style="margin-top:2px">${esc(r.note)}</div>` : ''}
-        ${actions}${priceBtn}
+        ${actions}${priceBtn}${moveBtn}
       </div>
     </div>`;
   }).join('');
@@ -27740,6 +27741,74 @@ async function crMoveToJob(id) {
     alert('Moved to ' + (job.jobNumber || job.name) + '.');
   } catch (e) { alert('Could not move: ' + e.message); }
 }
+
+// RECEIPT_MOVE_JOB_V1 (Travis 12/10/26): a receipt uploaded to the wrong job
+// can be moved to the right one -- Travis and the Office Manager only.
+function rcCanMoveJob() {
+  if (window._viewAsRole) return window._viewAsRole === 'Office Manager';
+  if (currentUserRole === 'Office Manager') return true;
+  if (isJTXDCompany()) return (conCurrentUser?.email || '').toLowerCase() === 'travis@7pillarsgroup.org';
+  return currentUserRole === 'Owner';
+}
+function rcMoveToJob(receiptId) {
+  if (!rcCanMoveJob()) return;
+  const r = _rcReceipts.find(x => x.id === receiptId); if (!r) return;
+  const fromId = conCurrentJobId;
+  const closed = /complete|closed|cancel|lost|archiv/i;
+  const jobs = (conJobs || []).filter(j => j.id !== fromId && !String(j.id).startsWith('_'))
+    .sort((a, b) => (closed.test(a.status || '') - closed.test(b.status || '')) || String(b.jobNumber || '').localeCompare(String(a.jobNumber || '')));
+  const opts = jobs.map(j => `<option value="${esc(j.id)}">${esc((j.jobNumber ? j.jobNumber + ' · ' : '') + (j.name || j.clientName || j.address || 'Job'))}${closed.test(j.status || '') ? ' (closed)' : ''}</option>`).join('');
+  document.getElementById('rcMoveJobModal')?.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'rcMoveJobModal';
+  wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  wrap.innerHTML = `<div style="background:var(--panel,#111);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:460px;width:100%">
+    <div style="font-weight:700;margin-bottom:4px">Move receipt to another job</div>
+    <div class="small muted" style="margin-bottom:10px">${rcMoney(r.amount)}${r.vendor ? ' · ' + esc(r.vendor) : ''}${r.uploadedByName ? ' · ' + esc(r.uploadedByName) : ''}</div>
+    <input id="rcMoveJobFilter" placeholder="Type to search jobs…" style="width:100%;margin-bottom:8px" oninput="(function(v){v=v.toLowerCase();for(const o of document.getElementById('rcMoveJobSel').options){o.hidden=v&&!o.text.toLowerCase().includes(v)}})(this.value)">
+    <select id="rcMoveJobSel" size="8" style="width:100%">${opts}</select>
+    <div class="small muted" style="margin-top:8px">If it was logged as materials, that cost moves with it.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn" onclick="document.getElementById('rcMoveJobModal').remove()">Cancel</button>
+      <button class="btn primary" id="rcMoveJobGo" onclick="rcDoMoveToJob('${r.id}')">Move receipt</button>
+    </div></div>`;
+  document.body.appendChild(wrap);
+  document.getElementById('rcMoveJobFilter').focus();
+}
+async function rcDoMoveToJob(receiptId) {
+  if (!rcCanMoveJob()) return;
+  const fromId = conCurrentJobId;
+  const toId = document.getElementById('rcMoveJobSel')?.value;
+  if (!toId) { alert('Pick the job this receipt belongs to.'); return; }
+  const r = _rcReceipts.find(x => x.id === receiptId); if (!r) return;
+  const toJob = conJobs.find(j => j.id === toId);
+  const btn = document.getElementById('rcMoveJobGo'); if (btn) { btn.disabled = true; btn.textContent = 'Moving…'; }
+  try {
+    const fromRef = coll('jobs').doc(fromId), toRef = coll('jobs').doc(toId);
+    const { id, ...data } = r;
+    const moved = { ...data, jobId: toId, movedFromJobId: fromId, movedBy: conCurrentUser?.email || '', movedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    // Materials cost follows the receipt.
+    if (r.expenseId) {
+      const exSnap = await fromRef.collection('expenses').doc(r.expenseId).get().catch(() => null);
+      if (exSnap && exSnap.exists) {
+        const ex = exSnap.data();
+        const note = [toJob?.address, toJob?.jobNumber].filter(Boolean).join(' ') + (r.photoUrl ? ' · receipt ' + r.photoUrl : '');
+        const newEx = await toRef.collection('expenses').add({ ...ex, notes: note, movedFromJobId: fromId, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        moved.expenseId = newEx.id;
+        await fromRef.collection('expenses').doc(r.expenseId).delete();
+      } else { delete moved.expenseId; moved.loggedAsMaterials = false; }
+    }
+    await toRef.collection('receipts').doc(receiptId).set(moved);
+    await fromRef.collection('receipts').doc(receiptId).delete();
+    if (r.todoId) await coll('todos').doc(r.todoId).update({ jobId: toId, jobName: toJob?.name || '' }).catch(() => {});
+    document.getElementById('rcMoveJobModal')?.remove();
+    alert('Moved to ' + ((toJob?.jobNumber || '') + ' ' + (toJob?.name || '')).trim() + '.');
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Move receipt'; }
+    alert('Could not move: ' + e.message);
+  }
+}
+window.rcMoveToJob = rcMoveToJob; window.rcDoMoveToJob = rcDoMoveToJob;
 
 // From a job's Receipts tab: "this wasn't for the job" -> company expense.
 async function rcMoveToCompany(receiptId) {
