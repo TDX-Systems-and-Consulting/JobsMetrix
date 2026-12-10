@@ -41,10 +41,15 @@ const KL_ACTS = [
   { key: 'appt',    icon: '🤝', label: 'Appointment' },
   { key: 'lunch',   icon: '🍽', label: 'Lunch' },
   { key: 'hipshot', icon: '🎯', label: 'Hipshot' },
+  { key: 'marketing', icon: '📣', label: 'Marketing time' },
   { key: 'note',    icon: '📝', label: 'Note' },
 ];
 // Weekly goals from the 7 Pillars Scorecard (10/17/26 session)
-const KL_GOALS = { apptsLunches: 4, closed: 2, hipshots: 10 };
+const KL_GOALS = { apptsLunches: 4, closed: 2, hipshots: 10,
+  // EFFORT_SCORECARD_V1 (Travis 12/9/26): effort that leads to signed work, so
+  // marketing time counts the week it happens. 2027 plan: $52,700/week signed =
+  // 5% profit ($35,400/week = break-even); proposals ~2x that at a 50% close.
+  marketingHours: 10, conversations: 15, proposalsValue: 105000, signedValue: 52700 };
 
 let _klLeads = [];
 let _klUnsub = null;
@@ -276,13 +281,20 @@ function klScorecardHtml() {
   const cnt = (start, test) => { const end = start.getTime() + 7 * 864e5; return acts.filter(a => a.at >= start.getTime() && a.at < end && test(a)).length; };
   const closed = start => { const end = start.getTime() + 7 * 864e5; return leads.filter(l => l.wonAt >= start.getTime() && l.wonAt < end && (!who || (l.wonBy || l.owner || '').toLowerCase() === who)).length; };
   const newLeads = start => { const end = start.getTime() + 7 * 864e5; return leads.filter(l => (l.createdMs || 0) >= start.getTime() && (l.createdMs || 0) < end && (!who || (l.owner || '').toLowerCase() === who)).length; };
+  const hrs = (start) => { const end = start.getTime() + 7 * 864e5; return Math.round(acts.filter(a => a.type === 'marketing' && a.at >= start.getTime() && a.at < end).reduce((t, a) => t + (Number(a.hours) || 0), 0) * 10) / 10; };
+  const props = window._klProps || null;
+  const propSum = (start, test, when) => { if (!props) return '…'; const end = start.getTime() + 7 * 864e5; return props.filter(p => test(p) && p[when] >= start.getTime() && p[when] < end).reduce((t, p) => t + p.total, 0); };
   const rows = [
+    ['📣 Marketing hours', hrs, KL_GOALS.marketingHours],
+    ['Calls / texts / emails', s => cnt(s, a => ['call', 'text', 'email'].includes(a.type)), KL_GOALS.conversations],
     ['Sales appointments / lunches', s => cnt(s, a => a.type === 'appt' || a.type === 'lunch'), KL_GOALS.apptsLunches],
-    ['Sales closed', closed, KL_GOALS.closed],
     ['Hipshots', s => cnt(s, a => a.type === 'hipshot'), KL_GOALS.hipshots],
     ['New leads', newLeads, null],
-    ['Calls / texts / emails', s => cnt(s, a => ['call', 'text', 'email'].includes(a.type)), null],
+    ['Proposals sent ($)', s => propSum(s, p => true, 'sentMs'), KL_GOALS.proposalsValue, '$'],
+    ['Signed ($)', s => propSum(s, p => p.status === 'approved', 'signedMs'), KL_GOALS.signedValue, '$'],
+    ['Sales closed (leads marked Won)', closed, KL_GOALS.closed],
   ];
+  if (!props && !window._klPropsLoading) klLoadProposals();
   const cut = Date.now() - 90 * 864e5;
   const mine = l => !who || (l.owner || '').toLowerCase() === who;
   const won90 = leads.filter(l => l.stage === 'won' && (l.stageChangedAt || 0) >= cut && mine(l));
@@ -290,7 +302,7 @@ function klScorecardHtml() {
   const closeRate = (won90.length + lost90.length) ? won90.length / (won90.length + lost90.length) : null;
   const openVal = leads.filter(l => KL_OPEN.includes(l.stage) && mine(l)).reduce((s, l) => s + (Number(l.value) || 0), 0);
   const wk = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const cell = (v, goal) => { const c = goal == null ? 'var(--text)' : v >= goal ? '#1dbb87' : '#ef5350'; return `<td style="text-align:right;padding:8px;font-weight:800;color:${c}">${v}</td>`; };
+  const cell = (v, goal, unit) => { const c = goal == null || typeof v !== 'number' ? 'var(--text)' : v >= goal ? '#1dbb87' : '#ef5350'; return `<td style="text-align:right;padding:8px;font-weight:800;color:${c}">${unit === '$' && typeof v === 'number' ? klMoney(v) : v}</td>`; };
   return `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px">
       <div class="kt-card" style="padding:14px"><div style="font-size:1.4rem;font-weight:900;color:#a3f2d2">${klMoney(openVal)}</div><div class="small muted">Open pipeline</div></div>
@@ -301,6 +313,7 @@ function klScorecardHtml() {
       <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
         <div style="font-weight:800">📈 Weekly sales scorecard ${who ? '— ' + esc(klName(who)) : '— everyone'}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn-amber" style="padding:5px 10px;font-size:.78rem;font-weight:700" onclick="klQuickLog('marketing')">+ 📣 Marketing time</button>
           <button class="btn" style="padding:5px 10px;font-size:.78rem" onclick="klQuickLog('hipshot')">+ 🎯 Hipshot</button>
           <button class="btn" style="padding:5px 10px;font-size:.78rem" onclick="klQuickLog('lunch')">+ 🍽 Lunch</button>
           <button class="btn" style="padding:5px 10px;font-size:.78rem" onclick="klQuickLog('appt')">+ 🤝 Appointment</button>
@@ -308,18 +321,26 @@ function klScorecardHtml() {
       </div>
       <div style="overflow-x:auto"><table class="kt-table" style="width:100%;font-size:.84rem">
         <thead><tr><th style="text-align:left">Measure</th><th style="text-align:right">Goal</th>${weeks.map((w, i) => `<th style="text-align:right">${i === 0 ? 'This week' : 'Wk of ' + wk(w)}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map(([label, fn, goal]) => `<tr><td style="padding:8px">${label}</td><td style="text-align:right;padding:8px;color:var(--muted)">${goal == null ? '—' : goal}</td>${weeks.map(w => cell(fn(w), goal)).join('')}</tr>`).join('')}</tbody>
+        <tbody>${rows.map(([label, fn, goal, unit]) => `<tr><td style="padding:8px">${label}</td><td style="text-align:right;padding:8px;color:var(--muted)">${goal == null ? '—' : (unit === '$' ? klMoney(goal) : goal)}</td>${weeks.map(w => cell(fn(w), goal, unit)).join('')}</tr>`).join('')}</tbody>
       </table></div>
-      <div class="small muted" style="margin-top:8px">Goals from your company Scorecard. Green = hit, red = missed. Weeks run Monday–Sunday. Log activity from a lead's card, or use the quick buttons for ones not tied to a lead.</div>
+      <div class="small muted" style="margin-top:8px">Effort shows up the week it's done; signed work follows weeks later. 2027 plan: $52,700 signed a week = 5% profit, $35,400 = break-even. Goals from your company Scorecard. Green = hit, red = missed. Weeks run Monday–Sunday. Log activity from a lead's card, or use the quick buttons for ones not tied to a lead.</div>
     </div>`;
 }
 async function klQuickLog(type) {
   const label = (KL_ACTS.find(a => a.key === type) || {}).label || type;
-  const note = prompt(`${label} — who / where? (optional)`, '');
+  let hours = null;
+  if (type === 'marketing') {   // EFFORT_SCORECARD_V1
+    const h = prompt('Marketing time — how many hours?', '1');
+    if (h === null) return;
+    hours = Math.round((parseFloat(h) || 0) * 4) / 4;
+    if (!(hours > 0)) { alert('Type the hours as a number, like 2 or 1.5'); return; }
+  }
+  const note = prompt(type === 'marketing' ? 'What did you work on? (posts, flyers, networking, calls to realtors…)' : `${label} — who / where? (optional)`, '');
   if (note === null) return;
   const me = klMe();
   let log = _klLeads.find(l => l.isActivityLog && (l.owner || '').toLowerCase() === me);
   const entry = { type, note: note.trim(), at: Date.now(), by: me };
+  if (hours != null) entry.hours = hours;
   try {
     if (log) await coll('leads').doc(log.id).update({ activity: firebase.firestore.FieldValue.arrayUnion(entry), companyId: currentCompanyId });
     else await coll('leads').add({ isActivityLog: true, name: 'Activity log — ' + klName(me), owner: me, stage: 'log', activity: [entry], companyId: currentCompanyId, createdMs: Date.now() });
@@ -979,3 +1000,27 @@ Object.assign(window, { kl2ShowOutcomes, kl2Outcome, kl2DoneAction, kl2SeqCmd, k
     } else if (tries > 240) clearInterval(t);
   }, 500);
 })();
+
+
+// EFFORT_SCORECARD_V1: proposals sent / signed by week, from every job's proposals.
+async function klLoadProposals() {
+  window._klPropsLoading = true;
+  const ms = v => !v ? 0 : typeof v.toMillis === 'function' ? v.toMillis() : typeof v === 'number' ? v : (Date.parse(v) || 0);
+  const cut = Date.now() - 60 * 864e5, out = [];
+  try {
+    await Promise.all((typeof conJobs !== 'undefined' ? conJobs : []).map(async j => {
+      const s = await coll('jobs').doc(j.id).collection('proposals').get().catch(() => null);
+      if (!s) return;
+      s.forEach(d => {
+        const p = d.data(); if (!p.status || p.status === 'draft') return;
+        const sentMs = ms(p.sentAt) || ms(p.createdAt), signedMs = p.status === 'approved' ? (ms(p.respondedAt) || ms(p.signedAt) || ms(p.updatedAt)) : 0;
+        if (Math.max(sentMs, signedMs) < cut) return;
+        const total = Number((p.snapshot && p.snapshot.grandTotal) || 0) || (typeof getJobValue === 'function' ? Number(getJobValue(j)) || 0 : 0);
+        out.push({ jobId: j.id, status: p.status, sentMs, signedMs, total });
+      });
+    }));
+    window._klProps = out;
+  } finally { window._klPropsLoading = false; }
+  if (typeof klRender === 'function') { try { klRender(); } catch (e) {} }
+}
+window.klLoadProposals = klLoadProposals;

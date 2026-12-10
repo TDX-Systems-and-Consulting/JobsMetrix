@@ -27931,6 +27931,10 @@ const OP_AUTO = {
   salesAppts:     { label: 'Leads: appointments + lunches logged', match: /appointment|lunch/i },
   salesClosed:    { label: 'Leads: deals marked Won / Contract Signed', match: /sales closed|closed$/i },
   hipshots:       { label: 'Leads: hipshots logged', match: /hipshot/i },
+  marketingHours: { label: 'Leads: marketing hours logged', match: /marketing hours/i },
+  conversations:  { label: 'Leads: calls / texts / emails logged', match: /calls|conversations/i },
+  proposalsSent:  { label: 'Proposals sent this week ($)', match: /proposals sent/i },
+  signedValue:    { label: 'Signed this week ($)', match: /signed \$|\$ signed|signed \(\$\)/i },
 };
 let _opAutoAt = 0, _opAutoBusy = false, _opAutoLast = null;
 function opAutoDetect(m) {
@@ -28015,6 +28019,18 @@ async function opComputeAuto(keys) {
     });
     out.salesAppts = appts; out.hipshots = hips; out.salesClosed = won;
   }
+  if (need.has('marketingHours') || need.has('conversations')) {   // EFFORT_SCORECARD_V1
+    const leads = typeof _klLeads !== 'undefined' ? _klLeads : [];
+    let h = 0, c = 0;
+    leads.forEach(l => (l.activity || []).forEach(a => { if (a.at >= wr.startMs && a.at <= wr.endMs && a.by !== 'auto') { if (a.type === 'marketing') h += Number(a.hours) || 0; if (['call', 'text', 'email'].includes(a.type)) c++; } }));
+    out.marketingHours = Math.round(h * 10) / 10; out.conversations = c;
+  }
+  if (need.has('proposalsSent') || need.has('signedValue')) {
+    if (typeof klLoadProposals === 'function' && !window._klProps) await klLoadProposals();
+    let sent = 0, signed = 0;
+    (window._klProps || []).forEach(p => { if (p.sentMs >= wr.startMs && p.sentMs <= wr.endMs) sent += p.total; if (p.status === 'approved' && p.signedMs >= wr.startMs && p.signedMs <= wr.endMs) signed += p.total; });
+    out.proposalsSent = Math.round(sent); out.signedValue = Math.round(signed);
+  }
   return out;
 }
 async function opAutoFill(force) {
@@ -28025,6 +28041,22 @@ async function opAutoFill(force) {
     // One-time: link existing measurables to their source by name.
     for (const m of opData.metrics) {
       if (m.auto === undefined) { const k = opAutoDetect(m); await opColl('metrics').doc(m.id).update({ auto: k }).catch(() => {}); m.auto = k; }
+    }
+    // EFFORT_SCORECARD_V1 (12/9/26): add the effort measurables once.
+    if (isJTXDCompany()) {
+      const want = [
+        { auto: 'marketingHours', name: 'Marketing hours', owner: 'Jason', goal: 10, unit: '' },
+        { auto: 'conversations', name: 'Calls / texts / emails', owner: 'Jason', goal: 15, unit: '' },
+        { auto: 'proposalsSent', name: 'Proposals sent ($)', owner: 'Jason', goal: 105000, unit: '$' },
+        { auto: 'signedValue', name: 'Signed ($)', owner: 'Jason', goal: 52700, unit: '$' },
+      ];
+      let order = opData.metrics.reduce((mx, m) => Math.max(mx, Number(m.order) || 0), 0);
+      for (const w of want) {
+        if (opData.metrics.some(m => m.auto === w.auto)) continue;
+        const doc = { ...w, higherIsBetter: true, order: ++order, values: {}, createdAtMs: Date.now(), createdBy: 'JobsMetrix (effort scorecard)' };
+        const ref = await opColl('metrics').add(doc).catch(() => null);
+        if (ref) opData.metrics.push({ id: ref.id, ...doc });
+      }
     }
     const auto = opData.metrics.filter(m => m.auto && OP_AUTO[m.auto]);
     if (!auto.length) return;

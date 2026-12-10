@@ -5787,15 +5787,31 @@ async function buildL10Packet(companyId) {
   }));
   auto.missingReceipts = missing;
   const leadsSnap = await co.collection('leads').get().catch(() => null);
-  let appts = 0, hips = 0, won = 0; const newLeads = [];
+  let appts = 0, hips = 0, won = 0, mktHrs = 0, convos = 0; const newLeads = [];
   (leadsSnap ? leadsSnap.docs : []).forEach(d => {
     const l = d.data();
-    (l.activity || []).forEach(a => { if (a.at >= wr.startMs && a.at <= wr.endMs && a.by !== 'auto') { if (a.type === 'appt' || a.type === 'lunch') appts++; if (a.type === 'hipshot') hips++; } });
+    (l.activity || []).forEach(a => { if (a.at >= wr.startMs && a.at <= wr.endMs && a.by !== 'auto') { if (a.type === 'appt' || a.type === 'lunch') appts++; if (a.type === 'hipshot') hips++; if (a.type === 'marketing') mktHrs += Number(a.hours) || 0; if (['call', 'text', 'email'].includes(a.type)) convos++; } });
     if (!l.isActivityLog && l.wonAt >= wr.startMs && l.wonAt <= wr.endMs) won++;
     const c = l10Ms(l.createdAt) || ((l.activity || [])[0] || {}).at || 0;
     if (!l.isActivityLog && c >= wr.startMs && c <= wr.endMs) newLeads.push(l.name || l.contactName || l.company || 'New lead');
   });
   auto.salesAppts = appts; auto.hipshots = hips; auto.salesClosed = won;
+  // EFFORT_SCORECARD_V1: effort that leads to signed work, counted the week it happens.
+  let propSent = 0, propSentN = 0, signedVal = 0, signedN = 0;
+  await Promise.all(jobs.map(async j => {
+    const ps = await co.collection('jobs').doc(j.id).collection('proposals').get().catch(() => null);
+    (ps ? ps.docs : []).forEach(d => {
+      const p = d.data(); if (!p.status || p.status === 'draft') return;
+      const tot = Number((p.snapshot && p.snapshot.grandTotal) || 0) || jobVal(j);
+      const sent = l10Ms(p.sentAt) || l10Ms(p.createdAt);
+      if (sent >= wr.startMs && sent <= wr.endMs) { propSent += tot; propSentN++; }
+      const sg = p.status === 'approved' ? (l10Ms(p.respondedAt) || l10Ms(p.signedAt) || l10Ms(p.updatedAt)) : 0;
+      if (sg >= wr.startMs && sg <= wr.endMs) { signedVal += tot; signedN++; }
+    });
+  }));
+  auto.marketingHours = Math.round(mktHrs * 10) / 10; auto.conversations = convos;
+  auto.proposalsSent = Math.round(propSent); auto.signedValue = Math.round(signedVal);
+  const effort = { mktHrs: auto.marketingHours, convos, appts, hips, newLeads: newLeads.length, propSent, propSentN, signedVal, signedN };
 
   // Owner-portal data
   const op = co.collection('jobs').doc('_owner');
@@ -5841,6 +5857,11 @@ async function buildL10Packet(companyId) {
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#111;max-width:760px">
 <h1 style="font-size:22px;margin:0">Level 10 — Friday ${l10Esc(today)}</h1>
 <div style="color:#6b7280;font-size:13px">Week of ${wr.start} to ${wr.end} · prepared automatically by JobsMetrix</div>
+${h2('Sales effort this week')}
+<div style="font-size:12px;color:#6b7280;margin-bottom:6px">Effort counts the week it's done; signed work follows weeks later. 2027 plan: $52,700 signed a week = 5% profit, $35,400 = break-even.</div>
+<table style="width:100%;border-collapse:collapse"><tr><th ${th}>Measure</th><th ${th} style="text-align:right">Goal</th><th ${th} style="text-align:right">This week</th></tr>
+${[['📣 Marketing hours', effort.mktHrs, 10, false], ['Calls / texts / emails', effort.convos, 15, false], ['Appointments / lunches', effort.appts, 4, false], ['Hipshots', effort.hips, 10, false], ['New leads', effort.newLeads, null, false], ['Proposals sent (' + effort.propSentN + ')', effort.propSent, 105000, true], ['Signed (' + effort.signedN + ')', effort.signedVal, 52700, true]].map(([l, v, g, $]) => `<tr><td ${td}>${l10Esc(l)}</td><td ${tdr}>${g == null ? '—' : ($ ? l10Money(g) : g)}</td><td ${tdr}><b style="color:${g == null ? '#111' : v >= g ? '#059669' : '#dc2626'}">${$ ? l10Money(v) : v}</b></td></tr>`).join('')}
+</table>
 ${h2('At a glance')}
 <table cellspacing="6" style="width:100%"><tr>${kpi('Collected this week', l10Money(collectedWk))}${kpi('Owed on finished jobs', l10Money(owedFinished))}${kpi('All unpaid invoices', l10Money(arTotal))}${kpi('Sold, not yet invoiced', l10Money(soldNotInvoiced))}</tr></table>
 ${h2(`Scorecard · ${metrics.length - offTrack - blanks.length} on track · ${offTrack} off track`)}
