@@ -28109,13 +28109,13 @@ async function opAutoFill(force) {
     if (isJTXDCompany()) {
       const want = [
         { auto: 'marketingHours', name: 'Marketing hours', owner: 'Jason', goal: 10, unit: '' },
-        { auto: 'conversations', name: 'Calls / texts / emails', owner: 'Jason', goal: 15, unit: '' },
-        { auto: 'proposalsSent', name: 'Proposals sent ($)', owner: 'Jason', goal: 105000, unit: '$' },
+        { auto: 'proposalsSent', name: 'Proposals sent ($)', owner: 'Jason', goal: 81000, unit: '$' },
         { auto: 'signedValue', name: 'Signed ($)', owner: 'Jason', goal: 52700, unit: '$' },
       ];
       let order = opData.metrics.reduce((mx, m) => Math.max(mx, Number(m.order) || 0), 0);
+      const allM = await opColl('metrics').get().then(sn => sn.docs.map(d => d.data())).catch(() => opData.metrics);
       for (const w of want) {
-        if (opData.metrics.some(m => m.auto === w.auto)) continue;
+        if (allM.some(m => m.auto === w.auto)) continue;
         const doc = { ...w, higherIsBetter: true, order: ++order, values: {}, createdAtMs: Date.now(), createdBy: 'JobsMetrix (effort scorecard)' };
         const ref = await opColl('metrics').add(doc).catch(() => null);
         if (ref) opData.metrics.push({ id: ref.id, ...doc });

@@ -49,7 +49,7 @@ const KL_GOALS = { apptsLunches: 4, closed: 2, hipshots: 10,
   // EFFORT_SCORECARD_V1 (Travis 12/9/26): effort that leads to signed work, so
   // marketing time counts the week it happens. 2027 plan: $52,700/week signed =
   // 5% profit ($35,400/week = break-even); proposals ~2x that at a 50% close.
-  marketingHours: 10, conversations: 15, proposalsValue: 105000, signedValue: 52700 };
+  marketingHours: 10, conversations: 15, proposalsValue: 81000, signedValue: 52700 };   // proposals: $52,700 ÷ 65% real close rate (by $, last 6 months)
 
 let _klLeads = [];
 let _klUnsub = null;
