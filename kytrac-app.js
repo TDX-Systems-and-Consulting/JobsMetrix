@@ -1398,6 +1398,7 @@ function openNewJobModal() {
   // Generated immediately so it's visible before the user's even typed
   // anything else, not silently assigned after save.
   document.getElementById('jobName').value = conGenJobNumber();
+  refSetJob('', '');
   document.getElementById('jobStatus').value = 'New Lead';
   document.getElementById('jobType').value = 'Residential Remodel';
   document.getElementById('jobStartDate').value = '';
@@ -1420,6 +1421,10 @@ function saveJob(openEstimate) {
   // slip the user didn't cause.
   const finalName = name || conGenJobNumber();
   if (!client) { alert('Client name is required.'); return; }
+  const leadSource = document.getElementById('jobLeadSource')?.value || '';
+  const referredBy = leadSource === 'Referral' ? (document.getElementById('jobReferredBy')?.value.trim() || '') : '';
+  if (!conEditingJobId && !leadSource) { alert('Where did they hear about us? Pick one before saving the job.'); document.getElementById('jobLeadSource')?.focus(); return; }
+  if (leadSource === 'Referral' && !referredBy) { alert('Who referred them? Enter the name of the person who sent this customer.'); document.getElementById('jobReferredBy')?.focus(); return; }
 
   const newStatus = document.getElementById('jobStatus').value;
   let closedLostReason = null;
@@ -1449,9 +1454,16 @@ function saveJob(openEstimate) {
     pm: document.getElementById('jobPM').value.trim(),
     notes: document.getElementById('jobNotes').value.trim(),
     crew: getSelectedCrew(),
+    ...(leadSource ? { leadSource, referredBy } : {}),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
     updatedBy: conCurrentUser ? conCurrentUser.email : 'unknown'
   };
+  // Fill the customer's source too if it was never set.
+  try {
+    const cid = document.getElementById('jobCustomerId')?.value;
+    const cu = allCustomers.find(c => c.id === cid || c.name === client);
+    if (cu && leadSource && !cu.source) coll('customers').doc(cu.id).update({ source: leadSource, referredBy }).catch(() => {});
+  } catch (e) {}
 
   if (conEditingJobId) {
     const existingJob = conJobs.find(j => j.id === conEditingJobId);
@@ -1517,6 +1529,7 @@ function prefillNewJobForCustomerData(customer) {
   document.getElementById('jobPhone').value = customer.phone || '';
   document.getElementById('jobEmail').value = customer.email || '';
   document.getElementById('jobAddress').value = customer.address || '';
+  refSetJob(customer.source || '', customer.referredBy || '');
   const addresses = (customer.addresses && customer.addresses.length) ? customer.addresses : (customer.address ? [customer.address] : []);
   const pickerRow = document.getElementById('jobAddressPickerRow');
   const picker = document.getElementById('jobAddressPicker');
@@ -4042,6 +4055,7 @@ function editCurrentJob() {
   if (pickerRow1) pickerRow1.style.display = 'none';
   kClose('jobDetailModal');
   initJobAddressAutocomplete();
+  { const cu = allCustomers.find(c => c.id === job.customerId || c.name === job.client) || {}; refSetJob(job.leadSource || cu.source || '', job.referredBy || cu.referredBy || ''); }
   kOpen('newJobModal');
 }
 
@@ -17575,6 +17589,7 @@ function openCustomerModal(id) {
   renderCustomerAddressRows(customer?.addresses && customer.addresses.length ? customer.addresses : (customer?.address ? [customer.address] : ['']));
   setVal('custSource', customer?.source);
   setVal('custReferredBy', customer?.referredBy);
+  refToggle('custSource', 'custReferredByRow');
   setVal('custType', customer?.type || 'Homeowner');
   setVal('custNotes', customer?.notes);
 
@@ -17587,6 +17602,7 @@ function saveCustomer(goToNewJob) {
   if (!conDb) return;
   const name = document.getElementById('custName')?.value.trim();
   if (!name) { alert('Name is required.'); return; }
+  if (document.getElementById('custSource')?.value === 'Referral' && !document.getElementById('custReferredBy')?.value.trim()) { alert('Who referred them? Enter the name of the person who sent this customer.'); document.getElementById('custReferredBy')?.focus(); return; }
   const id = document.getElementById('customerId')?.value;
 
   const addresses = getCustomerAddressesFromForm();
@@ -17598,7 +17614,7 @@ function saveCustomer(goToNewJob) {
     addresses,
     address: addresses[0] || '', // kept in sync for any code still reading the single legacy field
     source: document.getElementById('custSource')?.value || '',
-    referredBy: document.getElementById('custReferredBy')?.value.trim() || '',
+    referredBy: (document.getElementById('custSource')?.value === 'Referral' ? document.getElementById('custReferredBy')?.value.trim() : '') || '',
     type: document.getElementById('custType')?.value || 'Homeowner',
     notes: document.getElementById('custNotes')?.value.trim() || '',
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -22960,6 +22976,7 @@ function renderActiveReport() {
     case 'jobs': renderJobsPnLReport(el, jobs); break;
     case 'pipeline': renderPipelineReport(el); break;
     case 'time': renderTimeReport(el); break; // TIME_REPORT_V1
+    case 'referrals': renderReferralReport(el); break; // REFERRALS_V1
     case 'invoices': renderInvoicesReport(el, f); break;
     case 'vendors': renderVendorsReport(el); break;
     case 'eos': renderEOSReport(el); break;
@@ -23562,6 +23579,55 @@ function deleteIssue(id) {
 }
 window.deleteIssue = deleteIssue;
 
+
+// REFERRALS_V1 (Travis 12/11/26): "Where did they hear about us?" is required
+// on every new job; Referral asks who referred them. Referral report by week
+// or month: who sent us work, how many jobs, what signed.
+function refToggle(selId, rowId) { const v = document.getElementById(selId)?.value; const r = document.getElementById(rowId); if (r) r.style.display = v === 'Referral' ? '' : 'none'; }
+function refSetJob(src, by) { const a = document.getElementById('jobLeadSource'), b = document.getElementById('jobReferredBy'); if (a) a.value = src || ''; if (b) b.value = by || ''; refToggle('jobLeadSource', 'jobReferredByRow'); }
+let _refMode = 'month', _refOff = 0;
+function refJobDate(j) { const t = j.createdAt; const d = t && t.toDate ? t.toDate() : (t && t.seconds ? new Date(t.seconds * 1000) : null); return d ? d.toISOString().slice(0, 10) : (j.appointmentSetDate || j.startDate || ''); }
+function refSourceOf(j) { if (j.leadSource) return { src: j.leadSource, by: j.referredBy || '' }; const c = allCustomers.find(x => x.id === j.customerId || x.name === j.client) || {}; return { src: c.source || 'Not recorded', by: c.referredBy || '' }; }
+function renderReferralReport(el) {
+  el = el || document.getElementById('reportContent'); if (!el) return;
+  const now = new Date(); let s0, e0, label;
+  if (_refMode === 'week') { s0 = new Date(now); s0.setDate(now.getDate() - ((now.getDay() + 6) % 7) + 7 * _refOff); e0 = new Date(s0); e0.setDate(s0.getDate() + 6); label = 'Week of ' + s0.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' – ' + e0.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  else if (_refMode === 'month') { s0 = new Date(now.getFullYear(), now.getMonth() + _refOff, 1); e0 = new Date(s0.getFullYear(), s0.getMonth() + 1, 0); label = s0.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); }
+  else { s0 = new Date(now.getFullYear() + _refOff, 0, 1); e0 = new Date(now.getFullYear() + _refOff, 11, 31); label = String(s0.getFullYear()); }
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const a = iso(s0), b = iso(e0);
+  const jobs = conJobs.filter(j => { const d = refJobDate(j); return d && d >= a && d <= b; });
+  const signedRe = /new lead|appointment|building estimate|submitted|lost/i;
+  const money = v => '$' + Math.round(v).toLocaleString();
+  const seeMoney = typeof canViewJobMoney === 'function' ? canViewJobMoney() : true;
+  const bySrc = {}, byRef = {};
+  jobs.forEach(j => { const { src, by } = refSourceOf(j); const v = Number(getJobValueOrEstimate(j)) || 0; const signed = !signedRe.test(j.status || '');
+    const S = bySrc[src] = bySrc[src] || { n: 0, signed: 0, val: 0 }; S.n++; if (signed) { S.signed++; S.val += v; }
+    if (src === 'Referral') { const k = by || 'Referrer not recorded'; (byRef[k] = byRef[k] || []).push({ j, v, signed }); } });
+  const seg = (k, l) => `<button class="btn" onclick="_refMode='${k}';_refOff=0;renderReferralReport()" style="${_refMode === k ? 'background:var(--amber);color:#111;border-color:var(--amber);font-weight:800' : ''}">${l}</button>`;
+  const refN = Object.values(byRef).reduce((s, l) => s + l.length, 0);
+  el.innerHTML = `<div class="kt-card" style="padding:12px 14px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      ${seg('week', 'Week')}${seg('month', 'Month')}${seg('year', 'Year')}
+      <button class="btn" onclick="_refOff--;renderReferralReport()">‹ Previous</button><div style="font-weight:800;min-width:170px;text-align:center">${esc(label)}</div><button class="btn" onclick="_refOff=Math.min(0,_refOff+1);renderReferralReport()" ${_refOff >= 0 ? 'disabled' : ''}>Next ›</button>
+      <button class="btn-amber" style="margin-left:auto;padding:6px 12px;font-weight:800" onclick="refExport()">⬇ Export CSV</button></div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px">
+      ${kpiCard('New jobs / leads', jobs.length, 'var(--amber)')}${kpiCard('From referrals', refN, '#1dbb87')}${kpiCard('Referral share', jobs.length ? Math.round(refN / jobs.length * 100) + '%' : '—', '#3b82f6')}</div>
+    <div class="kt-card" style="padding:12px 14px;margin-bottom:12px"><div style="font-weight:900;margin-bottom:6px">🤝 Who referred us</div>
+      ${Object.keys(byRef).length ? Object.entries(byRef).sort((x, y) => y[1].length - x[1].length).map(([k, l]) => `<div style="padding:8px 0;border-top:1px solid var(--line)">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="font-weight:800">${esc(k)}</div><div class="small">${l.length} job${l.length === 1 ? '' : 's'} · ${l.filter(x => x.signed).length} signed${seeMoney ? ' · ' + money(l.filter(x => x.signed).reduce((s, x) => s + x.v, 0)) + ' signed' : ''}</div></div>
+        ${l.map(x => `<div class="small muted" style="cursor:pointer;padding-left:10px" onclick="openJobDetail('${x.j.id}')">→ ${esc(x.j.client || '')} · ${esc(String(x.j.address || x.j.name || '').split(',')[0])} · ${esc(x.j.status || '')}${seeMoney && x.v ? ' · ' + money(x.v) : ''}</div>`).join('')}</div>`).join('') : '<div class="small muted">No referral jobs in this period.</div>'}</div>
+    <div class="kt-card" style="padding:12px 14px"><div style="font-weight:900;margin-bottom:6px">Where every job came from</div>
+      <table style="width:100%;border-collapse:collapse;font-size:.85rem"><thead><tr class="small muted"><th style="text-align:left;padding:4px 6px">Source</th><th style="text-align:right;padding:4px 6px">Jobs</th><th style="text-align:right;padding:4px 6px">Signed</th>${seeMoney ? '<th style="text-align:right;padding:4px 6px">Signed $</th>' : ''}</tr></thead><tbody>
+      ${Object.entries(bySrc).sort((x, y) => y[1].n - x[1].n).map(([k, v]) => `<tr style="border-top:1px solid var(--line)"><td style="padding:5px 6px">${esc(k)}</td><td style="padding:5px 6px;text-align:right">${v.n}</td><td style="padding:5px 6px;text-align:right">${v.signed}</td>${seeMoney ? `<td style="padding:5px 6px;text-align:right">${money(v.val)}</td>` : ''}</tr>`).join('') || '<tr><td class="small muted" style="padding:6px">No jobs created in this period.</td></tr>'}</tbody></table>
+      <div class="small muted" style="margin-top:6px">Counted by the date each job was created. Jobs from before this rule use the customer's source when the job has none.</div></div>`;
+  window._refLast = { jobs, label };
+}
+function refExport() {
+  const L = window._refLast || { jobs: [] }; const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const csv = ['Created,Job,Customer,Address,Status,Source,Referred by,Value'].concat(L.jobs.map(j => { const { src, by } = refSourceOf(j); return [refJobDate(j), j.jobNumber || j.name || '', j.client || '', j.address || '', j.status || '', src, by, Math.round(Number(getJobValueOrEstimate(j)) || 0)].map(q).join(','); })).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Referrals_' + String(L.label).replace(/[^A-Za-z0-9]+/g, '_') + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+Object.assign(window, { refToggle, refSetJob, renderReferralReport, refExport });
 
 // TIME_REPORT_V1 (Travis 12/11/26): time report by crew member or by job,
 // any date range, every day broken out, with totals and CSV export.
@@ -37598,6 +37664,7 @@ function jobPickCustomer(id) {
   document.getElementById('jobClient').value = c.name || '';
   document.getElementById('jobPhone').value = c.phone || '';
   document.getElementById('jobEmail').value = c.email || '';
+  if (!document.getElementById('jobLeadSource')?.value) refSetJob(c.source || '', c.referredBy || '');
   const addresses = (c.addresses && c.addresses.length) ? c.addresses : (c.address ? [c.address] : []);
   const pickerRow = document.getElementById('jobAddressPickerRow');
   const picker = document.getElementById('jobAddressPicker');
