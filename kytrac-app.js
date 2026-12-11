@@ -40880,7 +40880,7 @@ function jobriOpen() {
   setTimeout(() => document.getElementById('jobriInput')?.focus(), 50);
 }
 function jobriFmt(t) {
-  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  return esc(t).replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
 }
 function jobriRender() {
   const log = document.getElementById('jobriLog'); if (!log) return;
