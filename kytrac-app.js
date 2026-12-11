@@ -8024,6 +8024,24 @@ function subPayDaysCalc() {
   if (d > 0 && r > 0) { const a = document.getElementById('subPayAmount'); if (a) { a.value = (Math.round(d * r * 100) / 100).toFixed(2); if (typeof onSubPayAmountInput === 'function') onSubPayAmountInput(); } }
 }
 window.subPayDaysCalc = subPayDaysCalc;
+// SUB_AGREEMENT_GATE_V1 (Travis 12/11/26): no signed subcontractor agreement,
+// no payment. Recording an agreed amount is fine; marking anything Paid needs a
+// signed agreement on the job -- for that sub when one can be matched by name.
+async function subAgreementGate(jobId, subName, subKey) {
+  let ags = [];
+  try { const s = await coll('jobs').doc(jobId).collection('subAgreements').get(); ags = s.docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { return { ok: true }; }
+  const norm = x => String(x || '').toLowerCase().replace(/\b(llc|inc|co|corp)\b/g, '').replace(/[^a-z0-9]/g, '');
+  const signed = ags.filter(a => a.status === 'signed');
+  const pending = ags.filter(a => a.status === 'pending');
+  const n = norm(subName);
+  const mine = a => (subKey && a.subId === subKey) || (n && norm(a.subName) && (norm(a.subName).includes(n) || n.includes(norm(a.subName))));
+  if (signed.some(mine) || (signed.length && !subName)) return { ok: true };
+  if (pending.some(mine)) return { ok: false, msg: `The subcontractor agreement for ${subName} was sent but isn't signed yet.\n\nCannot pay until it's signed. Open the job's Subs tab and tap ✍️ Agreement to resend it.` };
+  if (!signed.length) return { ok: false, msg: `You have no signed subcontractor agreement on this job.\n\nCannot pay ${subName || 'the subcontractor'} until an agreement is sent and signed. Open the job's Subs tab and tap ✍️ Agreement.` };
+  return { ok: false, msg: `There's no signed subcontractor agreement for ${subName} on this job (signed: ${signed.map(a => a.subName).join(', ')}).\n\nCannot pay until ${subName} has a signed agreement. Open the job's Subs tab and tap ✍️ Agreement.` };
+}
+window.subAgreementGate = subAgreementGate;
+
 async function saveSubcontractorPayment() {
   const jobId = conCurrentJobId;
   if (!jobId) { alert('No job open.'); return; }
@@ -8061,6 +8079,10 @@ async function saveSubcontractorPayment() {
   }
 
   const payId = document.getElementById('subPayId')?.value;
+  if ((document.getElementById('subPayStatus')?.value || 'Agreed') === 'Paid') {
+    const g = await subAgreementGate(jobId, subName, subKey);
+    if (!g.ok) { alert(g.msg); return; }
+  }
   const data = {
     subKey, subName, desc, amount,
     date: document.getElementById('subPayDate')?.value || new Date().toISOString().split('T')[0],
@@ -18578,6 +18600,9 @@ async function crewRecordWeek(btn) {
   if (!toRecord.length) { alert('Nothing to record: day-rate pay only (hourly crew are already counted in job cost from their hours).'); return; }
   const missing = rows.filter(r => r.daily && !r.rate).map(r => r.person);
   if (missing.length && !confirm('No pay rate set for: ' + [...new Set(missing)].join(', ') + '. They will be skipped. Continue?')) return;
+  const noAg = [];
+  for (const jid of [...new Set(toRecord.map(r => r.jobId))]) { const g = await subAgreementGate(jid, '', ''); if (!g.ok) { const j = conJobs.find(x => x.id === jid); noAg.push(j ? jobTitle(j) : jid); } }
+  if (noAg.length) { alert('You have no signed subcontractor agreement on: ' + noAg.join(', ') + '.\n\nCannot record crew pay for ' + (noAg.length === 1 ? 'that job' : 'those jobs') + ' until an agreement is sent and signed (job → Subs tab → ✍️ Agreement).'); return; }
   if (!confirm(`Record ${toRecord.length} crew pay line${toRecord.length === 1 ? '' : 's'} for ${wk.label} as paid?`)) return;
   if (btn) { btn.disabled = true; btn.textContent = 'Recording…'; }
   let added = 0, skipped = 0;
