@@ -23659,9 +23659,9 @@ async function renderTimeReport(el) {
   const seg = (k, l) => `<button class="btn" onclick="_trBy='${k}';_trPick='';renderTimeReport()" style="${_trBy === k ? 'background:var(--amber);color:#111;border-color:var(--amber);font-weight:800' : ''}">${l}</button>`;
   el.innerHTML = `<div class="kt-card" style="padding:12px 14px;margin-bottom:12px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       ${seg('person', '👷 By crew member')}${seg('job', '🔧 By job')}
-      <select style="${inp};min-width:200px" onchange="_trPick=this.value;renderTimeReport()"><option value="">${_trBy === 'person' ? 'Everyone' : 'All jobs'}</option>${keys.map(k => `<option ${k === _trPick ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
-      <span class="small muted">From</span><input type="date" value="${_trFrom}" style="${inp}" onchange="_trFrom=this.value;renderTimeReport()">
-      <span class="small muted">to</span><input type="date" value="${_trTo}" style="${inp}" onchange="_trTo=this.value;renderTimeReport()">
+      <select style="${inp};width:auto;min-width:200px" onchange="_trPick=this.value;renderTimeReport()"><option value="">${_trBy === 'person' ? 'Everyone' : 'All jobs'}</option>${keys.map(k => `<option ${k === _trPick ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
+      <span class="small muted">From</span><input type="date" value="${_trFrom}" style="${inp};width:auto" onchange="_trFrom=this.value;renderTimeReport()">
+      <span class="small muted">to</span><input type="date" value="${_trTo}" style="${inp};width:auto" onchange="_trTo=this.value;renderTimeReport()">
       <button class="btn" onclick="trQuick('week')">This week</button><button class="btn" onclick="trQuick('last')">Last week</button><button class="btn" onclick="trQuick('month')">This month</button>
       <button class="btn-amber" style="margin-left:auto;padding:6px 12px;font-weight:800" onclick="trExport()">⬇ Export CSV</button></div></div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px">
@@ -40933,6 +40933,18 @@ function jobriCatalogMatches(q, history) {
       const unit = (e.materials && e.materials.unit) || (e.labor && e.labor.unit) || '';
       out.push({ score, name: String(e.name || '').slice(0, 140), trade: e.costCodeName || '', unit, price: seeMoney && price ? Math.round(price * 100) / 100 : null, laborIncluded: !!e.labor });
     }));
+    // Smart Add bundles (Good / Better / Best), e.g. Countertop Install -> laminate / stone.
+    const TIER = { low: 'Good', mid: 'Better', high: 'Best' };
+    try {
+      Object.entries(typeof TIERED_BUNDLES !== 'undefined' ? TIERED_BUNDLES : {}).forEach(([trade, bundles]) => (bundles || []).forEach(b => Object.entries(b.tiers || {}).forEach(([tk, t]) => {
+        const lines = t.lines || [];
+        const hay = (trade + ' ' + (b.name || '') + ' ' + (b.desc || '') + ' ' + (t.label || '') + ' ' + lines.map(l => l.desc).join(' ')).toLowerCase();
+        const score = words.reduce((n, w) => n + (hay.includes(w) ? 2 : 0), 0);
+        if (!score) return;
+        const price = lines.reduce((a, l) => a + (Number(l.unitPrice) || 0) * (Number(l.qty) || 1), 0);
+        out.push({ score: score + 1, name: `${b.name}: ${TIER[tk] || tk} — ${t.label || ''}`.slice(0, 140), trade: trade.replace(/^\d+\s*/, ''), unit: 'bundle', price: seeMoney && price ? Math.round(price * 100) / 100 : null, laborIncluded: lines.some(l => l.type === 'labor'), includes: lines.map(l => l.desc).join(', ').slice(0, 160) });
+      })));
+    } catch (e) {}
     return out.sort((a, b) => b.score - a.score).slice(0, 30).map(({ score, ...r }) => r);
   } catch (e) { return []; }
 }
