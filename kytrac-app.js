@@ -25724,23 +25724,31 @@ async function getJobActualInputs(job, est, opts) {
 
   // Subs: agreed amounts
   let subsTab = 0;
-  if (subsSnap) subsSnap.forEach(d => { const s = d.data(); if (!/declin|cancel/i.test(s.status || '')) subsTab += num(s.amount); });
-  const byKey = {}; let subPaid = 0, payTotal = 0, payCount = 0;
+  if (subsSnap) subsSnap.forEach(d => { const s = d.data(); if (!/declin|cancel/i.test(s.status || '') && !/7\s*pillars\s*contracting/i.test(s.name || '')) subsTab += num(s.amount); });
+  // PARTNER_PAY_NOT_SUB_V1 (Travis 12/11/26): payments to 7 Pillars Contracting
+  // LLC are Jason's pay (already shown as Jason Total Pay), not subcontractor
+  // labor -- counting them here double-counted Jason on every job.
+  const isPartnerPay = nm => /7\s*pillars\s*contracting/i.test(nm || '');
+  const partnerIds = new Set((Array.isArray(allContractors) ? allContractors : []).filter(c => isPartnerPay(c.name)).map(c => c.id));
+  const byKey = {}; let subPaid = 0, payTotal = 0, payCount = 0, partnerPaid = 0;
   if (payDocs) payDocs.forEach(d => {
     const p = d.data(); if (/cancel|void/i.test(p.status || '')) return;
+    if (isPartnerPay(p.subName) || partnerIds.has(p.subKey)) { if (p.status === 'Paid') partnerPaid += num(p.amount); return; }
     const k = p.subKey || ('name:' + (p.subName || '?'));
     byKey[k] = (byKey[k] || 0) + num(p.amount);
     payTotal += num(p.amount); payCount++;
     if (p.status === 'Paid') subPaid += num(p.amount);
   });
   (Array.isArray(allContractors) ? allContractors : []).forEach(c => {
+    if (partnerIds.has(c.id)) return;
     const t = num(c.contractorJobTotals && c.contractorJobTotals[jobId]);
     if (t) byKey[c.id] = Math.max(byKey[c.id] || 0, t);
   });
   const subsPay = Object.values(byKey).reduce((a, b) => a + b, 0);
   const subCommitted = Math.max(subsTab, subsPay);
   const subEstimate = labPrice * JTXD_LOCKED_RATES.realLaborCostPct;
-  Object.assign(info, { subCommitted, subPaid, subEstimate, subFromEstimate: !subCommitted });
+  Object.assign(info, { subCommitted, subPaid, subEstimate, subFromEstimate: !subCommitted, partnerPaid });
+  if (partnerPaid) info.notes.push(`Jason (7 Pillars Contracting LLC): ${fhMoney(partnerPaid)} paid — counted as Jason's pay, not sub labor`);
   // SUBPAY_NOTE_V2: say where the agreed number comes from and how much is actually marked Paid
   if (subCommitted) info.notes.push(`Subs: ${fhMoney(subCommitted)} agreed${subsTab >= subsPay ? ' (Subs tab)' : ' (contractor job totals)'} · ${payCount} payment${payCount === 1 ? '' : 's'} entered = ${fhMoney(payTotal)} · ${fhMoney(subPaid)} marked Paid${payTotal > subPaid + 1 ? ' (mark each one Paid once the money goes out)' : ''}${subCommitted > subEstimate + 1 ? ' — ' + fhMoney(subCommitted - subEstimate) + ' OVER the 60% budget' : ''}`);
   else info.notes.push('Subs: no agreed amount entered yet — Actual uses the 60% estimate');
