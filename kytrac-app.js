@@ -22959,7 +22959,7 @@ function renderActiveReport() {
     case 'overview': renderOverviewReport(el, jobs, f); break;
     case 'jobs': renderJobsPnLReport(el, jobs); break;
     case 'pipeline': renderPipelineReport(el); break;
-    case 'time': renderLaborReport(el, f); break;
+    case 'time': renderTimeReport(el); break; // TIME_REPORT_V1
     case 'invoices': renderInvoicesReport(el, f); break;
     case 'vendors': renderVendorsReport(el); break;
     case 'eos': renderEOSReport(el); break;
@@ -23562,6 +23562,72 @@ function deleteIssue(id) {
 }
 window.deleteIssue = deleteIssue;
 
+
+// TIME_REPORT_V1 (Travis 12/11/26): time report by crew member or by job,
+// any date range, every day broken out, with totals and CSV export.
+let _trBy = 'person', _trPick = '', _trFrom = '', _trTo = '', _trRows = [];
+function trDefaultRange() { const t = new Date(); const f = new Date(t - 13 * 864e5); return [f.toISOString().slice(0, 10), t.toISOString().slice(0, 10)]; }
+function trPerson(e) { return e.userName || e.userEmail || 'Unknown'; }
+function trJob(e) { const j = conJobs.find(x => x.id === e.jobId); return j ? jobTitle(j) : (e.jobName || (e.jobId === (typeof OFFICE_CLOCK_ID !== 'undefined' ? OFFICE_CLOCK_ID : '') ? 'Office' : 'No job')); }
+function trHours(e) { if (e.hours) return Number(e.hours) || 0; if (e.clockInISO && !e.clockOutISO) return Math.max(0, (Date.now() - new Date(e.clockInISO)) / 36e5); return 0; }
+async function renderTimeReport(el) {
+  el = el || document.getElementById('reportContent'); if (!el) return;
+  if (!_trFrom) [_trFrom, _trTo] = trDefaultRange();
+  el.innerHTML = '<div class="small muted" style="padding:20px">Loading time…</div>';
+  try {
+    const snap = await coll('timeentries').where('date', '>=', _trFrom).where('date', '<=', _trTo).get();
+    _trRows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (e) { el.innerHTML = '<div style="padding:20px;color:#ef5350">Could not load time: ' + esc(e.message) + '</div>'; return; }
+  const keyOf = e => _trBy === 'person' ? trPerson(e) : trJob(e);
+  const otherOf = e => _trBy === 'person' ? trJob(e) : trPerson(e);
+  const keys = [...new Set(_trRows.map(keyOf))].sort();
+  if (_trPick && !keys.includes(_trPick)) _trPick = '';
+  const rows = _trRows.filter(e => !_trPick || keyOf(e) === _trPick).sort((a, b) => keyOf(a).localeCompare(keyOf(b)) || String(a.date).localeCompare(String(b.date)) || String(a.clockInISO || '').localeCompare(String(b.clockInISO || '')));
+  const groups = {}; rows.forEach(e => { (groups[keyOf(e)] = groups[keyOf(e)] || []).push(e); });
+  const tot = rows.reduce((s, e) => s + trHours(e), 0);
+  const days = new Set(rows.map(e => e.date)).size;
+  const tm = iso => iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
+  const inp = 'padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--input-bg);color:var(--text);font-size:.85rem';
+  const seg = (k, l) => `<button class="btn" onclick="_trBy='${k}';_trPick='';renderTimeReport()" style="${_trBy === k ? 'background:var(--amber);color:#111;border-color:var(--amber);font-weight:800' : ''}">${l}</button>`;
+  el.innerHTML = `<div class="kt-card" style="padding:12px 14px;margin-bottom:12px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      ${seg('person', '👷 By crew member')}${seg('job', '🔧 By job')}
+      <select style="${inp};min-width:200px" onchange="_trPick=this.value;renderTimeReport()"><option value="">${_trBy === 'person' ? 'Everyone' : 'All jobs'}</option>${keys.map(k => `<option ${k === _trPick ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
+      <span class="small muted">From</span><input type="date" value="${_trFrom}" style="${inp}" onchange="_trFrom=this.value;renderTimeReport()">
+      <span class="small muted">to</span><input type="date" value="${_trTo}" style="${inp}" onchange="_trTo=this.value;renderTimeReport()">
+      <button class="btn" onclick="trQuick('week')">This week</button><button class="btn" onclick="trQuick('last')">Last week</button><button class="btn" onclick="trQuick('month')">This month</button>
+      <button class="btn-amber" style="margin-left:auto;padding:6px 12px;font-weight:800" onclick="trExport()">⬇ Export CSV</button></div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px">
+      ${kpiCard('Total hours', tot.toFixed(1) + 'h', 'var(--amber)')}${kpiCard('Days with time', days, '#3b82f6')}${kpiCard(_trBy === 'person' ? 'Crew members' : 'Jobs', Object.keys(groups).length, '#eaf0fb')}</div>
+    ${Object.keys(groups).length ? Object.entries(groups).map(([k, list]) => {
+      const h = list.reduce((s, e) => s + trHours(e), 0);
+      const sub = {}; list.forEach(e => sub[otherOf(e)] = (sub[otherOf(e)] || 0) + trHours(e));
+      const byDay = {}; list.forEach(e => (byDay[e.date] = byDay[e.date] || []).push(e));
+      return `<div class="kt-card" style="padding:12px 14px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="font-weight:900;font-size:1.02rem">${esc(k)}</div><div style="font-weight:900;color:var(--amber)">${h.toFixed(1)}h · ${Object.keys(byDay).length} day${Object.keys(byDay).length === 1 ? '' : 's'}</div></div>
+        <div class="small muted" style="margin:3px 0 8px">${Object.entries(sub).sort((a, b) => b[1] - a[1]).map(([n, v]) => esc(n) + ' ' + v.toFixed(1) + 'h').join(' · ')}</div>
+        <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.82rem"><thead><tr class="small muted"><th style="text-align:left;padding:4px 6px">Date</th><th style="text-align:left;padding:4px 6px">${_trBy === 'person' ? 'Job' : 'Crew member'}</th><th style="text-align:left;padding:4px 6px">In</th><th style="text-align:left;padding:4px 6px">Out</th><th style="text-align:right;padding:4px 6px">Hours</th><th style="text-align:right;padding:4px 6px">Day total</th></tr></thead><tbody>
+        ${Object.entries(byDay).map(([d, es]) => es.map((e, i) => `<tr style="border-top:1px solid var(--line)"><td style="padding:5px 6px;white-space:nowrap">${i ? '' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</td><td style="padding:5px 6px">${esc(otherOf(e))}${e.offSite ? ' <span style="color:#ef5350;font-size:.68rem;font-weight:800">OFF-SITE</span>' : ''}</td><td style="padding:5px 6px">${tm(e.clockInISO) || '<span class="muted">manual</span>'}</td><td style="padding:5px 6px">${e.clockOutISO ? tm(e.clockOutISO) : (e.clockInISO ? '<span style="color:#1dbb87">● on clock</span>' : '')}</td><td style="padding:5px 6px;text-align:right">${trHours(e).toFixed(2)}</td><td style="padding:5px 6px;text-align:right;font-weight:700">${i === es.length - 1 ? es.reduce((s, x) => s + trHours(x), 0).toFixed(1) + 'h' : ''}</td></tr>`).join('')).join('')}
+        </tbody></table></div></div>`;
+    }).join('') : '<div class="kt-card" style="padding:20px" ><div class="small muted">No time clocked in this date range.</div></div>'}`;
+}
+function trQuick(k) {
+  const t = new Date(); const mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+  const iso = d => d.toISOString().slice(0, 10);
+  if (k === 'week') { _trFrom = iso(mon); _trTo = iso(t); }
+  if (k === 'last') { const a = new Date(mon); a.setDate(a.getDate() - 7); const b = new Date(mon); b.setDate(b.getDate() - 1); _trFrom = iso(a); _trTo = iso(b); }
+  if (k === 'month') { _trFrom = iso(new Date(t.getFullYear(), t.getMonth(), 1)); _trTo = iso(t); }
+  renderTimeReport();
+}
+function trExport() {
+  const keyOf = e => _trBy === 'person' ? trPerson(e) : trJob(e);
+  const rows = _trRows.filter(e => !_trPick || keyOf(e) === _trPick).sort((a, b) => keyOf(a).localeCompare(keyOf(b)) || String(a.date).localeCompare(String(b.date)));
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const csv = ['Crew member,Email,Job,Date,Clock in,Clock out,Hours,Off-site,Notes'].concat(rows.map(e => [trPerson(e), e.userEmail || '', trJob(e), e.date || '', e.clockInISO ? new Date(e.clockInISO).toLocaleString() : '', e.clockOutISO ? new Date(e.clockOutISO).toLocaleString() : '', trHours(e).toFixed(2), e.offSite ? 'yes' : '', e.notes || ''].map(q).join(','))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `Time_${_trBy === 'person' ? 'by_crew' : 'by_job'}${_trPick ? '_' + _trPick.replace(/[^A-Za-z0-9]+/g, '_').slice(0, 30) : ''}_${_trFrom}_to_${_trTo}.csv`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+Object.assign(window, { renderTimeReport, trQuick, trExport });
 
 function renderLaborReport(el, f) {
   const entries = allTimeEntries.filter(e => {
