@@ -17523,7 +17523,7 @@ function openCustomerProfile(id) {
     const signed = !/new lead|appointment|building estimate|submitted|lost/i.test(j.status || '');
     if (signed) { tv += v; tp += paid; }
     return `<tr onclick="document.getElementById('custProfileModal').remove();openJobDetail('${j.id}')" style="cursor:pointer;border-top:1px solid var(--line)">
-      <td style="padding:7px 6px"><div style="font-weight:700">${esc(j.name || j.address || 'Job')}</div><div class="small muted">#${esc(jobNumSt(j))}</div></td>
+      <td style="padding:7px 6px"><div style="font-weight:700">${esc(String(j.address || j.name || 'Job').split(',')[0])}</div><div class="small muted">${esc(j.jobNumber || jobNumSt(j))}</div></td>
       <td style="padding:7px 6px" class="small">${esc(j.status || '')}</td>
       ${seeMoney ? `<td style="padding:7px 6px;text-align:right">${v ? money(v) : '—'}</td><td style="padding:7px 6px;text-align:right">${paid ? money(paid) : '—'}</td>` : ''}</tr>`;
   }).join('');
