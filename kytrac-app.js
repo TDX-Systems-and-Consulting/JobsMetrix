@@ -17442,7 +17442,7 @@ function renderCustomers() {
       '<div style="font-size:.72rem;color:var(--amber);font-weight:700">→ Open</div></div>'
     ).join('');
     const seg = (k) => '<button title="' + CUST_PREFS[k].label + '" onclick="event.stopPropagation();setCustPref(\'' + c.id + '\',\'' + k + '\')" style="flex:1;padding:5px 4px;font-size:.7rem;font-weight:800;cursor:pointer;border:1px solid ' + CUST_PREFS[k].color + ';border-radius:7px;' + (pref === k ? 'background:' + CUST_PREFS[k].color + ';color:#0b1220' : 'background:transparent;color:' + CUST_PREFS[k].color + ';opacity:.6') + '">' + CUST_PREFS[k].short + '</button>';
-    return '<div class="customer-card" style="border-left:5px solid ' + pc.color + ';box-shadow:inset 0 0 0 1px ' + pc.color + '33">' +
+    return '<div class="customer-card" onclick="openCustomerProfile(\'' + c.id + '\')" style="border-left:5px solid ' + pc.color + ';box-shadow:inset 0 0 0 1px ' + pc.color + '33">' +
       '<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:10px">' +
       '<div class="customer-avatar">' + initials + '</div>' +
       '<div style="flex:1;min-width:0">' +
@@ -17506,6 +17506,58 @@ function getCustomerAddressesFromForm() {
 }
 window.addCustomerAddressRow = addCustomerAddressRow;
 window.removeCustomerAddressRow = removeCustomerAddressRow;
+
+// CUSTOMER_PROFILE_V1 (Travis 12/11/26): tapping a customer opens their full
+// profile -- contact info, every address, every job with value / paid / owed,
+// notes and marketing preference -- instead of only being reachable via Edit.
+function openCustomerProfile(id) {
+  const c = allCustomers.find(x => x.id === id); if (!c) return;
+  const pref = custPref(c), pc = CUST_PREFS[pref];
+  const jobs = conJobs.filter(j => j.client === c.name || j.customerId === c.id)
+    .sort((a, b) => String(b.jobNumber || '').localeCompare(String(a.jobNumber || '')));
+  const money = v => '$' + Math.round(Number(v) || 0).toLocaleString();
+  const seeMoney = typeof canViewJobMoney === 'function' ? canViewJobMoney() : false;
+  let tv = 0, tp = 0;
+  const rows = jobs.map(j => {
+    const v = Number(getJobValueOrEstimate(j)) || 0, paid = Number(jobCollectedAmount(j)) || 0;
+    const signed = !/new lead|appointment|building estimate|submitted|lost/i.test(j.status || '');
+    if (signed) { tv += v; tp += paid; }
+    return `<tr onclick="document.getElementById('custProfileModal').remove();openJobDetail('${j.id}')" style="cursor:pointer;border-top:1px solid var(--line)">
+      <td style="padding:7px 6px"><div style="font-weight:700">${esc(j.name || j.address || 'Job')}</div><div class="small muted">#${esc(jobNumSt(j))}</div></td>
+      <td style="padding:7px 6px" class="small">${esc(j.status || '')}</td>
+      ${seeMoney ? `<td style="padding:7px 6px;text-align:right">${v ? money(v) : '—'}</td><td style="padding:7px 6px;text-align:right">${paid ? money(paid) : '—'}</td>` : ''}</tr>`;
+  }).join('');
+  const addrs = (c.addresses && c.addresses.length ? c.addresses : (c.address ? [c.address] : []));
+  const line = (icon, html) => html ? `<div style="display:flex;gap:8px;align-items:flex-start;padding:3px 0"><span style="width:20px">${icon}</span><div style="min-width:0">${html}</div></div>` : '';
+  document.getElementById('custProfileModal')?.remove();
+  const w = document.createElement('div'); w.id = 'custProfileModal';
+  w.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:20px 12px;overflow:auto';
+  w.onclick = e => { if (e.target === w) w.remove(); };
+  w.innerHTML = `<div style="background:var(--panel,#111);border:1px solid var(--line);border-left:5px solid ${pc.color};border-radius:12px;padding:18px;max-width:640px;width:100%">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+      <div><div style="font-size:1.25rem;font-weight:900">${esc(c.name || '')}</div>
+        <div class="small muted">${esc(c.businessName ? c.businessName + ' · ' : '')}${esc(c.type || 'Homeowner')}${c.source ? ' · via ' + esc(c.source) + (c.referredBy ? ' — ' + esc(c.referredBy) : '') : ''}</div>
+        <div class="small" style="margin-top:4px;color:${pc.color};font-weight:700">${esc(pc.label)}</div></div>
+      <button class="btn" onclick="document.getElementById('custProfileModal').remove()">✕</button></div>
+    <div style="margin-top:12px;font-size:.9rem">
+      ${line('📞', c.phone ? `<a href="tel:${esc(c.phone)}" style="color:#a3f2d2;font-weight:700;text-decoration:none">${esc(c.phone)}</a> &nbsp;<a href="sms:${esc(c.phone)}" style="color:#93c5fd;text-decoration:none">Text</a>` : '<span class="muted">No phone</span>')}
+      ${line('✉️', c.email ? `<a href="mailto:${esc(c.email)}" style="color:inherit">${esc(c.email)}</a>` : '<span class="muted">No email</span>')}
+      ${addrs.map(a => line('📍', esc(a))).join('') || line('📍', '<span class="muted">No address</span>')}
+      ${c.notes ? line('📝', `<div style="white-space:pre-wrap">${esc(c.notes)}</div>`) : ''}
+    </div>
+    ${seeMoney && jobs.length ? `<div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+      <div class="kt-card" style="padding:8px 12px;flex:1;min-width:120px"><div class="small muted">Signed work</div><div style="font-weight:900">${money(tv)}</div></div>
+      <div class="kt-card" style="padding:8px 12px;flex:1;min-width:120px"><div class="small muted">Paid</div><div style="font-weight:900;color:#1dbb87">${money(tp)}</div></div>
+      <div class="kt-card" style="padding:8px 12px;flex:1;min-width:120px"><div class="small muted">Still owed</div><div style="font-weight:900;color:${tv - tp > 0.5 ? '#f59e0b' : 'inherit'}">${money(Math.max(0, tv - tp))}</div></div></div>` : ''}
+    <div style="font-weight:800;margin:14px 0 6px">Jobs (${jobs.length})</div>
+    ${jobs.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.84rem"><thead><tr class="small muted"><th style="text-align:left;padding:4px 6px">Job</th><th style="text-align:left;padding:4px 6px">Status</th>${seeMoney ? '<th style="text-align:right;padding:4px 6px">Value</th><th style="text-align:right;padding:4px 6px">Paid</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="small muted">No jobs yet.</div>'}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">
+      <button class="btn" onclick="document.getElementById('custProfileModal').remove();openCustomerModal('${c.id}')">✏️ Edit</button>
+      <button class="btn-amber" style="padding:6px 14px;font-weight:800" onclick="document.getElementById('custProfileModal').remove();openNewJobForCustomer('${c.id}')">+ New Job</button></div>
+  </div>`;
+  document.body.appendChild(w);
+}
+window.openCustomerProfile = openCustomerProfile;
 
 function openCustomerModal(id) {
   _editingCustomerId = id || null;
