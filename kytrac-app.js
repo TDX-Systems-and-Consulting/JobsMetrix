@@ -8036,9 +8036,24 @@ async function subAgreementGate(jobId, subName, subKey) {
   const n = norm(subName);
   const mine = a => (subKey && a.subId === subKey) || (n && norm(a.subName) && (norm(a.subName).includes(n) || n.includes(norm(a.subName))));
   if (signed.some(mine) || (signed.length && !subName)) return { ok: true };
+  // SUB_AGREEMENT_OVERRIDE_V1 (Travis 12/11/26): jobs that started before the
+  // rule (flagged subAgreementGrandfathered) can be paid by Travis or the Office
+  // Manager with a logged override. Any other job: only Travis can override.
+  const job = conJobs.find(x => x.id === jobId) || {};
+  const isTravis = (conCurrentUser?.email || '').toLowerCase() === 'travis@7pillarsgroup.org';
+  const canOverride = isTravis || (job.subAgreementGrandfathered && currentUserRole === 'Office Manager');
+  const r = await (async () => {
   if (pending.some(mine)) return { ok: false, msg: `The subcontractor agreement for ${subName} was sent but isn't signed yet.\n\nCannot pay until it's signed. Open the job's Subs tab and tap ✍️ Agreement to resend it.` };
   if (!signed.length) return { ok: false, msg: `You have no signed subcontractor agreement on this job.\n\nCannot pay ${subName || 'the subcontractor'} until an agreement is sent and signed. Open the job's Subs tab and tap ✍️ Agreement.` };
   return { ok: false, msg: `There's no signed subcontractor agreement for ${subName} on this job (signed: ${signed.map(a => a.subName).join(', ')}).\n\nCannot pay until ${subName} has a signed agreement. Open the job's Subs tab and tap ✍️ Agreement.` };
+  })();
+  if (r.ok || !canOverride) return r;
+  const who = isTravis ? 'Travis' : (myName() || 'Office Manager');
+  const ok = confirm(r.msg + `\n\n${job.subAgreementGrandfathered ? 'This job started before the agreement rule.' : 'Only Travis can override this.'}\nOverride and pay anyway? (${who}'s override will be logged on the job.)`);
+  if (!ok) return { ok: false, msg: '', cancelled: true };
+  coll('jobs').doc(jobId).collection('logs').add({ date: new Date().toISOString().split('T')[0], type: 'agreement_override', userName: who, companyId: currentCompanyId || null,
+    notes: `Subcontractor agreement override — paid ${subName || 'crew'} without a signed agreement (approved by ${who})`, createdAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+  return { ok: true, override: who };
 }
 window.subAgreementGate = subAgreementGate;
 
@@ -8081,7 +8096,8 @@ async function saveSubcontractorPayment() {
   const payId = document.getElementById('subPayId')?.value;
   if ((document.getElementById('subPayStatus')?.value || 'Agreed') === 'Paid') {
     const g = await subAgreementGate(jobId, subName, subKey);
-    if (!g.ok) { alert(g.msg); return; }
+    if (!g.ok) { if (g.msg) alert(g.msg); return; }
+    if (g.override) window._subPayOverrideBy = g.override; else window._subPayOverrideBy = '';
   }
   const data = {
     subKey, subName, desc, amount,
@@ -8092,6 +8108,7 @@ async function saveSubcontractorPayment() {
     dayRate: parseFloat(document.getElementById('subPayDayRate')?.value) || null,
     suggestedAmount: overrideVisible ? _subPaySuggestedAmount : null,
     overrideReason: overrideVisible ? overrideReason : '',
+    agreementOverrideBy: (data_status_paid => data_status_paid ? (window._subPayOverrideBy || '') : '')((document.getElementById('subPayStatus')?.value || '') === 'Paid'),
     companyId: currentCompanyId,
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
@@ -18601,7 +18618,7 @@ async function crewRecordWeek(btn) {
   const missing = rows.filter(r => r.daily && !r.rate).map(r => r.person);
   if (missing.length && !confirm('No pay rate set for: ' + [...new Set(missing)].join(', ') + '. They will be skipped. Continue?')) return;
   const noAg = [];
-  for (const jid of [...new Set(toRecord.map(r => r.jobId))]) { const g = await subAgreementGate(jid, '', ''); if (!g.ok) { const j = conJobs.find(x => x.id === jid); noAg.push(j ? jobTitle(j) : jid); } }
+  for (const jid of [...new Set(toRecord.map(r => r.jobId))]) { const g = await subAgreementGate(jid, '', ''); if (!g.ok) { if (g.cancelled) return; const j = conJobs.find(x => x.id === jid); noAg.push(j ? jobTitle(j) : jid); } }
   if (noAg.length) { alert('You have no signed subcontractor agreement on: ' + noAg.join(', ') + '.\n\nCannot record crew pay for ' + (noAg.length === 1 ? 'that job' : 'those jobs') + ' until an agreement is sent and signed (job → Subs tab → ✍️ Agreement).'); return; }
   if (!confirm(`Record ${toRecord.length} crew pay line${toRecord.length === 1 ? '' : 's'} for ${wk.label} as paid?`)) return;
   if (btn) { btn.disabled = true; btn.textContent = 'Recording…'; }
