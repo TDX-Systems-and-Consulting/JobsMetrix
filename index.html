@@ -2389,6 +2389,7 @@
         <button class="con-subtab" onclick="switchReport('ontrack',this)">🎯 On Track</button>
         <button class="con-subtab" onclick="switchReport('pipeline',this)">💰 Pipeline</button>
         <button class="con-subtab" onclick="switchReport('time',this)">⏱ Labor</button>
+        <button class="con-subtab" onclick="switchReport('referrals',this)">🤝 Referrals</button>
         <button class="con-subtab" onclick="switchReport('invoices',this)">🧾 Invoicing</button>
         <button class="con-subtab" onclick="switchReport('vendors',this)">🏭 Vendors AP</button>
       </div>
@@ -2907,16 +2908,16 @@
           <div id="custAddressList"></div>
           <button type="button" class="btn" style="margin-top:6px" onclick="addCustomerAddressRow()">+ Add another property</button>
           <input type="hidden" id="custAddress" /></div>
-        <div class="full"><label class="small muted" style="display:block;margin-bottom:5px">Referred By</label>
-          <input id="custReferredBy" placeholder="e.g. past customer, realtor, neighbor" /></div>
         <div><label class="small muted" style="display:block;margin-bottom:5px">Source</label>
-          <select id="custSource">
+          <select id="custSource" onchange="refToggle('custSource','custReferredByRow')">
             <option value="">— How did they find you?</option>
             <option>Referral</option><option>Google</option><option>Facebook</option>
             <option>Instagram</option><option>Yard Sign</option><option>Repeat Customer</option>
             <option>Door Knock</option><option>Other</option>
           </select>
         </div>
+        <div class="full" id="custReferredByRow" style="display:none"><label class="small muted" style="display:block;margin-bottom:5px">Who referred them? *</label>
+          <input id="custReferredBy" placeholder="Name of the person who sent them (past customer, realtor, neighbor…)" /></div>
         <div><label class="small muted" style="display:block;margin-bottom:5px">Type</label>
           <select id="custType">
             <option value="Homeowner">Homeowner</option>
@@ -4086,6 +4087,14 @@
               onblur="setTimeout(()=>hideNameAutocomplete('jobPMDropdown'),150)" />
             <div id="jobPMDropdown" class="name-autocomplete-dropdown" style="display:none"></div>
           </div>
+          <div><label class="small muted">Where did they hear about us? *</label>
+            <select id="jobLeadSource" onchange="refToggle('jobLeadSource','jobReferredByRow')">
+              <option value="">— Choose one</option>
+              <option>Referral</option><option>Google</option><option>Facebook</option>
+              <option>Instagram</option><option>Yard Sign</option><option>Repeat Customer</option>
+              <option>Door Knock</option><option>Other</option>
+            </select></div>
+          <div id="jobReferredByRow" style="display:none"><label class="small muted">Who referred them? *</label><input id="jobReferredBy" placeholder="Name of the person who sent them" /></div>
           <div class="full"><label class="small muted">Notes</label><textarea id="jobNotes" rows="3" placeholder="Scope summary, special instructions..."></textarea></div>
           <div class="full">
             <label class="small muted" style="display:block;margin-bottom:6px">👷 Assigned Crew (drives the Calendar page and Google Calendar sync)</label>
@@ -5343,7 +5352,7 @@
 <div class="photo-queue-badge" style="display:none;position:fixed;bottom:18px;right:18px;z-index:9999;background:#d97706;color:#fff;border-radius:999px;padding:8px 16px;font-size:.8rem;font-weight:700;box-shadow:var(--shadow);align-items:center;gap:6px"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="kytrac-app.js?v=202612110838"></script>
+<script src="kytrac-app.js?v=202612110847"></script>
 <script src="kytlead.js?v=202612101305"></script>
 <script>
   // Register PWA service worker for installability + offline app-shell
