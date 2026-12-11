@@ -6270,6 +6270,8 @@ exports.jobriAsk = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSe
   const used = await db.runTransaction(async tx => { const s = await tx.get(useRef); const n = (s.exists ? s.data().n : 0) + 1; tx.set(useRef, { n, day, uid: context.auth.uid }, { merge: true }); return n; });
   if (used > 60) throw new functions.https.HttpsError('resource-exhausted', 'JOBRI has answered 60 questions for you today. Ask the office, or try again tomorrow.');
   const crew = /field technician|team lead/i.test(role);
+  const cat = Array.isArray(data && data.catalog) ? data.catalog.slice(0, 30).map(c => ({ name: String(c.name || '').slice(0, 140), trade: String(c.trade || '').slice(0, 40), unit: String(c.unit || '').slice(0, 12), price: crew ? null : (typeof c.price === 'number' ? c.price : null), labor: !!c.laborIncluded })) : [];
+  const catText = cat.length ? cat.map(c => `- ${c.name} (${c.trade}${c.unit ? ', per ' + c.unit : ''}${c.price != null ? ', customer price $' + c.price.toFixed(2) + (c.labor ? ' incl. install labor' : '') : ''})`).join('\n') : '(no matching catalog items)';
   const system = `You are JOBRI, the built-in helper inside JobsMetrix, the app JTXD Contracting uses to run its jobs. You help people learn how to do things in the app.
 
 Rules:
@@ -6278,11 +6280,15 @@ Rules:
 - Reply in the same language the person writes in. If they write in Spanish, write fully natural Spanish (use "Toca", never "Tap"); keep the app's button names in quotes as written in the guide.
 - Plain text only: no markdown headings (#). Bold with **like this** is fine for button names.
 - The person asking is: ${role}.${crew ? ' They are field crew: only describe what crew can see (Home, Notes, Messages, Jobs, To-Dos, Daily Logs, Calendar, Time and the job tabs listed for crew). For money, pay amounts, pricing, estimates, invoices or anything office-only, tell them to ask the office (Julia).' : ''}
-- Only help with using JobsMetrix and the crew rules in the guide. For anything else (personal, legal, pay disputes, other apps), politely say you only help with JobsMetrix and point them to the right person.
+- Product and option questions (what countertops, flooring, doors, toilets... do we offer): answer ONLY from CATALOG MATCHES below, which come from the company's cost catalog. List the options plainly (group similar ones, up to about 10). Include prices only if they are given below. If nothing relevant is listed, say the catalog doesn't have it and to ask the office. Never invent products or prices. To add one to an estimate, office staff use Smart Add on the job's Estimate tab.
+- Only help with using JobsMetrix, the company catalog and the crew rules in the guide. For anything else (personal, legal, pay disputes, other apps), politely say you only help with JobsMetrix and point them to the right person.
 - Be friendly and encouraging, like a helpful teammate.
 
 GUIDE:
-${JOBRI_GUIDE}`;
+${JOBRI_GUIDE}
+
+CATALOG MATCHES (from the company cost catalog, for this question):
+${catText}`;
   let answer = '';
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {

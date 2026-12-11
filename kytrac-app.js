@@ -17547,14 +17547,14 @@ function openCustomerProfile(id) {
   const w = document.createElement('div'); w.id = 'custProfileModal';
   w.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:20px 12px;overflow:auto';
   w.onclick = e => { if (e.target === w) w.remove(); };
-  w.innerHTML = `<div style="background:var(--panel,#111);border:1px solid var(--line);border-left:5px solid ${pc.color};border-radius:12px;padding:18px;max-width:640px;width:100%">
+  w.innerHTML = `<div style="background:var(--modal-bg);border:1px solid var(--line);border-left:5px solid ${pc.color};border-radius:12px;padding:18px;max-width:640px;width:100%">
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
       <div><div style="font-size:1.25rem;font-weight:900">${esc(c.name || '')}</div>
         <div class="small muted">${esc(c.businessName ? c.businessName + ' · ' : '')}${esc(c.type || 'Homeowner')}${c.source ? ' · via ' + esc(c.source) + (c.referredBy ? ' — ' + esc(c.referredBy) : '') : ''}</div>
         <div class="small" style="margin-top:4px;color:${pc.color};font-weight:700">${esc(pc.label)}</div></div>
       <button class="btn" onclick="document.getElementById('custProfileModal').remove()">✕</button></div>
     <div style="margin-top:12px;font-size:.9rem">
-      ${line('📞', c.phone ? `<a href="tel:${esc(c.phone)}" style="color:#a3f2d2;font-weight:700;text-decoration:none">${esc(c.phone)}</a> &nbsp;<a href="sms:${esc(c.phone)}" style="color:#93c5fd;text-decoration:none">Text</a>` : '<span class="muted">No phone</span>')}
+      ${line('📞', c.phone ? `<a href="tel:${esc(c.phone)}" style="color:#a3f2d2;font-weight:700;text-decoration:none">${esc(c.phone)}</a> &nbsp;<a href="sms:${esc(c.phone)}" style="color:var(--blue);text-decoration:none;font-weight:700">Text</a>` : '<span class="muted">No phone</span>')}
       ${line('✉️', c.email ? `<a href="mailto:${esc(c.email)}" style="color:inherit">${esc(c.email)}</a>` : '<span class="muted">No email</span>')}
       ${addrs.map(a => line('📍', esc(a))).join('') || line('📍', '<span class="muted">No address</span>')}
       ${c.notes ? line('📝', `<div style="white-space:pre-wrap">${esc(c.notes)}</div>`) : ''}
@@ -28032,7 +28032,7 @@ function rcMoveToJob(receiptId) {
   const wrap = document.createElement('div');
   wrap.id = 'rcMoveJobModal';
   wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-  wrap.innerHTML = `<div style="background:var(--panel,#111);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:460px;width:100%">
+  wrap.innerHTML = `<div style="background:var(--modal-bg);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:460px;width:100%">
     <div style="font-weight:700;margin-bottom:4px">Move receipt to another job</div>
     <div class="small muted" style="margin-bottom:10px">${rcMoney(r.amount)}${r.vendor ? ' · ' + esc(r.vendor) : ''}${r.uploadedByName ? ' · ' + esc(r.uploadedByName) : ''}</div>
     <input id="rcMoveJobFilter" placeholder="Type to search jobs…" style="width:100%;margin-bottom:8px" oninput="(function(v){v=v.toLowerCase();for(const o of document.getElementById('rcMoveJobSel').options){o.hidden=v&&!o.text.toLowerCase().includes(v)}})(this.value)">
@@ -40873,14 +40873,14 @@ function jobriOpen() {
                    : ['How do I clock in?', 'How do I upload a receipt?', 'How do I clock out?', 'How do I request time off?'];
   const p = document.createElement('div');
   p.id = 'jobriPanel'; p.setAttribute('data-no-i18n', '');
-  p.style.cssText = 'position:fixed;right:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:9991;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 110px));display:flex;flex-direction:column;background:var(--panel,#0f1a2b);border:1px solid var(--amber-border,#7c5a1a);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);overflow:hidden;color:var(--text,#eaf0fb)';
-  p.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line,#24324a)">
+  p.style.cssText = 'position:fixed;right:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:9991;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 110px));display:flex;flex-direction:column;background:var(--modal-bg);border:1px solid var(--amber-border);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);overflow:hidden;color:var(--text)';
+  p.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line)">
       <div><div style="font-weight:900">💬 JOBRI</div><div class="small muted">${es ? 'Te ayudo a usar JobsMetrix' : 'Your JobsMetrix how-to helper'}</div></div>
       <button class="btn" onclick="document.getElementById('jobriPanel').remove()" style="padding:4px 10px">✕</button></div>
     <div id="jobriLog" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px"></div>
     <div id="jobriChips" style="display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px">${chips.map(c => `<button class="btn" style="font-size:.74rem;padding:4px 9px" onclick="jobriSend(${JSON.stringify(c).replace(/"/g, '&quot;')})">${esc(c)}</button>`).join('')}</div>
-    <form onsubmit="event.preventDefault();jobriSend()" style="display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line,#24324a)">
-      <input id="jobriInput" autocomplete="off" placeholder="${es ? 'Escribe tu pregunta…' : 'Ask how to do something…'}" style="flex:1;min-width:0;padding:9px 10px;border-radius:9px;border:1px solid var(--line,#24324a);background:var(--input-bg,#0b1220);color:inherit;font-size:.9rem">
+    <form onsubmit="event.preventDefault();jobriSend()" style="display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line)">
+      <input id="jobriInput" autocomplete="off" placeholder="${es ? 'Escribe tu pregunta…' : 'Ask how to do something…'}" style="flex:1;min-width:0;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:inherit;font-size:.9rem">
       <button class="btn-amber" type="submit" style="padding:8px 14px;font-weight:800">${es ? 'Enviar' : 'Ask'}</button></form>`;
   document.body.appendChild(p);
   if (!_jobriMsgs.length) _jobriMsgs.push({ role: 'assistant', text: es ? '¡Hola! Soy JOBRI. Pregúntame cómo hacer algo en JobsMetrix: marcar entrada, subir recibos, el reporte diario, pedir días libres y más.' : "Hi! I'm JOBRI. Ask me how to do anything in JobsMetrix: clocking in, receipts, daily logs, time off and more." });
@@ -40904,11 +40904,37 @@ async function jobriSend(text) {
   const history = _jobriMsgs.filter((m, i) => i > 0).slice(-6);
   _jobriMsgs.push({ role: 'user', text: q }); _jobriBusy = true; jobriRender();
   try {
-    const r = await (conFunctions || firebase.functions()).httpsCallable('jobriAsk')({ question: q, history });
+    const r = await (conFunctions || firebase.functions()).httpsCallable('jobriAsk')({ question: q, history, catalog: jobriCatalogMatches(q, history) });
     _jobriMsgs.push({ role: 'assistant', text: (r.data && r.data.answer) || '…' });
   } catch (e) {
     _jobriMsgs.push({ role: 'assistant', text: (e && e.message) || (jobriEs() ? 'No pude responder. Intenta de nuevo.' : "I couldn't answer that. Try again.") });
   } finally { _jobriBusy = false; jobriRender(); }
+}
+// JOBRI_CATALOG_V1 (Travis 12/11/26): product / option questions ("what
+// countertops do we have?") are answered from the company cost catalog. The app
+// finds matching catalog items and sends them along; prices only for people
+// who can see job money.
+const JOBRI_STOP = new Set('what which have does do how many much options option available there with from that this your about need want show list give tell kind kinds types type have we our the and for are can any some price prices cost costs much'.split(' '));
+const JOBRI_ES = { encimera: 'countertop', encimeras: 'countertop', piso: 'floor', pisos: 'floor', azulejo: 'tile', azulejos: 'tile', puerta: 'door', puertas: 'door', ventana: 'window', ventanas: 'window', gabinete: 'cabinet', gabinetes: 'cabinet', inodoro: 'toilet', lavabo: 'sink', fregadero: 'sink', ducha: 'shower', tina: 'tub', pintura: 'paint', techo: 'roof', calentador: 'water heater', grifo: 'faucet', zoclo: 'baseboard' };
+function jobriCatalogMatches(q, history) {
+  try {
+    const text = (String(q) + ' ' + ((history || []).filter(m => m.role === 'user').slice(-1)[0]?.text || '')).toLowerCase();
+    let words = text.replace(/[^a-z0-9áéíóúñ\s-]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !JOBRI_STOP.has(w));
+    words = words.map(w => JOBRI_ES[w] || w).map(w => w.length > 4 ? w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '') : w);
+    if (!words.length) return [];
+    const seeMoney = typeof canViewJobMoney === 'function' ? canViewJobMoney() : false;
+    const out = [], seen = new Set();
+    Object.values(CATALOG_DATA || {}).forEach(list => (list || []).forEach(e => {
+      const hay = ((e.name || '') + ' ' + (e.short || '') + ' ' + (e.costCodeName || '')).toLowerCase();
+      const score = words.reduce((n, w) => n + (hay.includes(w) ? (String(e.name || '').toLowerCase().includes(w) ? 2 : 1) : 0), 0);
+      if (!score) return;
+      const key = (e.name || '').toLowerCase(); if (seen.has(key)) return; seen.add(key);
+      const price = (Number(e.materials && e.materials.unitPrice) || 0) + (Number(e.labor && e.labor.unitPrice) || 0);
+      const unit = (e.materials && e.materials.unit) || (e.labor && e.labor.unit) || '';
+      out.push({ score, name: String(e.name || '').slice(0, 140), trade: e.costCodeName || '', unit, price: seeMoney && price ? Math.round(price * 100) / 100 : null, laborIncluded: !!e.labor });
+    }));
+    return out.sort((a, b) => b.score - a.score).slice(0, 30).map(({ score, ...r }) => r);
+  } catch (e) { return []; }
 }
 Object.assign(window, { jobriOpen, jobriSend });
 setInterval(() => { try { if (conCurrentUser && !document.getElementById('jobriBtn')) jobriMount(); } catch (e) {} }, 2000);
