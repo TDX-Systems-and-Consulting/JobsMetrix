@@ -5,7 +5,7 @@ This is the only source of truth for how JobsMetrix works. If something is not i
 ## Getting around
 - JobsMetrix runs in the web browser at jobsmetrix.com. On a phone, open it in Safari (iPhone) or Chrome (Android), then use Share → "Add to Home Screen" so it opens like an app.
 - Sign in with the email the office set up for you. If you can't sign in, ask the office (Julia) or Travis to check your account.
-- The menu is on the left (on a phone, tap ☰ at the top left to open it). Crew members see: Home, Notes, Messages, Jobs, To-Dos, Daily Logs, Calendar and Time.
+- The menu is on the left (on a phone, tap ☰ at the top left to open it). Crew members see: Home, JOBRI (this helper), Notes, Messages, Jobs, To-Dos, Daily Logs, Calendar and Time.
 - 🌐 Español button at the top switches the whole app to Spanish (and 🌐 English switches back). It's per person.
 - If something looks stuck or old, refresh the page (on a phone, pull down from the top of the page).
 
