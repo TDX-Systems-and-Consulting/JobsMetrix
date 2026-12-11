@@ -642,10 +642,42 @@ function autoCloseFullyPaidJobs() {
         notes: `Paid in full ($${Math.round(paid).toLocaleString()} of $${Math.round(due).toLocaleString()}) — moved from Complete to Closed Completed`,
         createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       }))
+      .then(() => finalSubPayTodo(j))
       .catch(e => { j.status = 'Complete'; console.warn('Auto-close failed', e.message); });
   });
+  // Jobs that closed in the last 14 days without the to-do (closed before
+  // this existed, or closed by hand) get it too -- once per job.
+  const cutoff = new Date(Date.now() - 14 * 864e5).toISOString().split('T')[0];
+  conJobs.filter(j => j.status === 'Closed Completed' && !j.finalSubTodoAt && (j.statusDate || '') >= cutoff).forEach(j => finalSubPayTodo(j));
 }
 window.autoCloseFullyPaidJobs = autoCloseFullyPaidJobs;
+
+// FINAL_SUB_TODO_V1 (Travis 12/11/26): when the final payment comes in and the
+// job moves to Closed Completed, put "Pay the final subcontractor payment" on
+// the office's to-do list -- one per unpaid sub payment on the job, or one
+// "enter and pay" to-do if no sub amount was ever entered. Once per job.
+async function finalSubPayTodo(j) {
+  if (!j || j.finalSubTodoAt) return;
+  j.finalSubTodoAt = Date.now();
+  try {
+    const ref = coll('jobs').doc(j.id);
+    const snap = await ref.get(); if (snap.exists && snap.data().finalSubTodoAt) return;
+    await ref.update({ finalSubTodoAt: j.finalSubTodoAt });
+    await loadNotifyRouting().catch(() => {});
+    const label = jobTitle(j);
+    const subs = await ref.collection('subcontractorPayments').get();
+    const unpaid = subs.docs.map(d => d.data()).filter(p => (p.status || 'Agreed') !== 'Paid' && (Number(p.amount) || 0) > 0);
+    const base = { priority: 'high', dueDate: new Date().toISOString().split('T')[0], jobId: j.id, jobName: label, assignee: hatEmail('office'), assigneeName: hatPersonClient('office').name, hat: 'office', done: false,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdBy: 'JOBSMETRIX (auto)', createdByName: 'JOBSMETRIX (auto)', source: 'final_payment_sub_owed' };
+    const texts = unpaid.length
+      ? unpaid.map(p => `Pay final subcontractor payment: ${p.subName || 'subcontractor'} — $${(Number(p.amount) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${p.desc ? ' (' + p.desc + ')' : ''} — ${label} (customer paid in full)`)
+      : [`Pay final subcontractor payment — ${label}. Customer paid in full; no sub amount is entered on this job, so confirm the amount with the team lead, pay it, and record it under Subs.`];
+    await Promise.all(texts.map(text => coll('todos').add({ ...base, text })));
+    await ref.collection('logs').add({ date: new Date().toISOString().split('T')[0], type: 'todo', userName: 'JOBSMETRIX (auto)', companyId: currentCompanyId || null,
+      notes: `Final subcontractor payment to-do created (${texts.length}) — customer paid in full`, createdAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+  } catch (e) { console.warn('final sub to-do:', e.message); }
+}
+window.finalSubPayTodo = finalSubPayTodo;
 
 const _colTotSynced = new Set();
 function colTotalsHtml(jobs, color, colLabel) {
