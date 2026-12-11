@@ -6247,3 +6247,58 @@ exports.bankNow = functions.runWith({ secrets: PLAID_SECRETS, timeoutSeconds: 30
     throw new Error('Unknown action');
   } catch (e) { throw new functions.https.HttpsError('internal', e.message); }
 });
+
+// ═══════════════════════════════════════════════════════════════════════
+// JOBRI_V1 (Travis 12/11/26): in-app helper. Crew (and everyone else) ask
+// how to do something in JobsMetrix; JOBRI answers step by step from
+// functions/jobri-guide.md only, in the language they asked in. 60
+// questions per person per day. Every question is logged so Travis can
+// see what people get stuck on.
+// ═══════════════════════════════════════════════════════════════════════
+const JOBRI_GUIDE = (() => { try { return require('fs').readFileSync(require('path').join(__dirname, 'jobri-guide.md'), 'utf8'); } catch (e) { return ''; } })();
+exports.jobriAsk = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSeconds: 60, memory: '256MB' }).https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  const companyId = context.auth.token.companyId;
+  if (!companyId) throw new functions.https.HttpsError('permission-denied', 'No company on this account.');
+  const role = String(context.auth.token.role || 'Team member');
+  const question = String((data && data.question) || '').trim().slice(0, 800);
+  if (!question) throw new functions.https.HttpsError('invalid-argument', 'Ask a question.');
+  const history = Array.isArray(data && data.history) ? data.history.slice(-6).filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string').map(m => ({ role: m.role, content: m.text.slice(0, 1500) })) : [];
+  const db = admin.firestore();
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+  const useRef = db.collection('companies').doc(companyId).collection('jobriUsage').doc(context.auth.uid + '_' + day);
+  const used = await db.runTransaction(async tx => { const s = await tx.get(useRef); const n = (s.exists ? s.data().n : 0) + 1; tx.set(useRef, { n, day, uid: context.auth.uid }, { merge: true }); return n; });
+  if (used > 60) throw new functions.https.HttpsError('resource-exhausted', 'JOBRI has answered 60 questions for you today. Ask the office, or try again tomorrow.');
+  const crew = /field technician|team lead/i.test(role);
+  const system = `You are JOBRI, the built-in helper inside JobsMetrix, the app JTXD Contracting uses to run its jobs. You help people learn how to do things in the app.
+
+Rules:
+- Answer ONLY from the guide below. Never invent a button, screen, menu item or feature. If the guide doesn't cover it, say you're not sure and tell them who to ask (from "Who to ask").
+- Give short, plain, step-by-step answers: numbered steps, one action per step, using the exact button names from the guide. No long intros. Keep most answers under 120 words.
+- Reply in the same language the person writes in. If they write in Spanish, answer in Spanish and mention button names as they appear in Spanish mode when obvious, otherwise use the English name.
+- The person asking is: ${role}.${crew ? ' They are field crew: only describe what crew can see (Home, Notes, Messages, Jobs, To-Dos, Daily Logs, Calendar, Time and the job tabs listed for crew). For money, pay amounts, pricing, estimates, invoices or anything office-only, tell them to ask the office (Julia).' : ''}
+- Only help with using JobsMetrix and the crew rules in the guide. For anything else (personal, legal, pay disputes, other apps), politely say you only help with JobsMetrix and point them to the right person.
+- Be friendly and encouraging, like a helpful teammate.
+
+GUIDE:
+${JOBRI_GUIDE}`;
+  let answer = '';
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: 'claude-haiku-4-5', max_tokens: 700, system, messages: [...history, { role: 'user', content: question }] }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status));
+    answer = (j.content || []).map(b => b.text || '').join('').trim();
+  } catch (e) {
+    console.error('jobriAsk', e.message);
+    throw new functions.https.HttpsError('internal', 'JOBRI is having trouble right now. Try again in a minute, or ask the office.');
+  }
+  db.collection('companies').doc(companyId).collection('jobriLog').add({
+    uid: context.auth.uid, email: context.auth.token.email || '', role, question, answer, day,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  }).catch(() => {});
+  return { answer };
+});

@@ -40838,3 +40838,69 @@ async function saveCatalogWording(oldDesc, newDesc) {
   _cwApply();
 }
 window.applyCatalogWording = applyCatalogWording; window.saveCatalogWording = saveCatalogWording;
+
+// ════════════════════════════════════════════════════════════════════
+// JOBRI_V1 (Travis 12/11/26): "Ask JOBRI" -- the in-app helper. A round
+// button on every screen opens a chat; JOBRI explains step by step how to do
+// things in JobsMetrix (clock in, receipts, daily logs, time off...), in
+// English or Spanish. Answers come from functions/jobri-guide.md only.
+// ════════════════════════════════════════════════════════════════════
+let _jobriMsgs = [], _jobriBusy = false;
+function jobriEs() { try { return _jmLang === 'es'; } catch (e) { return false; } }
+function jobriMount() {
+  if (document.getElementById('jobriBtn') || !window.conCurrentUser && typeof conCurrentUser === 'undefined') return;
+  try { if (!conCurrentUser) return; } catch (e) { return; }
+  const b = document.createElement('button');
+  b.id = 'jobriBtn'; b.type = 'button'; b.setAttribute('data-no-i18n', '');
+  b.title = 'Ask JOBRI how to do something';
+  b.innerHTML = '<span style="font-size:1.15rem">💬</span><span style="font-weight:900;letter-spacing:.04em">JOBRI</span>';
+  b.style.cssText = 'position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9990;display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;border:none;background:linear-gradient(135deg,var(--amber,#d97706),var(--amber2,#f59e0b));color:#111;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer;font-size:.85rem';
+  b.onclick = jobriOpen;
+  document.body.appendChild(b);
+}
+function jobriOpen() {
+  if (document.getElementById('jobriPanel')) { document.getElementById('jobriPanel').remove(); return; }
+  const es = jobriEs();
+  const chips = es ? ['¿Cómo marco mi entrada?', '¿Cómo subo un recibo?', '¿Cómo marco mi salida?', '¿Cómo pido días libres?']
+                   : ['How do I clock in?', 'How do I upload a receipt?', 'How do I clock out?', 'How do I request time off?'];
+  const p = document.createElement('div');
+  p.id = 'jobriPanel'; p.setAttribute('data-no-i18n', '');
+  p.style.cssText = 'position:fixed;right:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:9991;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 110px));display:flex;flex-direction:column;background:var(--panel,#0f1a2b);border:1px solid var(--amber-border,#7c5a1a);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);overflow:hidden;color:var(--text,#eaf0fb)';
+  p.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line,#24324a)">
+      <div><div style="font-weight:900">💬 JOBRI</div><div class="small muted">${es ? 'Te ayudo a usar JobsMetrix' : 'Your JobsMetrix how-to helper'}</div></div>
+      <button class="btn" onclick="document.getElementById('jobriPanel').remove()" style="padding:4px 10px">✕</button></div>
+    <div id="jobriLog" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px"></div>
+    <div id="jobriChips" style="display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px">${chips.map(c => `<button class="btn" style="font-size:.74rem;padding:4px 9px" onclick="jobriSend(${JSON.stringify(c).replace(/"/g, '&quot;')})">${esc(c)}</button>`).join('')}</div>
+    <form onsubmit="event.preventDefault();jobriSend()" style="display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line,#24324a)">
+      <input id="jobriInput" autocomplete="off" placeholder="${es ? 'Escribe tu pregunta…' : 'Ask how to do something…'}" style="flex:1;min-width:0;padding:9px 10px;border-radius:9px;border:1px solid var(--line,#24324a);background:var(--input-bg,#0b1220);color:inherit;font-size:.9rem">
+      <button class="btn-amber" type="submit" style="padding:8px 14px;font-weight:800">${es ? 'Enviar' : 'Ask'}</button></form>`;
+  document.body.appendChild(p);
+  if (!_jobriMsgs.length) _jobriMsgs.push({ role: 'assistant', text: es ? '¡Hola! Soy JOBRI. Pregúntame cómo hacer algo en JobsMetrix: marcar entrada, subir recibos, el reporte diario, pedir días libres y más.' : "Hi! I'm JOBRI. Ask me how to do anything in JobsMetrix: clocking in, receipts, daily logs, time off and more." });
+  jobriRender();
+  setTimeout(() => document.getElementById('jobriInput')?.focus(), 50);
+}
+function jobriFmt(t) {
+  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+}
+function jobriRender() {
+  const log = document.getElementById('jobriLog'); if (!log) return;
+  log.innerHTML = _jobriMsgs.map(m => `<div style="align-self:${m.role === 'user' ? 'flex-end' : 'flex-start'};max-width:88%;padding:8px 11px;border-radius:12px;font-size:.88rem;line-height:1.45;${m.role === 'user' ? 'background:var(--amber,#d97706);color:#111' : 'background:rgba(127,127,127,.14)'}">${jobriFmt(m.text)}</div>`).join('')
+    + (_jobriBusy ? `<div style="align-self:flex-start;padding:8px 11px;border-radius:12px;background:rgba(127,127,127,.14);font-size:.88rem" class="muted">${jobriEs() ? 'Pensando…' : 'Thinking…'}</div>` : '');
+  log.scrollTop = log.scrollHeight;
+  const chips = document.getElementById('jobriChips'); if (chips) chips.style.display = _jobriMsgs.some(m => m.role === 'user') ? 'none' : 'flex';
+}
+async function jobriSend(text) {
+  const inp = document.getElementById('jobriInput');
+  const q = String(text || (inp && inp.value) || '').trim(); if (!q || _jobriBusy) return;
+  if (inp) inp.value = '';
+  const history = _jobriMsgs.filter((m, i) => i > 0).slice(-6);
+  _jobriMsgs.push({ role: 'user', text: q }); _jobriBusy = true; jobriRender();
+  try {
+    const r = await (conFunctions || firebase.functions()).httpsCallable('jobriAsk')({ question: q, history });
+    _jobriMsgs.push({ role: 'assistant', text: (r.data && r.data.answer) || '…' });
+  } catch (e) {
+    _jobriMsgs.push({ role: 'assistant', text: (e && e.message) || (jobriEs() ? 'No pude responder. Intenta de nuevo.' : "I couldn't answer that. Try again.") });
+  } finally { _jobriBusy = false; jobriRender(); }
+}
+Object.assign(window, { jobriOpen, jobriSend });
+setInterval(() => { try { if (conCurrentUser && !document.getElementById('jobriBtn')) jobriMount(); } catch (e) {} }, 2000);
