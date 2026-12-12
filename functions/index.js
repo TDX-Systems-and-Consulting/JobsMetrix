@@ -6366,7 +6366,7 @@ unitPrice = the price of ONE unit before tax; qty = how many. Returns/refunds: n
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 2500, messages: [{ role: 'user', content: [media, { type: 'text', text: prompt }] }] }),
+    body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 8000, messages: [{ role: 'user', content: [media, { type: 'text', text: prompt }] }] }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status));
