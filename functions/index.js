@@ -6372,7 +6372,7 @@ unitPrice = the price of ONE unit before tax; qty = how many. Returns/refunds: n
   if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status));
   const txt = (j.content || []).map(b => b.text || '').join('');
   let parsed = null; try { parsed = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); } catch (e) {}
-  if (!parsed) { await ref.set({ jobId, receiptId: rid, v: 2, status: 'unreadable', raw: txt.slice(0, 2000), createdAt: admin.firestore.FieldValue.serverTimestamp() }); return; }
+  if (!parsed) { await ref.set({ jobId, receiptId: rid, v: 2, v2b: true, status: 'unreadable', raw: txt.slice(0, 2000), createdAt: admin.firestore.FieldValue.serverTimestamp() }); return; }
   const lines = (parsed.lines || []).slice(0, 80).map(l => ({ desc: String(l.desc || '').slice(0, 120), sku: String(l.sku || '').slice(0, 30), qty: Number(l.qty) || 1, unitPrice: Number(l.unitPrice) || 0, amount: Number(l.amount) || 0, match: String(l.match || '').slice(0, 120), status: ['on_estimate', 'small', 'not_on_estimate', 'not_job_material'].includes(l.status) ? l.status : (l.status === 'supply' ? 'small' : 'not_on_estimate'), size: l.size === 'big' ? 'big' : 'small', bucket: RA_BUCKETS.includes(l.bucket) ? l.bucket : 'Fasteners & general supplies', note: String(l.note || '').slice(0, 140) }));
   // UNDERPRICED_V1: what we paid vs what the estimate priced it at (our cost each).
   const norm = x => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -6441,7 +6441,7 @@ exports.receiptAudit = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeo
       if (rs) rs.forEach(d => docs.push(d));
     }
     docs.sort((a, b) => ((b.data().createdAt || {}).seconds || 0) - ((a.data().createdAt || {}).seconds || 0));
-    const have = new Set((await col.get()).docs.filter(d => !(data.redo && d.data().v !== 2)).map(d => d.id));
+    const have = new Set((await col.get()).docs.filter(d => !(data.redo && d.data().v !== 2) && !(data.retryBad && ['unreadable', 'error'].includes(d.data().status) && d.data().v2b !== true)).map(d => d.id));
     const todo = docs.filter(d => !have.has(d.id)).slice(0, Number(data.batch) || 8);
     let done = 0;
     for (const d of todo) { const jobId = d.ref.parent.parent.id; try { await raAuditReceipt(cid, jobId, d.id, d.data()); done++; } catch (e) { await col.doc(d.id).set({ jobId, receiptId: d.id, v: 2, status: 'error', error: String(e.message).slice(0, 300), createdAt: admin.firestore.FieldValue.serverTimestamp() }); } }
