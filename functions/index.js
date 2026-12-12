@@ -6383,7 +6383,10 @@ unitPrice = the price of ONE unit before tax; qty = how many. Returns/refunds: n
     const paidEach = l.unitPrice || (l.amount / (l.qty || 1));
     l.estUnitCost = m.unitCost; l.paidEach = Math.round(paidEach * 100) / 100;
     l.priceGap = Math.round((paidEach - m.unitCost) * 100) / 100;
-    l.underpriced = paidEach > m.unitCost * 1.02 && paidEach - m.unitCost >= 1;
+    // Estimate lines priced per sq ft / LF (paint, drywall, base) can't be compared to a gallon or a pack.
+    const perArea = /sq\s*ft|sqft|\blf\b|lin/i.test(m.unit || '') || /per sq|\/sqft|per lf/i.test(m.desc || '');
+    l.unitMismatch = perArea || paidEach > m.unitCost * 4;
+    l.underpriced = !l.unitMismatch && paidEach > m.unitCost * 1.02 && paidEach - m.unitCost >= 1;
   });
   const total = Number(parsed.total) || 0;
   await ref.set({
