@@ -117,7 +117,7 @@ window.jtxdGuidedPrice = jtxdGuidedPrice;
 // that were rolled up are kept in the line's notes.
 function guidedPackLines(lines) {
   const isLab = l => /labor/i.test(l.item) && !/materials\s*\+\s*labor/i.test(l.item);
-  const isSup = l => /kit|suppl|strainer|connection|transition|compound|sundr|tape|caulk/i.test(l.item) && !/fixture|\(.*grade/i.test(l.item);
+  const isSup = l => /kit|suppl|connection|transition|compound|sundr|tape|caulk/i.test(l.item) && !/fixture|\(.*grade/i.test(l.item);
   const money = n => '$' + (Math.round(n * 100) / 100).toFixed(2);
   const qtyTag = arr => { const m = arr.length === 1 && String(arr[0].item).match(/\sx\s[\d.,]+\s*(sqft|sq ft|lf|LF)?\s*$/i); return m ? m[0] : ''; };
   const roll = (category, item, arr) => {
@@ -35970,14 +35970,16 @@ function bqComputePricing(ctx) {
   // Package Labor vs individual labor lines (Vanity Labor + Vanity Faucet Labor + Connection Kit)
   const bothNew = vanityIsNew && vanityFaucetIsNew;
   if (vanityIsNew || vanityFaucetIsNew) {
+    // GUIDED_PACKAGES_V1: connection kit rides with the vanity (or the faucet if only the faucet is new)
+    const kitCat = vanityIsNew ? 'Vanity' : 'Vanity Faucet';
+    push(kitCat, 'Connection Kit Materials (2 supply lines + 2 shutoffs + P-trap)', BQ_PRICE.connectionKit.materials);
     if (bothNew) {
-      push('Package Labor', 'Vanity + Faucet + Connection Kit, done together', BQ_PRICE.packageLabor,
+      push('Vanity', 'Labor -- Vanity + Faucet + Connection Kit, done together', BQ_PRICE.packageLabor,
            'replaces $200 Vanity Labor + $100 Faucet Labor + $100 Connection Kit Labor ($400 individually)');
     } else {
       if (vanityIsNew) push('Vanity', 'Labor -- Standard Install', BQ_PRICE.vanity.labor);
       if (vanityFaucetIsNew) push('Vanity Faucet', 'Labor -- Standard Install', BQ_PRICE.vanityFaucet.labor);
-      push('Connection Kit', 'Materials (2 supply lines + 2 shutoffs + P-trap)', BQ_PRICE.connectionKit.materials);
-      push('Connection Kit', 'Labor -- Bundled (P-trap + Supply Lines + Shutoffs)', BQ_PRICE.connectionKit.labor);
+      push(kitCat, 'Connection Kit Labor (P-trap + Supply Lines + Shutoffs)', BQ_PRICE.connectionKit.labor);
     }
   }
 
