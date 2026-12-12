@@ -6358,7 +6358,7 @@ status rules:
 - supply: normal consumables a crew uses on this kind of work even if not itemized (screws, nails, caulk, tape, blades, sandpaper, mud, small fittings, plastic sheeting).
 - not_on_estimate: real building material that does not match anything on the estimate (possible scope creep, missed estimate line, or another job's material).
 - not_job_material: tools, equipment, food/drinks, fuel, personal items, or anything not built into the job.
-Returns/refunds: negative amounts. If the photo is unreadable set readable false and lines [].`;
+unitPrice = the price of ONE unit before tax; qty = how many. Returns/refunds: negative amounts. If the photo is unreadable set readable false and lines [].`;
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
@@ -6370,13 +6370,25 @@ Returns/refunds: negative amounts. If the photo is unreadable set readable false
   let parsed = null; try { parsed = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); } catch (e) {}
   if (!parsed) { await ref.set({ jobId, receiptId: rid, status: 'unreadable', raw: txt.slice(0, 2000), createdAt: admin.firestore.FieldValue.serverTimestamp() }); return; }
   const lines = (parsed.lines || []).slice(0, 80).map(l => ({ desc: String(l.desc || '').slice(0, 120), sku: String(l.sku || '').slice(0, 30), qty: Number(l.qty) || 1, unitPrice: Number(l.unitPrice) || 0, amount: Number(l.amount) || 0, match: String(l.match || '').slice(0, 120), status: ['on_estimate', 'supply', 'not_on_estimate', 'not_job_material'].includes(l.status) ? l.status : 'not_on_estimate', note: String(l.note || '').slice(0, 140) }));
+  // UNDERPRICED_V1: what we paid vs what the estimate priced it at (our cost each).
+  const norm = x => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  lines.forEach(l => {
+    if (l.status !== 'on_estimate' || !l.match || l.amount <= 0) return;
+    const m = mats.find(x => norm(x.desc) === norm(l.match)) || mats.find(x => norm(x.desc).includes(norm(l.match)) || norm(l.match).includes(norm(x.desc)));
+    if (!m || !m.unitCost) return;
+    const paidEach = l.unitPrice || (l.amount / (l.qty || 1));
+    l.estUnitCost = m.unitCost; l.paidEach = Math.round(paidEach * 100) / 100;
+    l.priceGap = Math.round((paidEach - m.unitCost) * 100) / 100;
+    l.underpriced = paidEach > m.unitCost * 1.02 && paidEach - m.unitCost >= 1;
+  });
   const total = Number(parsed.total) || 0;
   await ref.set({
     jobId, receiptId: rid, status: parsed.readable === false ? 'unreadable' : 'done',
     vendor: String(parsed.vendor || rc.vendor || '').slice(0, 60), store: String(parsed.store || '').slice(0, 80), date: String(parsed.date || rc.date || '').slice(0, 10),
     subtotal: Number(parsed.subtotal) || 0, tax: Number(parsed.tax) || 0, total, enteredAmount: Number(rc.amount) || 0,
     totalMismatch: total && Math.abs(Math.abs(total) - Math.abs(Number(rc.amount) || 0)) > 0.5,
-    lines, flagged: lines.filter(l => l.status === 'not_on_estimate' || l.status === 'not_job_material').length,
+    lines, flagged: lines.filter(l => l.status === 'not_on_estimate' || l.status === 'not_job_material' || l.underpriced).length,
+    underpriced: lines.filter(l => l.underpriced).length,
     uploadedByName: rc.uploadedByName || '', jobNumber: job.jobNumber || '', jobName: job.address || job.name || '',
     receiptCreatedAt: rc.createdAt || null, createdAt: admin.firestore.FieldValue.serverTimestamp(),
   });
