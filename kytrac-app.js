@@ -110,6 +110,38 @@ function jtxdGuidedPrice(item, cost) {
   return Math.round(cost * (isLabor ? 1.17 : 1.20) * 100) / 100;
 }
 window.jtxdGuidedPrice = jtxdGuidedPrice;
+// GUIDED_PACKAGES_V1 (Travis 12/12/26): every item a guided question adds goes
+// on the estimate as at most 3 lines -- Materials (the grade picked), a Supplies
+// Package (kits, connection kits, strainers, transition strips, compound...) and
+// one Labor Package (every labor line for that item added together). The parts
+// that were rolled up are kept in the line's notes.
+function guidedPackLines(lines) {
+  const isLab = l => /labor/i.test(l.item) && !/materials\s*\+\s*labor/i.test(l.item);
+  const isSup = l => /kit|suppl|strainer|connection|transition|compound|sundr|tape|caulk/i.test(l.item) && !/fixture|\(.*grade/i.test(l.item);
+  const money = n => '$' + (Math.round(n * 100) / 100).toFixed(2);
+  const qtyTag = arr => { const m = arr.length === 1 && String(arr[0].item).match(/\sx\s[\d.,]+\s*(sqft|sq ft|lf|LF)?\s*$/i); return m ? m[0] : ''; };
+  const roll = (category, item, arr) => {
+    if (!arr.length) return null;
+    const cost = arr.reduce((s, l) => s + (Number(l.cost) || 0), 0);
+    const parts = arr.length > 1 ? arr.map(l => `${l.item} ${money(l.cost)}`).join(' + ') : '';
+    const note = [arr.map(l => l.note).filter(Boolean).join(' '), parts ? 'Includes: ' + parts : ''].filter(Boolean).join(' | ');
+    return { category, item, cost, price: jtxdGuidedPrice(item, cost), note };
+  };
+  const order = [], by = {};
+  lines.forEach(l => { if (!by[l.category]) { by[l.category] = []; order.push(l.category); } by[l.category].push(l); });
+  const out = [];
+  order.forEach(cat => {
+    const arr = by[cat];
+    const lab = arr.filter(isLab), sup = arr.filter(l => !isLab(l) && isSup(l)), mat = arr.filter(l => !isLab(l) && !isSup(l));
+    if (mat.length === 1) { const m = mat[0]; const it = String(m.item).replace(/^Fixture\b/i, 'Materials'); out.push(it === m.item ? m : { ...m, item: it, price: jtxdGuidedPrice(it, m.cost) }); }
+    else { const r = roll(cat, 'Materials', mat); if (r) out.push(r); }
+    const s = roll(cat, 'Supplies Package', sup); if (s) out.push(s);
+    const lb = roll(cat, 'Labor Package' + qtyTag(lab), lab); if (lb) out.push(lb);
+  });
+  return out;
+}
+window.guidedPackLines = guidedPackLines;
+
 // CREW_SIZE_V1 (Travis 10/31/26): jobs are priced for a 3-person crew, but a
 // job can run with 1, 2 or 3 guys. The crew size is saved on the job and only
 // changes the day count (fewer guys = more days). Price, sub pay and margin
@@ -35982,7 +36014,7 @@ function bqComputePricing(ctx) {
     }
   }
 
-  return lines;
+  return guidedPackLines(lines);
 }
 
 function bqShowReview() {
@@ -36657,7 +36689,7 @@ function rqComputePricing(ctx) {
     push('Closet', 'Build Out Labor (flat quote -- confirm before using on a new job)', RQ_PRICE.closet.buildOut.labor);
   }
 
-  return lines;
+  return guidedPackLines(lines);
 }
 
 async function rqCommit() {
@@ -36894,7 +36926,7 @@ function kqComputePricing(ctx) {
     }
   }
 
-  return lines;
+  return guidedPackLines(lines);
 }
 
 let _kqRoom = null, _kqCatIdx = 0, _kqQIdx = 0, _kqCtx = {}, _kqHistory = [], _kqNoPrefCategory = false;
