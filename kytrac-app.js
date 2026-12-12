@@ -22979,6 +22979,7 @@ function renderActiveReport() {
     case 'pipeline': renderPipelineReport(el); break;
     case 'time': renderTimeReport(el); break; // TIME_REPORT_V1
     case 'referrals': renderReferralReport(el); break; // REFERRALS_V1
+    case 'purchases': renderPurchasesReport(el); break; // RECEIPT_AUDIT_V1
     case 'invoices': renderInvoicesReport(el, f); break;
     case 'vendors': renderVendorsReport(el); break;
     case 'eos': renderEOSReport(el); break;
@@ -23582,6 +23583,96 @@ function deleteIssue(id) {
 window.deleteIssue = deleteIssue;
 
 
+// RECEIPT_AUDIT_V1 (Travis 12/12/26): what crews actually buy, line by line,
+// checked against the job's estimate. Only Travis sees any of it.
+function raIsOwner() { try { return !window._viewAsRole && (conCurrentUser?.email || '').toLowerCase() === 'travis@7pillarsgroup.org'; } catch (e) { return false; } }
+const RA_STATUS = { on_estimate: ['✅', 'On estimate', '#1dbb87'], supply: ['🔩', 'Job supply', '#3b82f6'], not_on_estimate: ['⚠️', 'Not on estimate', '#f59e0b'], not_job_material: ['🚫', 'Not job material', '#ef5350'] };
+function raMoney(v) { return (v < 0 ? '–$' : '$') + Math.abs(Number(v) || 0).toFixed(2); }
+async function raCall(payload) { return (await (conFunctions || firebase.functions()).httpsCallable('receiptAudit')(payload)).data; }
+function raLinesHtml(a) {
+  if (!a) return '<span class="muted">🔍 Reading receipt…</span>';
+  if (a.status === 'unreadable') return '<span style="color:#f59e0b">🔍 Couldn’t read this receipt photo.</span>';
+  if (a.status === 'error') return '<span class="muted">🔍 Couldn’t read: ' + esc(a.error || '') + '</span>';
+  if (a.status === 'no_photo') return '';
+  const lines = a.lines || [];
+  return `<details ${a.flagged ? 'open' : ''}><summary style="cursor:pointer">🔍 ${lines.length} item${lines.length === 1 ? '' : 's'}${a.flagged ? ` · <b style="color:#f59e0b">${a.flagged} flagged</b>` : ' · all on the job'}${a.totalMismatch ? ` · <b style="color:#ef5350">receipt total ${raMoney(a.total)} ≠ entered ${raMoney(a.enteredAmount)}</b>` : ''} <span class="muted">(only you see this)</span></summary>
+    <table style="width:100%;border-collapse:collapse;margin-top:4px;font-size:.78rem">${lines.map(l => { const st = RA_STATUS[l.status] || RA_STATUS.not_on_estimate; return `<tr style="border-top:1px solid var(--line)"><td style="padding:3px 4px">${st[0]}</td><td style="padding:3px 4px;color:var(--text)">${esc(l.qty !== 1 ? l.qty + ' × ' : '')}${esc(l.desc)}${l.match ? `<div class="muted">→ ${esc(l.match)}</div>` : ''}${l.status === 'not_on_estimate' || l.status === 'not_job_material' ? `<div style="color:${st[2]}">${esc(st[1])}${l.note ? ': ' + esc(l.note) : ''}</div>` : ''}</td><td style="padding:3px 4px;text-align:right;white-space:nowrap;color:var(--text)">${raMoney(l.amount)}</td></tr>`; }).join('')}
+    ${a.tax ? `<tr style="border-top:1px solid var(--line)"><td></td><td style="padding:3px 4px">Tax</td><td style="padding:3px 4px;text-align:right">${raMoney(a.tax)}</td></tr>` : ''}</table></details>`;
+}
+let _raJob = { jobId: '', data: null };
+async function raLoadJob(jobId) {
+  if (!raIsOwner() || !jobId) return;
+  try {
+    const d = await raCall({ action: 'list', jobId });
+    _raJob = { jobId, data: d };
+    const by = {}; (d.items || []).forEach(a => by[a.receiptId || a.id] = a);
+    (_rcReceipts || []).forEach(r => { const el = document.getElementById('ra_' + r.id); if (el) el.innerHTML = r.photoUrl ? raLinesHtml(by[r.id]) : ''; });
+    raRenderBoughtVsBid(d);
+  } catch (e) { console.warn('receipt audit', e.message); }
+}
+function raRenderBoughtVsBid(d) {
+  const list = document.getElementById('rcList'); if (!list) return;
+  document.getElementById('raBvB')?.remove();
+  const items = (d.items || []).filter(a => a.status === 'done');
+  if (!items.length) return;
+  const est = d.estimate || [];
+  const spent = {}; let flagged = 0, notMat = 0, supply = 0;
+  items.forEach(a => (a.lines || []).forEach(l => {
+    if (l.status === 'on_estimate' && l.match) spent[l.match] = (spent[l.match] || 0) + l.amount;
+    else if (l.status === 'supply') supply += l.amount;
+    else if (l.status === 'not_job_material') notMat += l.amount;
+    else flagged += l.amount;
+  }));
+  const rows = est.map(e => ({ desc: e.desc, budget: e.qty * e.unitCost, spent: spent[e.desc] || 0 })).filter(r => r.spent || r.budget);
+  const over = rows.filter(r => r.spent > r.budget + 1);
+  const w = document.createElement('div'); w.id = 'raBvB'; w.className = 'kt-card'; w.style.cssText = 'padding:10px 12px;margin-bottom:10px';
+  w.innerHTML = `<details><summary style="cursor:pointer;font-weight:800">🔍 Bought vs. bid on this job <span class="small muted" style="font-weight:400">(only you see this)</span>${over.length ? ` · <span style="color:#ef5350">${over.length} over budget</span>` : ''}${flagged ? ` · <span style="color:#f59e0b">${raMoney(flagged)} not on estimate</span>` : ''}${notMat ? ` · <span style="color:#ef5350">${raMoney(notMat)} not job material</span>` : ''}</summary>
+    <div class="small muted" style="margin:6px 0">From ${items.length} receipt${items.length === 1 ? '' : 's'} read so far. Supplies (screws, caulk, tape…): ${raMoney(supply)}.</div>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.8rem"><thead><tr class="small muted"><th style="text-align:left;padding:3px 4px">Estimate material</th><th style="text-align:right;padding:3px 4px">Budget</th><th style="text-align:right;padding:3px 4px">Bought</th></tr></thead><tbody>
+    ${rows.sort((a, b) => (b.spent - b.budget) - (a.spent - a.budget)).map(r => `<tr style="border-top:1px solid var(--line)"><td style="padding:3px 4px">${esc(r.desc)}</td><td style="padding:3px 4px;text-align:right">${raMoney(r.budget)}</td><td style="padding:3px 4px;text-align:right;font-weight:700;color:${r.spent > r.budget + 1 ? '#ef5350' : 'var(--text)'}">${r.spent ? raMoney(r.spent) : '—'}</td></tr>`).join('')}</tbody></table></div></details>`;
+  list.parentNode.insertBefore(w, list);
+}
+async function renderPurchasesReport(el) {
+  el = el || document.getElementById('reportContent'); if (!el) return;
+  if (!raIsOwner()) { el.innerHTML = '<div class="small muted" style="padding:20px">Not available.</div>'; return; }
+  el.innerHTML = '<div class="small muted" style="padding:20px">Loading purchases…</div>';
+  let d; try { d = await raCall({ action: 'list' }); } catch (e) { el.innerHTML = '<div style="padding:20px;color:#ef5350">' + esc(e.message) + '</div>'; return; }
+  const items = (d.items || []).filter(a => a.status === 'done').sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const all = []; items.forEach(a => (a.lines || []).forEach(l => all.push({ ...l, a })));
+  const sum = st => all.filter(l => l.status === st).reduce((s, l) => s + l.amount, 0);
+  const flagged = all.filter(l => l.status === 'not_on_estimate' || l.status === 'not_job_material');
+  const mism = items.filter(a => a.totalMismatch);
+  const byJob = {}; items.forEach(a => { const k = a.jobId; const J = byJob[k] = byJob[k] || { name: (a.jobNumber ? a.jobNumber + ' · ' : '') + String(a.jobName || '').split(',')[0], n: 0, on: 0, sup: 0, not: 0, nm: 0 }; J.n++; (a.lines || []).forEach(l => { if (l.status === 'on_estimate') J.on += l.amount; else if (l.status === 'supply') J.sup += l.amount; else if (l.status === 'not_job_material') J.nm += l.amount; else J.not += l.amount; }); });
+  el.innerHTML = `<div class="kt-card" style="padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <div><div style="font-weight:900">🧾 What crews are buying</div><div class="small muted">Every job receipt read line by line and checked against that job's estimate. Only you can see this page.</div></div>
+      <button class="btn-amber" style="margin-left:auto;padding:6px 12px;font-weight:800" onclick="raRunBackfill(this)">Read older receipts</button></div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px">
+      ${kpiCard('On estimate', raMoney(sum('on_estimate')), '#1dbb87')}${kpiCard('Job supplies', raMoney(sum('supply')), '#3b82f6')}${kpiCard('Not on estimate', raMoney(sum('not_on_estimate')), '#f59e0b')}${kpiCard('Not job material', raMoney(sum('not_job_material')), '#ef5350')}</div>
+    <div class="kt-card" style="padding:12px 14px;margin-bottom:12px"><div style="font-weight:900;margin-bottom:6px">⚠️ Flagged items (${flagged.length})</div>
+      ${flagged.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.82rem"><thead><tr class="small muted"><th style="text-align:left;padding:4px">Date</th><th style="text-align:left;padding:4px">Job</th><th style="text-align:left;padding:4px">Who</th><th style="text-align:left;padding:4px">Item</th><th style="text-align:left;padding:4px">Why</th><th style="text-align:right;padding:4px">Amount</th></tr></thead><tbody>
+      ${flagged.map(l => `<tr style="border-top:1px solid var(--line);cursor:pointer" onclick="openJobDetail('${l.a.jobId}')"><td style="padding:4px;white-space:nowrap">${esc(l.a.date || '')}</td><td style="padding:4px">${esc(String(l.a.jobName || '').split(',')[0])}</td><td style="padding:4px">${esc(l.a.uploadedByName || '')}</td><td style="padding:4px">${esc((l.qty !== 1 ? l.qty + ' × ' : '') + l.desc)}</td><td style="padding:4px;color:${(RA_STATUS[l.status] || [])[2]}">${esc((RA_STATUS[l.status] || [])[1] || '')}${l.note ? ': ' + esc(l.note) : ''}</td><td style="padding:4px;text-align:right">${raMoney(l.amount)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="small muted">Nothing flagged.</div>'}</div>
+    ${mism.length ? `<div class="kt-card" style="padding:12px 14px;margin-bottom:12px"><div style="font-weight:900;margin-bottom:6px">💲 Receipt total doesn't match what was typed (${mism.length})</div>${mism.map(a => `<div class="small" style="padding:3px 0;cursor:pointer" onclick="openJobDetail('${a.jobId}')">${esc(a.date || '')} · ${esc(String(a.jobName || '').split(',')[0])} · ${esc(a.uploadedByName || '')}: receipt says ${raMoney(a.total)}, entered ${raMoney(a.enteredAmount)}</div>`).join('')}</div>` : ''}
+    <div class="kt-card" style="padding:12px 14px"><div style="font-weight:900;margin-bottom:6px">By job</div>
+      <table style="width:100%;border-collapse:collapse;font-size:.82rem"><thead><tr class="small muted"><th style="text-align:left;padding:4px">Job</th><th style="text-align:right;padding:4px">Receipts</th><th style="text-align:right;padding:4px">On estimate</th><th style="text-align:right;padding:4px">Supplies</th><th style="text-align:right;padding:4px">Not on estimate</th><th style="text-align:right;padding:4px">Not job material</th></tr></thead><tbody>
+      ${Object.entries(byJob).map(([id, J]) => `<tr style="border-top:1px solid var(--line);cursor:pointer" onclick="openJobDetail('${id}')"><td style="padding:4px">${esc(J.name)}</td><td style="padding:4px;text-align:right">${J.n}</td><td style="padding:4px;text-align:right">${raMoney(J.on)}</td><td style="padding:4px;text-align:right">${raMoney(J.sup)}</td><td style="padding:4px;text-align:right;color:${J.not ? '#f59e0b' : 'inherit'}">${raMoney(J.not)}</td><td style="padding:4px;text-align:right;color:${J.nm ? '#ef5350' : 'inherit'}">${raMoney(J.nm)}</td></tr>`).join('') || '<tr><td class="small muted" style="padding:6px">No receipts read yet. Tap "Read older receipts".</td></tr>'}</tbody></table>
+      <div class="small muted" style="margin-top:6px">Open a job's 📸 Receipts tab to see each receipt's items and "Bought vs. bid" for that job.</div></div>`;
+}
+async function raRunBackfill(btn) {
+  if (!raIsOwner()) return;
+  btn.disabled = true; let total = 0;
+  try {
+    for (let i = 0; i < 40; i++) {
+      btn.textContent = `Reading… ${total} done`;
+      const r = await raCall({ action: 'run', batch: 6, sinceDays: 75 });
+      total += r.done || 0;
+      if (!r.remaining || !r.done) break;
+    }
+    btn.textContent = `Done · ${total} read`;
+    renderPurchasesReport();
+  } catch (e) { alert('Stopped: ' + e.message); btn.disabled = false; btn.textContent = 'Read older receipts'; }
+}
+Object.assign(window, { renderPurchasesReport, raRunBackfill, raLoadJob });
+
 // REFERRALS_V1 (Travis 12/11/26): "Where did they hear about us?" is required
 // on every new job; Referral asks who referred them. Referral report by week
 // or month: who sent us work, how many jobs, what signed.
@@ -23638,6 +23729,8 @@ function trDefaultRange() { const t = new Date(); const f = new Date(t - 13 * 86
 function trPerson(e) { return e.userName || e.userEmail || 'Unknown'; }
 function trJob(e) { const j = conJobs.find(x => x.id === e.jobId); return j ? jobTitle(j) : (e.jobName || (e.jobId === (typeof OFFICE_CLOCK_ID !== 'undefined' ? OFFICE_CLOCK_ID : '') ? 'Office' : 'No job')); }
 function trHours(e) { if (e.hours) return Number(e.hours) || 0; if (e.clockInISO && !e.clockOutISO) return Math.max(0, (Date.now() - new Date(e.clockInISO)) / 36e5); return 0; }
+async function _raTabVis() { const b = document.getElementById('rptTabPurchases'); if (b) b.style.display = raIsOwner() ? '' : 'none'; }
+setInterval(_raTabVis, 3000);
 async function renderTimeReport(el) {
   el = el || document.getElementById('reportContent'); if (!el) return;
   if (!_trFrom) [_trFrom, _trTo] = trDefaultRange();
@@ -27744,9 +27837,11 @@ function renderJobReceipts() {
         <div class="small muted">${esc(r.uploadedByName || '')} · ${esc(r.paidWith || '')}${r.needsReimbursement ? ' · <span style="color:#f59e0b;font-weight:700">needs reimbursement</span>' : ''}${when ? ' · ' + when : ''}</div>
         ${r.note ? `<div class="small" style="margin-top:2px">${esc(r.note)}</div>` : ''}
         ${actions}${priceBtn}${moveBtn}
+        ${raIsOwner() ? `<div id="ra_${r.id}" class="small muted" style="margin-top:6px"></div>` : ''}
       </div>
     </div>`;
   }).join('');
+  if (raIsOwner()) raLoadJob(conCurrentJobId);
 }
 
 async function rcSetStatus(receiptId, status, extra) {

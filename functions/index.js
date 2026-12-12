@@ -6309,3 +6309,113 @@ ${catText}`;
   }).catch(() => {});
   return { answer };
 });
+
+// ═══════════════════════════════════════════════════════════════════════
+// RECEIPT_AUDIT_V1 (Travis 12/12/26): every job receipt uploaded at JTXD is
+// read by AI -- each line item, qty, price -- and checked against that job's
+// estimate (on the estimate / not on it / not job material). Results live in
+// the top-level receiptAudit/ collection, which Firestore rules don't open to
+// any app user; only Travis reads them, through receiptAudit() below.
+// ═══════════════════════════════════════════════════════════════════════
+const RA_OWNER = 'travis@7pillarsgroup.org';
+const RA_COMPANY = 'mtOiSAzppjVbxKdHRJBH';
+async function raEstimateMaterials(cid, jobId) {
+  const db = admin.firestore();
+  const job = db.collection('companies').doc(cid).collection('jobs').doc(jobId);
+  const out = [];
+  const take = s => s.forEach(d => { const v = d.data(); if (v.costType === 'Labor' || v.isFee) return; out.push({ desc: String(v.desc || v.name || '').slice(0, 90), qty: Number(v.qty) || 1, unit: v.unit || '', unitCost: Number(v.unitCost) || 0 }); });
+  const groups = await job.collection('estimateGroups').get();
+  for (const g of groups.docs) {
+    take(await g.ref.collection('items').get());
+    for (const sg of (await g.ref.collection('subgroups').get()).docs) {
+      take(await sg.ref.collection('items').get());
+      for (const ss of (await sg.ref.collection('subgroups').get()).docs) take(await ss.ref.collection('items').get());
+    }
+  }
+  return out.filter(x => x.desc).slice(0, 160);
+}
+async function raAuditReceipt(cid, jobId, rid, rc) {
+  const db = admin.firestore();
+  const ref = db.collection('receiptAudit').doc(cid).collection('receipts').doc(rid);
+  if (!rc || !rc.photoPath) { await ref.set({ jobId, receiptId: rid, status: 'no_photo', createdAt: admin.firestore.FieldValue.serverTimestamp() }); return; }
+  const [buf] = await admin.storage().bucket().file(rc.photoPath).download();
+  const isPdf = !!rc.isPdf || /\.pdf$/i.test(rc.photoPath);
+  const mats = await raEstimateMaterials(cid, jobId).catch(() => []);
+  const jobSnap = await db.collection('companies').doc(cid).collection('jobs').doc(jobId).get();
+  const job = jobSnap.exists ? jobSnap.data() : {};
+  const media = isPdf ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') } }
+    : { type: 'image', source: { type: 'base64', media_type: /\.png$/i.test(rc.photoPath) ? 'image/png' : 'image/jpeg', data: buf.toString('base64') } };
+  const prompt = `This is a store receipt a construction crew member uploaded for a remodeling job (${job.address || job.name || 'job'}). They entered total $${rc.amount}${rc.vendor ? ' at ' + rc.vendor : ''}${rc.note ? ', note: "' + rc.note + '"' : ''}.
+
+The job's estimate includes these MATERIAL lines (description, qty, unit, our cost each):
+${mats.length ? mats.map(m => `- ${m.desc} | ${m.qty} ${m.unit} | $${m.unitCost}`).join('\n') : '(no estimate material lines found)'}
+
+Read every purchased line on the receipt and return ONLY JSON, no other text:
+{"vendor":"","store":"","date":"YYYY-MM-DD","subtotal":0,"tax":0,"total":0,"lines":[{"desc":"what the item is in plain words","sku":"","qty":1,"unitPrice":0,"amount":0,"match":"the estimate line it belongs to, copied exactly, or empty","status":"on_estimate | supply | not_on_estimate | not_job_material","note":"short reason"}],"readable":true}
+
+status rules:
+- on_estimate: clearly the material (or part) of an estimate line above.
+- supply: normal consumables a crew uses on this kind of work even if not itemized (screws, nails, caulk, tape, blades, sandpaper, mud, small fittings, plastic sheeting).
+- not_on_estimate: real building material that does not match anything on the estimate (possible scope creep, missed estimate line, or another job's material).
+- not_job_material: tools, equipment, food/drinks, fuel, personal items, or anything not built into the job.
+Returns/refunds: negative amounts. If the photo is unreadable set readable false and lines [].`;
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 2500, messages: [{ role: 'user', content: [media, { type: 'text', text: prompt }] }] }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status));
+  const txt = (j.content || []).map(b => b.text || '').join('');
+  let parsed = null; try { parsed = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); } catch (e) {}
+  if (!parsed) { await ref.set({ jobId, receiptId: rid, status: 'unreadable', raw: txt.slice(0, 2000), createdAt: admin.firestore.FieldValue.serverTimestamp() }); return; }
+  const lines = (parsed.lines || []).slice(0, 80).map(l => ({ desc: String(l.desc || '').slice(0, 120), sku: String(l.sku || '').slice(0, 30), qty: Number(l.qty) || 1, unitPrice: Number(l.unitPrice) || 0, amount: Number(l.amount) || 0, match: String(l.match || '').slice(0, 120), status: ['on_estimate', 'supply', 'not_on_estimate', 'not_job_material'].includes(l.status) ? l.status : 'not_on_estimate', note: String(l.note || '').slice(0, 140) }));
+  const total = Number(parsed.total) || 0;
+  await ref.set({
+    jobId, receiptId: rid, status: parsed.readable === false ? 'unreadable' : 'done',
+    vendor: String(parsed.vendor || rc.vendor || '').slice(0, 60), store: String(parsed.store || '').slice(0, 80), date: String(parsed.date || rc.date || '').slice(0, 10),
+    subtotal: Number(parsed.subtotal) || 0, tax: Number(parsed.tax) || 0, total, enteredAmount: Number(rc.amount) || 0,
+    totalMismatch: total && Math.abs(Math.abs(total) - Math.abs(Number(rc.amount) || 0)) > 0.5,
+    lines, flagged: lines.filter(l => l.status === 'not_on_estimate' || l.status === 'not_job_material').length,
+    uploadedByName: rc.uploadedByName || '', jobNumber: job.jobNumber || '', jobName: job.address || job.name || '',
+    receiptCreatedAt: rc.createdAt || null, createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+}
+exports.receiptAuditOnCreate = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSeconds: 120, memory: '512MB' })
+  .firestore.document('companies/{cid}/jobs/{jobId}/receipts/{rid}').onCreate(async (snap, ctx) => {
+    if (ctx.params.cid !== RA_COMPANY || String(ctx.params.jobId).startsWith('_')) return;
+    try { await raAuditReceipt(ctx.params.cid, ctx.params.jobId, ctx.params.rid, snap.data()); }
+    catch (e) { console.error('receiptAudit', e.message); await admin.firestore().collection('receiptAudit').doc(ctx.params.cid).collection('receipts').doc(ctx.params.rid).set({ jobId: ctx.params.jobId, receiptId: ctx.params.rid, status: 'error', error: e.message.slice(0, 300), createdAt: admin.firestore.FieldValue.serverTimestamp() }); }
+  });
+// Travis only: list audits (all recent, or one job) and read older receipts.
+exports.receiptAudit = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSeconds: 300, memory: '512MB' }).https.onCall(async (data, context) => {
+  if (!context.auth || String(context.auth.token.email || '').toLowerCase() !== RA_OWNER) throw new functions.https.HttpsError('permission-denied', 'Not available.');
+  const cid = RA_COMPANY, db = admin.firestore();
+  const col = db.collection('receiptAudit').doc(cid).collection('receipts');
+  const action = (data && data.action) || 'list';
+  if (action === 'run') {
+    // Read receipts that have no audit yet (newest first), a few per call.
+    const since = Number(data.sinceDays) || 75;
+    const cutoff = admin.firestore.Timestamp.fromMillis(Date.now() - since * 864e5);
+    const jobs = await db.collection('companies').doc(cid).collection('jobs').select().get();
+    const docs = [];
+    for (const jd of jobs.docs) {
+      if (jd.id.startsWith('_')) continue;
+      const rs = await jd.ref.collection('receipts').where('createdAt', '>=', cutoff).get().catch(() => null);
+      if (rs) rs.forEach(d => docs.push(d));
+    }
+    docs.sort((a, b) => ((b.data().createdAt || {}).seconds || 0) - ((a.data().createdAt || {}).seconds || 0));
+    const have = new Set((await col.select().get()).docs.map(d => d.id));
+    const todo = docs.filter(d => !have.has(d.id)).slice(0, Number(data.batch) || 8);
+    let done = 0;
+    for (const d of todo) { const jobId = d.ref.parent.parent.id; try { await raAuditReceipt(cid, jobId, d.id, d.data()); done++; } catch (e) { await col.doc(d.id).set({ jobId, receiptId: d.id, status: 'error', error: String(e.message).slice(0, 300), createdAt: admin.firestore.FieldValue.serverTimestamp() }); } }
+    return { done, remaining: Math.max(0, docs.filter(d => !have.has(d.id)).length - todo.length), total: docs.length };
+  }
+  let q = col;
+  if (data && data.jobId) q = q.where('jobId', '==', data.jobId);
+  const s = await q.get();
+  const items = s.docs.map(d => { const v = d.data(); return { id: d.id, ...v, createdAt: v.createdAt && v.createdAt.toMillis ? v.createdAt.toMillis() : 0, receiptCreatedAt: v.receiptCreatedAt && v.receiptCreatedAt.toMillis ? v.receiptCreatedAt.toMillis() : 0 }; });
+  let estimate = null;
+  if (data && data.jobId) estimate = await raEstimateMaterials(cid, data.jobId).catch(() => []);
+  return { items, estimate };
+});
