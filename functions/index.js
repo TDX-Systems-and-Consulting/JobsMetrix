@@ -6470,6 +6470,8 @@ exports.receiptAudit = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeo
 // Photos: companies/{cid}/jobs/_inbox/photos/{file} (existing photo rule)
 // ═══════════════════════════════════════════════════════════════════════
 const QC_CONFIDENT = 0.75;
+const QC_CLOSED = ['Complete', 'Closed Completed', 'Closed Lost'];
+const qcLabel = j => { const parts = [j.jobNumber, j.client || j.name, j.address].filter(Boolean); return parts.filter((x, i) => parts.indexOf(x) === i).join(' · '); };
 async function qcFile(db, cid, cap, capRef, jobId, ai) {
   const jobRef = db.collection('companies').doc(cid).collection('jobs').doc(jobId);
   const jobSnap = await jobRef.get();
@@ -6501,7 +6503,7 @@ async function qcFile(db, cid, cap, capRef, jobId, ai) {
     todoIds.push(r.id);
   }
   await jobRef.update({ lastActivity: admin.firestore.FieldValue.serverTimestamp(), lastActivityNote: 'Quick Capture: ' + String(ai.summary || '').slice(0, 120) }).catch(() => {});
-  await capRef.update({ status: 'filed', jobId, jobLabel: (job.jobNumber ? job.jobNumber + ' · ' : '') + (job.name || job.address || ''), noteId: noteRef.id, todoIds,
+  await capRef.update({ status: 'filed', jobId, jobLabel: qcLabel(job), noteId: noteRef.id, todoIds,
     filedAt: admin.firestore.FieldValue.serverTimestamp() });
 }
 async function qcProcess(cid, capId, cap) {
@@ -6555,6 +6557,19 @@ Keep todos to what is actually needed (0-3). If the screenshot is unreadable, sa
   const hintOk = cap.jobHint && jobs.some(x => x.id === cap.jobHint);
   await capRef.update({ ai, status: 'read' });
   if (hintOk) return qcFile(db, cid, cap, capRef, cap.jobHint, ai);
+  const matched = ai.matchType === 'job' ? jobsSnap.docs.find(d => d.id === ai.matchId) : null;
+  if (matched && ai.confidence >= QC_CONFIDENT && QC_CLOSED.includes(matched.data().status)) {
+    // Same customer, but that job is closed: this is new work. Park it with the details for a new job.
+    const m = matched.data();
+    const from = { jobId: matched.id, label: qcLabel(m), client: m.client || '', address: m.address || '', phone: m.phone || m.clientPhone || '', email: m.email || m.clientEmail || '' };
+    const t = await db.collection('companies').doc(cid).collection('todos').add({
+      text: `📥 New job needed for ${from.client || from.address || 'a past customer'}: ${ai.summary || ''} (their old job ${m.jobNumber || ''} is closed)`.slice(0, 500),
+      priority: 'normal', dueDate: '', jobId: '', jobName: '', done: false, source: 'quick_capture', captureId: capId,
+      assignee: cap.assigneeEmail || '', assigneeName: cap.assigneeName || '',
+      createdAt: admin.firestore.FieldValue.serverTimestamp(), createdBy: cap.senderEmail || '', createdByName: cap.senderName || '',
+    });
+    return capRef.update({ status: 'new_job', newJobFrom: from, reviewTodoId: t.id });
+  }
   if (ai.matchType === 'job' && ai.confidence >= QC_CONFIDENT) return qcFile(db, cid, cap, capRef, ai.matchId, ai);
   // Lead or unsure: park it for a person, with a to-do so it isn't missed.
   const lead = ai.matchType === 'lead' ? leads.find(x => x.id === ai.matchId) : null;
@@ -6583,7 +6598,22 @@ exports.quickCaptureFile = functions.runWith({ timeoutSeconds: 60 }).https.onCal
   const s = await capRef.get();
   if (!s.exists) throw new functions.https.HttpsError('not-found', 'Capture not found.');
   const cap = s.data();
-  if (cap.status === 'filed') throw new functions.https.HttpsError('failed-precondition', 'Already filed on ' + (cap.jobLabel || 'a job') + '.');
+  if (cap.status === 'filed') {
+    // Move a filed capture: its note and to-dos go to the new job.
+    if (cap.jobId === jobId) return { ok: true };
+    const jobs = db.collection('companies').doc(cid).collection('jobs');
+    const toSnap = await jobs.doc(jobId).get();
+    if (!toSnap.exists) throw new functions.https.HttpsError('not-found', 'Job not found.');
+    const to = toSnap.data();
+    if (cap.noteId) {
+      const oldNote = jobs.doc(cap.jobId).collection('jobNotes').doc(cap.noteId);
+      const n = await oldNote.get();
+      if (n.exists) { const nr = await jobs.doc(jobId).collection('jobNotes').add(n.data()); await oldNote.delete(); await capRef.update({ noteId: nr.id }); }
+    }
+    for (const id of (cap.todoIds || [])) await db.collection('companies').doc(cid).collection('todos').doc(id).update({ jobId, jobName: to.name || to.address || '' }).catch(() => {});
+    await capRef.update({ jobId, jobLabel: qcLabel(to), movedAt: admin.firestore.FieldValue.serverTimestamp(), movedBy: context.auth.token.email || '' });
+    return { ok: true, moved: true };
+  }
   await qcFile(db, cid, cap, capRef, jobId, cap.ai || { summary: '', note: cap.transcript || '', todos: [], questions: [] });
   if (cap.reviewTodoId) await db.collection('companies').doc(cid).collection('todos').doc(cap.reviewTodoId).update({ done: true, completedAt: admin.firestore.FieldValue.serverTimestamp(), completedBy: context.auth.token.email || '' }).catch(() => {});
   return { ok: true };

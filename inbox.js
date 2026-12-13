@@ -9,12 +9,14 @@
 // Photos: companies/{cid}/jobs/_inbox/photos/{file}
 // ============================================================
 const QC_DOC = '_inbox';
+const QC_PARKED = ['needs_job', 'lead', 'new_job', 'error'];
 const qcColl = () => coll('jobs').doc(QC_DOC).collection('captures');
 const qcEsc = s => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s));
+let _qcBadgeUnsub = null, _qcBadgeItems = [];
 let _qcFiles = [], _qcUnsub = null, _qcItems = [], _qcRec = null, _qcTab = 'send';
 const QC_STATUS = {
   new: ['⏳', 'Sent, waiting to be read'], reading: ['🔎', 'Reading…'], read: ['🔎', 'Filing…'],
-  filed: ['✅', 'Filed'], needs_job: ['🟡', 'Needs a job picked'], lead: ['🟣', 'Looks like a lead'], error: ['⚠️', 'Could not read'],
+  filed: ['✅', 'Filed'], needs_job: ['🟡', 'Needs a job picked'], lead: ['🟣', 'Looks like a lead'], new_job: ['🆕', 'Needs a new job'], error: ['⚠️', 'Could not read'],
 };
 
 // Shrink photos before upload (phone screenshots are often 2–5 MB).
@@ -35,6 +37,7 @@ function qcShrink(file, maxSide = 1800, quality = 0.82) {
 
 async function renderQuickCapture() {
   const page = document.getElementById('ktPageInbox'); if (!page) return;
+  localStorage.setItem('qcLastSeen', String(Date.now())); qcUpdateBadge();
   page.innerHTML = '<div class="small muted" style="padding:20px">Loading Quick Capture…</div>';
   let team = [];
   try { team = typeof noteTeamList === 'function' ? await noteTeamList() : []; } catch (e) {}
@@ -186,7 +189,7 @@ function qcListen() {
 
 function qcRenderInbox() {
   const el = document.getElementById('qcInbox'); if (!el) return;
-  const need = _qcItems.filter(c => ['needs_job', 'lead', 'error'].includes(c.status)).length;
+  const need = _qcItems.filter(c => QC_PARKED.includes(c.status)).length;
   const badge = document.getElementById('qcNeedCount'); if (badge) badge.textContent = need ? `(${need})` : '';
   if (!_qcItems.length) { el.innerHTML = '<div class="small muted">Nothing here yet. Captures you and your team send show up here.</div>'; return; }
   const jobs = (typeof conJobs !== 'undefined' ? conJobs : []).slice().sort((a, b) => String(b.jobNumber || '').localeCompare(String(a.jobNumber || '')));
@@ -195,7 +198,8 @@ function qcRenderInbox() {
     const [icon, label] = QC_STATUS[c.status] || ['•', c.status];
     const ai = c.ai || {};
     const when = c.createdMs ? new Date(c.createdMs).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
-    const parked = ['needs_job', 'lead', 'error'].includes(c.status);
+    const parked = QC_PARKED.includes(c.status);
+    const nf = c.newJobFrom || null;
     return `<div class="kt-card" style="padding:14px;margin-bottom:10px;${parked ? 'border-left:4px solid #f59e0b' : ''}">
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <div style="font-weight:700">${icon} ${qcEsc(label)}${c.status === 'filed' && c.jobLabel ? ' → ' + qcEsc(c.jobLabel) : ''}${c.status === 'lead' && c.leadName ? ': ' + qcEsc(c.leadName) : ''}</div>
@@ -208,8 +212,12 @@ function qcRenderInbox() {
       ${c.status === 'error' ? `<div class="small" style="margin-top:6px;color:#ef5350">${qcEsc(c.error || '')}</div>` : ''}
       ${parked ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
         ${ai.reason ? `<div class="small muted" style="width:100%">AI: ${qcEsc(ai.reason)}</div>` : ''}
+        ${nf ? `<div class="small" style="width:100%">Same customer as ${qcEsc(nf.label)}, but that job is closed. <button class="btn primary" onclick="qcNewJob('${c.id}')">➕ Create new job at ${qcEsc(nf.address || 'this address')}</button><div class="small muted" style="margin-top:4px">After you save the new job, pick it below and tap File it.</div></div>` : ''}
         <select id="qcPick_${c.id}" style="flex:1;min-width:200px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb"><option value="">Pick the job…</option>${jobOpts}</select>
         <button class="btn primary" onclick="qcFileTo('${c.id}')">File it</button></div>` : ''}
+      ${c.status === 'filed' ? `<details style="margin-top:8px"><summary class="small muted" style="cursor:pointer">Wrong job? Move it</summary>
+        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><select id="qcPick_${c.id}" style="flex:1;min-width:200px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb"><option value="">Pick the right job…</option>${jobOpts}</select>
+        <button class="btn" onclick="qcFileTo('${c.id}')">Move note + to-dos</button></div></details>` : ''}
     </div>`;
   }).join('');
 }
@@ -222,3 +230,34 @@ async function qcFileTo(capId) {
   } catch (e) { alert('Could not file it: ' + e.message); }
 }
 window.qcFileTo = qcFileTo;
+
+function qcNewJob(capId) {
+  const c = _qcItems.find(x => x.id === capId); const nf = c && c.newJobFrom; if (!nf) return;
+  if (typeof prefillNewJobForCustomerData !== 'function') { alert('Open Jobs and add the new job, then come back and file it.'); return; }
+  prefillNewJobForCustomerData({ name: nf.client, phone: nf.phone, email: nf.email, address: nf.address });
+}
+window.qcNewJob = qcNewJob;
+
+// Badge on the Quick Capture menu item: items waiting on a person, plus new
+// captures from teammates since you last opened the page.
+function qcUpdateBadge() {
+  const btn = document.querySelector('.kt-nav-item[onclick*="\'inbox\'"]'); if (!btn) return;
+  const seen = Number(localStorage.getItem('qcLastSeen') || 0);
+  const me = (typeof conCurrentUser !== 'undefined' && conCurrentUser && conCurrentUser.email || '').toLowerCase();
+  const n = _qcBadgeItems.filter(c => QC_PARKED.includes(c.status) || ((c.createdMs || 0) > seen && String(c.senderEmail || '').toLowerCase() !== me)).length;
+  let b = btn.querySelector('.qc-badge');
+  if (!b) { b = document.createElement('span'); b.className = 'qc-badge'; b.style.cssText = 'margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#ef4444;color:#fff;font-size:.72rem;font-weight:800;display:none;align-items:center;justify-content:center'; btn.appendChild(b); }
+  b.textContent = n > 9 ? '9+' : String(n); b.style.display = n ? 'inline-flex' : 'none';
+  b.setAttribute('aria-label', n + ' Quick Capture item' + (n === 1 ? '' : 's') + ' need attention');
+}
+function qcBadgeWatch() {
+  if (_qcBadgeUnsub) return;
+  if (typeof currentCompanyId === 'undefined' || !currentCompanyId || typeof conDb === 'undefined' || !conDb) return;
+  if (typeof isJTXDCompany === 'function' && !isJTXDCompany()) return;
+  _qcBadgeUnsub = qcColl().orderBy('createdMs', 'desc').limit(30).onSnapshot(snap => {
+    _qcBadgeItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (document.getElementById('ktPageInbox') && document.getElementById('ktPageInbox').offsetParent) localStorage.setItem('qcLastSeen', String(Date.now()));
+    qcUpdateBadge();
+  }, () => {});
+}
+setInterval(qcBadgeWatch, 3000);
