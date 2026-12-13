@@ -31903,6 +31903,7 @@ function printEstimate() {
       </td></tr>
     </tfoot>
   </table>
+  ${typeof htInternalHtml === 'function' ? htInternalHtml(estGroups) : ''}
   <div style="margin-top:32px;padding-top:16px;border-top:1px solid #e5e7eb;color:#9ca3af;font-size:.75rem;text-align:center">
     ${esc(co.companyName||'')} · ${esc(co.phone||'')} · ${esc(co.email||'')}
     ${co.license?'<br>License #'+esc(co.license):''}
@@ -36074,7 +36075,7 @@ function bqComputePricing(ctx) {
       push('Paint', `Materials x ${sqft} sqft`, PAINT_PRICE.materials * sqft);
       push('Paint', `Labor x ${sqft} sqft`, PAINT_PRICE.labor * sqft);
       const kits = Math.ceil(sqft / 1000);
-      push('Paint', `Paint Kit x ${kits} (1 per 1,000 sqft, rounded up)`, PAINT_PRICE.kit * kits);
+      if (false) push('Paint', `Paint Kit x ${kits} (1 per 1,000 sqft, rounded up)`, PAINT_PRICE.kit * kits); // HOUSE_TOTALS_V1: paint kit is house-wide now
     }
   }
 
@@ -36142,6 +36143,7 @@ async function bqCommit() {
       }));
   }
   await Promise.all(addPromises);
+  try { if (typeof htSync === 'function') await htSync(conCurrentJobId, true); } catch (e) { console.warn('House Totals sync failed', e); } // HOUSE_TOTALS_V1
   return addPromises.length;
 }
 window.bqCommit = bqCommit;
@@ -36423,8 +36425,8 @@ function rwCommon(where, opts) {
       amt('dwTexture', 'Skim coat or texture match?', 'Skim coat / texture match', 'Labor')
     ]},
     { id: 'paint', label: 'Paint', gate: `Any paint in the ${where}?`, steps: [
-      q('paint1', 'Paint walls and ceiling — 1 coat?', 'How many square feet?', c => [M('Paint/sqft - 1 coat', c.paint1Q), ...paintKit(c.paint1Q), L('Labor for 1 coat paint', c.paint1Q)]),
-      q('paint2', 'Paint walls and ceiling — 2 coats?', 'How many square feet?', c => [M('Paint/sqft - 2 coats', c.paint2Q, { withLabor: true }), ...paintKit(c.paint2Q)]),
+      q('paint1', 'Paint walls and ceiling — 1 coat?', 'How many square feet?', c => [M('Paint/sqft - 1 coat', c.paint1Q), L('Labor for 1 coat paint', c.paint1Q)]),
+      q('paint2', 'Paint walls and ceiling — 2 coats?', 'How many square feet?', c => [M('Paint/sqft - 2 coats', c.paint2Q, { withLabor: true })]),
       q('caulk', 'Caulk trim, tub or counters?', 'How many hours of caulking?', c => [S('Caulk Silicone Sealant', Math.max(1, Math.ceil(c.caulkQ))), L('Labor to install Caulk', c.caulkQ)])
     ]},
     { id: 'flooring', label: 'Flooring', gate: `Any flooring in the ${where}?`, steps: [
@@ -36479,15 +36481,14 @@ function rwWholeHouse() {
       q('cleanBsmt', 'Basement?', null, c => [M('Clean: Basement (Koala-fied)', 1)]),
       q('cleanHrs', 'Extra cleaning hours?', 'How many hours?', c => [L('Cleaning labor/hr x1', c.cleanHrsQ)])
     ]},
-    { id: 'systems', label: 'Whole-House Systems', gate: 'Whole-house checks: smoke detectors, HVAC, plumbing, pest, damage?', steps: [
-      q('smokeAll', 'Smoke detectors through the house?', 'How many?', c => [M('Smoke Detector Battery Powered', c.smokeAllQ), L('Labor to install Smoke detector', c.smokeAllQ)]),
+    { id: 'systems', label: 'Whole-House Systems', gate: 'Whole-house checks: HVAC, plumbing, pest, damage, punch list?', steps: [
       q('hvacCheck', 'HVAC clean & check?', null, c => [M('HVAC Clean & Check (JC\'s AC)', 1)]),
       q('plumbMisc', 'General / finish plumbing?', 'How many hours (or $500 blocks)?', c => [L('Labor for Miscellaneous Plumbing', c.plumbMiscQ)]),
       amt('pest', 'Pest / termite treatment?', 'Pest / termite'),
       amt('damage', 'Water, fire or mold remediation?', 'Water / fire / mold remediation'),
       amt('punch', 'Walk-through / punch list allowance?', 'Punch list allowance', 'Labor')
     ]}
-  ].concat(rwCommon('house'));
+  ];  // HOUSE_TOTALS_V1: no flooring/paint/trim in Global -- every room is done itself
 }
 function rwExterior() {
   const { M, S, L, A, q, amt } = RW;
@@ -36648,6 +36649,125 @@ function rwBuildLines(cart) {
   return lines;
 }
 window.rwBuildLines = rwBuildLines;
+// ============================================================
+// HOUSE_TOTALS_V1 (Travis 12/12/26): every room is estimated on its own.
+// This adds the rooms up for the internal estimate (sqft of flooring, paint,
+// LF of baseboard, counts of doors/outlets/fans...) and keeps an auto-managed
+// "House Totals" group on the estimate so the business never eats overage:
+//   - 10% waste on bulk materials (flooring, drywall, trim, insulation, paint,
+//     framing lumber) -- charged as its own line
+//   - paint supplies: ONE kit per 1,000 sqft of paint for the whole house
+//     (1,000 and under = 1 kit), never per room
+// ============================================================
+const HT_GROUP = 'House Totals';
+const HT_WASTE = 0.10;
+const HT_TYPES = [
+  { key: 'lvp', label: 'LVP flooring', unit: 'sqft', waste: true, re: /\blvp\b|vinyl plank/i },
+  { key: 'carpet', label: 'Carpet', unit: 'sqft', waste: true, re: /carpet replacement|carpet(?!.*remov)/i },
+  { key: 'tile', label: 'Floor tile', unit: 'sqft', waste: true, re: /floor tile|tile materials|tile — materials|flooring — tile/i },
+  { key: 'walltile', label: 'Wall tile / backsplash', unit: 'sqft', waste: true, re: /wall tile|backsplash/i },
+  { key: 'drywall', label: 'Drywall', unit: 'sheets', waste: true, re: /^drywall 1\/2|drywall — materials|ultralight drywall|drywall – 1\/2|drywall 1\/2/i },
+  { key: 'paint', label: 'Paint', unit: 'sqft', waste: true, re: /paint\/sqft|^paint —? ?materials|paint — materials|paint \(1 coat|paint – \d? ?coat|paint – 1 coat|paint – 2 coats$/i },
+  { key: 'base', label: 'Baseboard', unit: 'LF', waste: true, re: /baseboard|base pro pack|moulding base|base mould|base moulding/i },
+  { key: 'casing', label: 'Door / window casing', unit: 'LF', waste: true, re: /casing/i },
+  { key: 'chair', label: 'Chair rail', unit: 'LF', waste: true, re: /chair rail/i },
+  { key: 'insul', label: 'Insulation', unit: 'sqft', waste: true, re: /insulation r-15|thermafiber/i },
+  { key: 'studs', label: 'Studs', unit: 'ea', waste: true, re: /x 4 in\. x 8ft stud|whitewood stud|2x4x8/i },
+  { key: 'ply', label: 'Plywood / OSB', unit: 'sheets', waste: true, re: /plywood|sheathing/i },
+  { key: 'doors', label: 'Interior doors', unit: 'ea', re: /prehung|door slab|bi-fold|interior door/i },
+  { key: 'outlets', label: 'Outlets', unit: 'ea', re: /^outlet 15 amp 2-wire|duplex outlet, white$|residential grade grounding/i },
+  { key: 'gfci', label: 'GFCI outlets', unit: 'ea', re: /gfci outlet/i },
+  { key: 'switches', label: 'Switches', unit: 'ea', re: /^switch 15 amp|^switch 3-way|toggle light switch/i },
+  { key: 'fixtures', label: 'Light fixtures', unit: 'ea', re: /flush mount|sconce|disc 6/i },
+  { key: 'cans', label: 'Can lights', unit: 'ea', re: /can light.*material|light can light/i },
+  { key: 'fans', label: 'Ceiling fans', unit: 'ea', re: /ceiling fan(?!.*labor)/i },
+  { key: 'smoke', label: 'Smoke detectors', unit: 'ea', re: /smoke detector(?!.*labor)/i },
+  { key: 'registers', label: 'Registers', unit: 'ea', re: /register(?!.*labor)|diffuser/i },
+  { key: 'blinds', label: 'Blinds', unit: 'ea', re: /mini blind(?!.*labor)/i },
+  { key: 'trans', label: 'Transition strips', unit: 'ea', re: /transition strip(?!.*labor)/i }
+];
+function htLineQty(it) {
+  const m = String(it.desc || '').match(/\sx\s*([\d,.]+)\s*(sqft|sq ft|lf)\b/i);
+  return m ? Number(m[1].replace(/,/g, '')) || 0 : (Number(it.qty) || 0);
+}
+function htCompute(groups) {
+  const rows = {}; HT_TYPES.forEach(t => rows[t.key] = { ...t, qty: 0, cost: 0, rooms: new Set() });
+  groups.forEach(g => {
+    if (String(g.name || '').toLowerCase() === HT_GROUP.toLowerCase()) return;
+    getAllItemsInGroup(g).forEach(it => {
+      if (it.autoHouse) return;
+      const ct = String(it.costType || 'Materials');
+      if (ct === 'Labor' || /labor/i.test(it.desc || '')) return;
+      const t = HT_TYPES.find(x => x.re.test(String(it.desc || '')));
+      if (!t) return;
+      const r = rows[t.key];
+      r.qty += htLineQty(it); r.cost += (Number(it.qty) || 0) * (Number(it.unitCost) || 0); r.rooms.add(g.name);
+    });
+  });
+  const list = Object.values(rows).filter(r => r.qty > 0);
+  const paintSqft = rows.paint.qty;
+  return { list, paintSqft, kits: paintSqft > 0 ? Math.ceil(paintSqft / 1000) : 0 };
+}
+window.htCompute = htCompute;
+function htKit() {
+  const parts = ["Paint Multi-Surface Painter's Tape (6-Pack)", 'Paint Roller Cover (3-Pack)', 'Paint brush 2 in. Angled', 'Paint Builders Paper'];
+  let c = 0, p = 0; const names = [];
+  parts.forEach(n => { const it = rwFindCat(n); if (it && it.materials) { c += Number(it.materials.unitCost) || 0; p += Number(it.materials.unitPrice) || 0; names.push(n); } });
+  return { cost: Math.round(c * 100) / 100, price: Math.round(p * 100) / 100, names };
+}
+// Rewrites the auto lines in the "House Totals" group from the job's current estimate.
+async function htSync(jobId, quiet) {
+  jobId = jobId || conCurrentJobId; if (!jobId) return;
+  const gRef = coll('jobs').doc(jobId).collection('estimateGroups');
+  const gSnap = await gRef.get();
+  const groups = [];
+  let htDoc = null;
+  for (const gd of gSnap.docs) {
+    const g = { id: gd.id, ...gd.data(), directItems: [], subgroups: [] };
+    if (String(g.name || '').toLowerCase() === HT_GROUP.toLowerCase()) { htDoc = gd; continue; }
+    (await gd.ref.collection('items').get()).forEach(d => g.directItems.push(d.data()));
+    for (const sd of (await gd.ref.collection('subgroups').get()).docs) {
+      const sub = { name: sd.data().name, items: [], subgroups: [] };
+      (await sd.ref.collection('items').get()).forEach(d => sub.items.push(d.data()));
+      for (const ss of (await sd.ref.collection('subgroups').get()).docs) { const x = { items: [] }; (await ss.ref.collection('items').get()).forEach(d => x.items.push(d.data())); sub.subgroups.push(x); }
+      g.subgroups.push(sub);
+    }
+    groups.push(g);
+  }
+  const t = htCompute(groups);
+  const lines = [];
+  t.list.filter(r => r.waste && r.cost > 0).forEach(r => {
+    const c = Math.round(r.cost * HT_WASTE * 100) / 100;
+    lines.push({ desc: `Material overage 10% — ${r.label} (${Math.round(r.qty).toLocaleString()} ${r.unit})`, qty: 1, unit: 'ea', costType: 'Materials', unitCost: c, unitPrice: Math.round(c * 1.2 * 100) / 100, markup: 20, notes: `10% of $${r.cost.toFixed(2)} material cost across ${r.rooms.size} room${r.rooms.size !== 1 ? 's' : ''}` });
+  });
+  if (t.kits) { const k = htKit(); lines.push({ desc: `Paint Supplies Kit (tape, roller covers, brush, builder's paper) — 1 per 1,000 sqft`, qty: t.kits, unit: 'kit', costType: 'Materials', unitCost: k.cost, unitPrice: k.price, markup: k.cost ? Math.round((k.price / k.cost - 1) * 100) : 20, notes: `${Math.round(t.paintSqft).toLocaleString()} sqft of paint across the house` }); }
+  let htRef = htDoc ? htDoc.ref : null;
+  if (!htRef && lines.length) htRef = await gRef.add({ name: HT_GROUP, order: 9999, autoHouse: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+  if (htRef) {
+    const old = await htRef.collection('items').get();
+    const b = conDb.batch();
+    old.forEach(d => { if (d.data().autoHouse) b.delete(d.ref); });
+    lines.forEach((l, i) => b.set(htRef.collection('items').doc(), { ...l, autoHouse: true, order: i, createdAt: firebase.firestore.FieldValue.serverTimestamp() }));
+    await b.commit();
+  }
+  if (!quiet) alert(`House Totals updated: ${lines.length} line${lines.length !== 1 ? 's' : ''} (10% overage + ${t.kits} paint kit${t.kits !== 1 ? 's' : ''}).`);
+  return t;
+}
+window.htSync = htSync;
+// Table for the bottom of the internal estimate.
+function htInternalHtml(groups) {
+  const t = htCompute(groups);
+  if (!t.list.length) return '';
+  const f = n => Math.round(n).toLocaleString();
+  const rows = t.list.map(r => `<tr><td style="padding:6px 8px">${esc(r.label)}</td><td style="padding:6px 8px;text-align:right">${f(r.qty)} ${esc(r.unit)}</td><td style="padding:6px 8px;text-align:right">${r.waste ? f(r.unit === 'sheets' || r.unit === 'ea' ? Math.ceil(r.qty * 1.1) : r.qty * 1.1) + ' ' + esc(r.unit) : '—'}</td><td style="padding:6px 8px;text-align:right">${r.rooms.size}</td></tr>`).join('');
+  return `<h3 style="margin:28px 0 6px;font-size:1rem">House Totals</h3>
+  <div style="color:#6b7280;font-size:.8rem;margin-bottom:6px">Every room added up. Order column = sold + 10% overage (charged on the "House Totals" lines). Paint supplies: ${t.kits} kit${t.kits !== 1 ? 's' : ''} for ${f(t.paintSqft)} sqft.</div>
+  <table style="width:100%;border-collapse:collapse;font-size:.85rem">
+    <thead><tr style="background:#f3f4f6"><th style="padding:6px 8px;text-align:left">Item</th><th style="padding:6px 8px;text-align:right">Sold</th><th style="padding:6px 8px;text-align:right">Order (+10%)</th><th style="padding:6px 8px;text-align:right">Rooms</th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+window.htInternalHtml = htInternalHtml;
+
 
 const GUIDED_SCRIPTS = {
   '0900 Roofing': {
@@ -37014,7 +37134,7 @@ function rqComputePricing(ctx) {
       push('Paint', `Materials x ${sqft} sqft`, PAINT_PRICE.materials * sqft);
       push('Paint', `Labor x ${sqft} sqft`, PAINT_PRICE.labor * sqft);
       const kits = Math.ceil(sqft / 1000);
-      push('Paint', `Paint Kit x ${kits}`, PAINT_PRICE.kit * kits);
+      if (false) push('Paint', `Paint Kit x ${kits}`, PAINT_PRICE.kit * kits); // HOUSE_TOTALS_V1: paint kit is house-wide now
     }
   }
 
@@ -37108,6 +37228,7 @@ async function rqCommit() {
       }));
   }
   await Promise.all(addPromises);
+  try { if (typeof htSync === 'function') await htSync(conCurrentJobId, true); } catch (e) { console.warn('House Totals sync failed', e); } // HOUSE_TOTALS_V1
   return addPromises.length;
 }
 window.rqCommit = rqCommit;
@@ -37299,7 +37420,7 @@ function kqComputePricing(ctx) {
       push('Paint', `Materials x ${sqft} sqft`, PAINT_PRICE.materials * sqft);
       push('Paint', `Labor x ${sqft} sqft`, PAINT_PRICE.labor * sqft);
       const kits = Math.ceil(sqft / 1000);
-      push('Paint', `Paint Kit x ${kits} (1 per 1,000 sqft, rounded up)`, PAINT_PRICE.kit * kits);
+      if (false) push('Paint', `Paint Kit x ${kits} (1 per 1,000 sqft, rounded up)`, PAINT_PRICE.kit * kits); // HOUSE_TOTALS_V1: paint kit is house-wide now
     }
   }
 
@@ -37477,6 +37598,7 @@ async function kqCommit() {
       }));
   }
   await Promise.all(addPromises);
+  try { if (typeof htSync === 'function') await htSync(conCurrentJobId, true); } catch (e) { console.warn('House Totals sync failed', e); } // HOUSE_TOTALS_V1
   return priced.length;
 }
 window.kqCommit = kqCommit;
@@ -38031,6 +38153,7 @@ async function wtCommit() {
   }
 
   await Promise.all(addPromises);
+  try { if (typeof htSync === 'function') await htSync(conCurrentJobId, true); } catch (e) { console.warn('House Totals sync failed', e); } // HOUSE_TOTALS_V1
   kClose('guidedAddModal');
   const estTab = document.querySelector('[onclick*="estimate"]');
   if (estTab) estTab.click(); else loadEstimate(conCurrentJobId);
