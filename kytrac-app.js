@@ -36659,7 +36659,7 @@ window.rwBuildLines = rwBuildLines;
 //   - paint supplies: ONE kit per 1,000 sqft of paint for the whole house
 //     (1,000 and under = 1 kit), never per room
 // ============================================================
-const HT_GROUP = 'House Totals';
+const HT_GROUP = 'House-Wide Supplies';
 const HT_WASTE = 0.10;
 const HT_TYPES = [
   { key: 'lvp', label: 'LVP flooring', unit: 'sqft', waste: true, re: /\blvp\b|vinyl plank/i },
@@ -36716,42 +36716,52 @@ function htKit() {
   parts.forEach(n => { const it = rwFindCat(n); if (it && it.materials) { c += Number(it.materials.unitCost) || 0; p += Number(it.materials.unitPrice) || 0; names.push(n); } });
   return { cost: Math.round(c * 100) / 100, price: Math.round(p * 100) / 100, names };
 }
-// Rewrites the auto lines in the "House Totals" group from the job's current estimate.
+// HOUSE_TOTALS_V2: the 10% overage is built INTO each bulk-material line (cost and
+// price both x1.10, flagged overage10 so it's only ever applied once) -- the customer
+// never sees an overage line. Only the house-wide paint supplies kit gets its own line.
 async function htSync(jobId, quiet) {
   jobId = jobId || conCurrentJobId; if (!jobId) return;
   const gRef = coll('jobs').doc(jobId).collection('estimateGroups');
   const gSnap = await gRef.get();
-  const groups = [];
+  const groups = [], refs = [];
   let htDoc = null;
+  const grab = (snap, arr) => snap.forEach(d => { const x = d.data(); arr.push(x); refs.push({ ref: d.ref, it: x }); });
   for (const gd of gSnap.docs) {
     const g = { id: gd.id, ...gd.data(), directItems: [], subgroups: [] };
     if (String(g.name || '').toLowerCase() === HT_GROUP.toLowerCase()) { htDoc = gd; continue; }
-    (await gd.ref.collection('items').get()).forEach(d => g.directItems.push(d.data()));
+    grab(await gd.ref.collection('items').get(), g.directItems);
     for (const sd of (await gd.ref.collection('subgroups').get()).docs) {
       const sub = { name: sd.data().name, items: [], subgroups: [] };
-      (await sd.ref.collection('items').get()).forEach(d => sub.items.push(d.data()));
-      for (const ss of (await sd.ref.collection('subgroups').get()).docs) { const x = { items: [] }; (await ss.ref.collection('items').get()).forEach(d => x.items.push(d.data())); sub.subgroups.push(x); }
+      grab(await sd.ref.collection('items').get(), sub.items);
+      for (const ss of (await sd.ref.collection('subgroups').get()).docs) { const x = { items: [] }; grab(await ss.ref.collection('items').get(), x.items); sub.subgroups.push(x); }
       g.subgroups.push(sub);
     }
     groups.push(g);
   }
+  const wasteTypes = HT_TYPES.filter(t => t.waste);
+  const b = conDb.batch(); let bumped = 0;
+  refs.forEach(({ ref, it }) => {
+    if (it.overage10 || it.autoHouse) return;
+    if (String(it.costType || 'Materials') === 'Labor' || /labor/i.test(it.desc || '')) return;
+    if (!wasteTypes.some(t => t.re.test(String(it.desc || '')))) return;
+    const uc = Number(it.unitCost) || 0, up = Number(it.unitPrice) || 0;
+    if (!uc && !up) return;
+    b.update(ref, { overage10: true, baseUnitCost: uc, baseUnitPrice: up, unitCost: Math.round(uc * 1.1 * 100) / 100, unitPrice: Math.round(up * 1.1 * 100) / 100 });
+    it.overage10 = true; it.baseUnitCost = uc; it.unitCost = Math.round(uc * 1.1 * 100) / 100; it.unitPrice = Math.round(up * 1.1 * 100) / 100;
+    bumped++;
+  });
   const t = htCompute(groups);
   const lines = [];
-  t.list.filter(r => r.waste && r.cost > 0).forEach(r => {
-    const c = Math.round(r.cost * HT_WASTE * 100) / 100;
-    lines.push({ desc: `Material overage 10% — ${r.label} (${Math.round(r.qty).toLocaleString()} ${r.unit})`, qty: 1, unit: 'ea', costType: 'Materials', unitCost: c, unitPrice: Math.round(c * 1.2 * 100) / 100, markup: 20, notes: `10% of $${r.cost.toFixed(2)} material cost across ${r.rooms.size} room${r.rooms.size !== 1 ? 's' : ''}` });
-  });
-  if (t.kits) { const k = htKit(); lines.push({ desc: `Paint Supplies Kit (tape, roller covers, brush, builder's paper) — 1 per 1,000 sqft`, qty: t.kits, unit: 'kit', costType: 'Materials', unitCost: k.cost, unitPrice: k.price, markup: k.cost ? Math.round((k.price / k.cost - 1) * 100) : 20, notes: `${Math.round(t.paintSqft).toLocaleString()} sqft of paint across the house` }); }
+  if (t.kits) { const k = htKit(); lines.push({ desc: `Paint Supplies Kit (tape, roller covers, brush, builder's paper)`, qty: t.kits, unit: 'kit', costType: 'Materials', unitCost: k.cost, unitPrice: k.price, markup: k.cost ? Math.round((k.price / k.cost - 1) * 100) : 20, notes: `1 kit per 1,000 sqft -- ${Math.round(t.paintSqft).toLocaleString()} sqft of paint across the house` }); }
   let htRef = htDoc ? htDoc.ref : null;
   if (!htRef && lines.length) htRef = await gRef.add({ name: HT_GROUP, order: 9999, autoHouse: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
   if (htRef) {
     const old = await htRef.collection('items').get();
-    const b = conDb.batch();
     old.forEach(d => { if (d.data().autoHouse) b.delete(d.ref); });
     lines.forEach((l, i) => b.set(htRef.collection('items').doc(), { ...l, autoHouse: true, order: i, createdAt: firebase.firestore.FieldValue.serverTimestamp() }));
-    await b.commit();
   }
-  if (!quiet) alert(`House Totals updated: ${lines.length} line${lines.length !== 1 ? 's' : ''} (10% overage + ${t.kits} paint kit${t.kits !== 1 ? 's' : ''}).`);
+  await b.commit();
+  if (!quiet) alert(`House Totals updated: 10% overage built into ${bumped} new material line${bumped !== 1 ? 's' : ''}; ${t.kits} paint supplies kit${t.kits !== 1 ? 's' : ''}.`);
   return t;
 }
 window.htSync = htSync;
@@ -36762,7 +36772,7 @@ function htInternalHtml(groups) {
   const f = n => Math.round(n).toLocaleString();
   const rows = t.list.map(r => `<tr><td style="padding:6px 8px">${esc(r.label)}</td><td style="padding:6px 8px;text-align:right">${f(r.qty)} ${esc(r.unit)}</td><td style="padding:6px 8px;text-align:right">${r.waste ? f(r.unit === 'sheets' || r.unit === 'ea' ? Math.ceil(r.qty * 1.1) : r.qty * 1.1) + ' ' + esc(r.unit) : '—'}</td><td style="padding:6px 8px;text-align:right">${r.rooms.size}</td></tr>`).join('');
   return `<h3 style="margin:28px 0 6px;font-size:1rem">House Totals</h3>
-  <div style="color:#6b7280;font-size:.8rem;margin-bottom:6px">Every room added up. Order column = sold + 10% overage (charged on the "House Totals" lines). Paint supplies: ${t.kits} kit${t.kits !== 1 ? 's' : ''} for ${f(t.paintSqft)} sqft.</div>
+  <div style="color:#6b7280;font-size:.8rem;margin-bottom:6px">Every room added up. Order column = sold + 10% overage (built into each material line's cost and price -- the customer never sees it). Paint supplies: ${t.kits} kit${t.kits !== 1 ? 's' : ''} for ${f(t.paintSqft)} sqft.</div>
   <table style="width:100%;border-collapse:collapse;font-size:.85rem">
     <thead><tr style="background:#f3f4f6"><th style="padding:6px 8px;text-align:left">Item</th><th style="padding:6px 8px;text-align:right">Sold</th><th style="padding:6px 8px;text-align:right">Order (+10%)</th><th style="padding:6px 8px;text-align:right">Rooms</th></tr></thead>
     <tbody>${rows}</tbody></table>`;
