@@ -36666,7 +36666,7 @@ const HT_TYPES = [
   { key: 'carpet', label: 'Carpet', unit: 'sqft', waste: true, re: /carpet replacement|carpet(?!.*remov)/i },
   { key: 'tile', label: 'Floor tile', unit: 'sqft', waste: true, re: /floor tile|tile materials|tile — materials|flooring — tile/i },
   { key: 'walltile', label: 'Wall tile / backsplash', unit: 'sqft', waste: true, re: /wall tile|backsplash/i },
-  { key: 'drywall', label: 'Drywall', unit: 'sheets', waste: true, re: /^drywall 1\/2|drywall — materials|ultralight drywall|drywall – 1\/2|drywall 1\/2/i },
+  { key: 'drywall', label: 'Drywall', unit: 'sqft', waste: true, re: /^drywall 1\/2|drywall — materials|ultralight drywall|drywall – 1\/2|drywall 1\/2/i },
   { key: 'paint', label: 'Paint', unit: 'sqft', waste: true, re: /paint\/sqft|^paint —? ?materials|paint — materials|paint \(1 coat|paint – \d? ?coat|paint – 1 coat|paint – 2 coats$/i },
   { key: 'base', label: 'Baseboard', unit: 'LF', waste: true, re: /baseboard|base pro pack|moulding base|base mould|base moulding/i },
   { key: 'casing', label: 'Door / window casing', unit: 'LF', waste: true, re: /casing/i },
@@ -36674,7 +36674,7 @@ const HT_TYPES = [
   { key: 'insul', label: 'Insulation', unit: 'sqft', waste: true, re: /insulation r-15|thermafiber/i },
   { key: 'studs', label: 'Studs', unit: 'ea', waste: true, re: /x 4 in\. x 8ft stud|whitewood stud|2x4x8/i },
   { key: 'ply', label: 'Plywood / OSB', unit: 'sheets', waste: true, re: /plywood|sheathing/i },
-  { key: 'doors', label: 'Interior doors', unit: 'ea', re: /prehung|door slab|bi-fold|interior door/i },
+  { key: 'doors', label: 'Interior doors', unit: 'ea', re: /prehung|door slab|bi-fold|interior door|6-panel|6 panel/i },
   { key: 'outlets', label: 'Outlets', unit: 'ea', re: /^outlet 15 amp 2-wire|duplex outlet, white$|residential grade grounding/i },
   { key: 'gfci', label: 'GFCI outlets', unit: 'ea', re: /gfci outlet/i },
   { key: 'switches', label: 'Switches', unit: 'ea', re: /^switch 15 amp|^switch 3-way|toggle light switch/i },
@@ -36687,6 +36687,7 @@ const HT_TYPES = [
   { key: 'trans', label: 'Transition strips', unit: 'ea', re: /transition strip(?!.*labor)/i }
 ];
 function htLineQty(it) {
+  if (/ultralight drywall|4 ft\. x 8 ft\. .*drywall|drywall 1\/2 in\. x 4 ft/i.test(String(it.desc || ''))) return (Number(it.qty) || 0) * 32; // sheets -> sqft
   const m = String(it.desc || '').match(/\sx\s*([\d,.]+)\s*(sqft|sq ft|lf)\b/i);
   return m ? Number(m[1].replace(/,/g, '')) || 0 : (Number(it.qty) || 0);
 }
