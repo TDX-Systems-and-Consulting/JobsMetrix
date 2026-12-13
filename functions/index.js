@@ -6458,3 +6458,133 @@ exports.receiptAudit = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeo
   if (data && data.jobId) estimate = await raEstimateBuckets(cid, data.jobId).catch(() => []);
   return { items, estimate };
 });
+
+// ═══════════════════════════════════════════════════════════════════════
+// QUICK_CAPTURE_V1 (Travis 12/13/26): the "screenshot + talk" inbox.
+// Anyone (Jason first) drops in screenshots of a text/email plus a short
+// voice-dictated note. This trigger reads them with AI, matches the right
+// job (or lead), and files it: a job note + to-dos, plus a to-do back to
+// the sender listing anything only they know. Low-confidence matches wait
+// in the Quick Capture inbox for someone to pick the job.
+// Data: companies/{cid}/jobs/_inbox/captures/{id}
+// Photos: companies/{cid}/jobs/_inbox/photos/{file} (existing photo rule)
+// ═══════════════════════════════════════════════════════════════════════
+const QC_CONFIDENT = 0.75;
+async function qcFile(db, cid, cap, capRef, jobId, ai) {
+  const jobRef = db.collection('companies').doc(cid).collection('jobs').doc(jobId);
+  const jobSnap = await jobRef.get();
+  if (!jobSnap.exists) throw new Error('Job not found');
+  const job = jobSnap.data();
+  const now = Date.now();
+  const who = cap.senderName || cap.senderEmail || 'Teammate';
+  const noteText = `📥 Quick Capture from ${who}\n\n${ai.note || ai.summary || ''}` +
+    (cap.transcript ? `\n\nWhat ${who.split(' ')[0]} said:\n"${cap.transcript}"` : '') +
+    (ai.questions && ai.questions.length ? `\n\nStill needed from ${who.split(' ')[0]}:\n- ${ai.questions.join('\n- ')}` : '');
+  const noteRef = await jobRef.collection('jobNotes').add({
+    text: noteText.slice(0, 6000), category: ai.category || 'General', mentions: [],
+    authorEmail: cap.senderEmail || '', authorName: who + ' (Quick Capture)',
+    captureId: capRef.id, photoUrls: cap.photoUrls || [],
+    createdAt: admin.firestore.FieldValue.serverTimestamp(), createdMs: now,
+  });
+  const todos = db.collection('companies').doc(cid).collection('todos');
+  const base = { jobId, jobName: job.name || job.address || '', done: false, source: 'quick_capture', captureId: capRef.id,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(), createdBy: cap.senderEmail || '', createdByName: who };
+  const todoIds = [];
+  for (const t of (ai.todos || []).slice(0, 5)) {
+    const r = await todos.add({ ...base, text: '📥 ' + String(t.text || '').slice(0, 300), priority: t.priority === 'high' ? 'high' : 'normal',
+      dueDate: /^\d{4}-\d{2}-\d{2}$/.test(t.dueDate || '') ? t.dueDate : '', assignee: cap.assigneeEmail || '', assigneeName: cap.assigneeName || '' });
+    todoIds.push(r.id);
+  }
+  if (ai.questions && ai.questions.length && cap.senderEmail) {
+    const r = await todos.add({ ...base, text: `❓ Add details in JobsMetrix (Quick Capture on ${job.jobNumber || job.name || 'job'}): ${ai.questions.join(' · ')}`.slice(0, 500),
+      priority: 'high', dueDate: '', assignee: cap.senderEmail, assigneeName: who });
+    todoIds.push(r.id);
+  }
+  await jobRef.update({ lastActivity: admin.firestore.FieldValue.serverTimestamp(), lastActivityNote: 'Quick Capture: ' + String(ai.summary || '').slice(0, 120) }).catch(() => {});
+  await capRef.update({ status: 'filed', jobId, jobLabel: (job.jobNumber ? job.jobNumber + ' · ' : '') + (job.name || job.address || ''), noteId: noteRef.id, todoIds,
+    filedAt: admin.firestore.FieldValue.serverTimestamp() });
+}
+async function qcProcess(cid, capId, cap) {
+  const db = admin.firestore();
+  const capRef = db.collection('companies').doc(cid).collection('jobs').doc('_inbox').collection('captures').doc(capId);
+  await capRef.update({ status: 'reading' });
+  // Active jobs + open leads to match against.
+  const jobsSnap = await db.collection('companies').doc(cid).collection('jobs').get();
+  const jobs = jobsSnap.docs.filter(d => !d.id.startsWith('_') && !d.data().archived).map(d => { const j = d.data();
+    return { id: d.id, n: j.jobNumber || '', name: j.name || '', client: j.client || '', addr: j.address || '', phone: j.phone || j.clientPhone || '', email: j.email || j.clientEmail || '', status: j.status || '' }; }).slice(0, 250);
+  const leadsSnap = await db.collection('companies').doc(cid).collection('leads').get().catch(() => null);
+  const leads = leadsSnap ? leadsSnap.docs.filter(d => !/won|lost|dead|converted/i.test(String(d.data().stage || d.data().status || ''))).map(d => { const l = d.data();
+    return { id: d.id, name: l.name || l.contactName || '', addr: l.address || '', phone: l.phone || '', email: l.email || '' }; }).slice(0, 150) : [];
+  const content = [];
+  for (const p of (cap.photoPaths || []).slice(0, 4)) {
+    try { const [buf] = await admin.storage().bucket().file(p).download();
+      content.push({ type: 'image', source: { type: 'base64', media_type: /\.png$/i.test(p) ? 'image/png' : 'image/jpeg', data: buf.toString('base64') } }); } catch (e) { console.warn('qc photo', p, e.message); }
+  }
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+  content.push({ type: 'text', text: `You file messages for JTXD Contracting, a home remodeling company. A team member (${cap.senderName || cap.senderEmail}, ${cap.senderRole || 'team member'}) sent ${content.length ? 'the screenshot(s) above' : 'no screenshots'} plus this note they spoke out loud:
+"${String(cap.transcript || '').slice(0, 3000) || '(no spoken note)'}"
+${cap.jobHint ? 'They said it is about job id: ' + cap.jobHint : ''}
+Today is ${today}.
+
+ACTIVE JOBS (id | job # | name | client | address | phone | email | status):
+${jobs.map(j => [j.id, j.n, j.name, j.client, j.addr, j.phone, j.email, j.status].join(' | ')).join('\n') || '(none)'}
+
+OPEN LEADS (id | name | address | phone | email):
+${leads.map(l => [l.id, l.name, l.addr, l.phone, l.email].join(' | ')).join('\n') || '(none)'}
+
+Work out what this is about and what needs to happen. Match it to ONE job or lead using names, addresses, phone numbers and details in the screenshot and the spoken note. Only use confidence 0.75+ when the match is clear.
+
+Return ONLY JSON, no other text:
+{"summary":"one sentence: who, what, which job","matchType":"job | lead | none","matchId":"id from the lists, or empty","confidence":0.0,"reason":"why this match","category":"General | Issue / Concern | Customer Request | Schedule | Materials | Change Order","note":"clear note for the job file: who said what, what was asked or decided, dates, amounts, addresses. Plain sentences. Do not invent anything not in the screenshot or spoken note.","todos":[{"text":"specific action, starting with a verb","priority":"normal | high","dueDate":"YYYY-MM-DD or empty"}],"questions":["facts only the sender would know that the office needs to act, e.g. budget, scope, who to call; empty if nothing is missing"]}
+Keep todos to what is actually needed (0-3). If the screenshot is unreadable, say so in summary and leave todos empty.` });
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 2000, messages: [{ role: 'user', content }] }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status));
+  const txt = (j.content || []).map(b => b.text || '').join('');
+  let ai = null; try { ai = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); } catch (e) {}
+  if (!ai) throw new Error('Could not read the AI reply');
+  ai = { summary: String(ai.summary || '').slice(0, 300), matchType: ['job', 'lead'].includes(ai.matchType) ? ai.matchType : 'none', matchId: String(ai.matchId || ''),
+    confidence: Math.max(0, Math.min(1, Number(ai.confidence) || 0)), reason: String(ai.reason || '').slice(0, 300), category: String(ai.category || 'General').slice(0, 40),
+    note: String(ai.note || '').slice(0, 4000), todos: Array.isArray(ai.todos) ? ai.todos.slice(0, 3) : [],
+    questions: Array.isArray(ai.questions) ? ai.questions.map(q => String(q).slice(0, 200)).filter(Boolean).slice(0, 4) : [] };
+  if (ai.matchType === 'job' && !jobs.some(x => x.id === ai.matchId)) { ai.matchType = 'none'; ai.matchId = ''; }
+  if (ai.matchType === 'lead' && !leads.some(x => x.id === ai.matchId)) { ai.matchType = 'none'; ai.matchId = ''; }
+  const hintOk = cap.jobHint && jobs.some(x => x.id === cap.jobHint);
+  await capRef.update({ ai, status: 'read' });
+  if (hintOk) return qcFile(db, cid, cap, capRef, cap.jobHint, ai);
+  if (ai.matchType === 'job' && ai.confidence >= QC_CONFIDENT) return qcFile(db, cid, cap, capRef, ai.matchId, ai);
+  // Lead or unsure: park it for a person, with a to-do so it isn't missed.
+  const lead = ai.matchType === 'lead' ? leads.find(x => x.id === ai.matchId) : null;
+  const t = await db.collection('companies').doc(cid).collection('todos').add({
+    text: (lead ? `📥 Lead ${lead.name}: ` : '📥 Quick Capture needs a job: ') + (ai.summary || 'open the Quick Capture inbox'),
+    priority: 'normal', dueDate: '', jobId: '', jobName: '', done: false, source: 'quick_capture', captureId: capId,
+    assignee: cap.assigneeEmail || '', assigneeName: cap.assigneeName || '',
+    createdAt: admin.firestore.FieldValue.serverTimestamp(), createdBy: cap.senderEmail || '', createdByName: cap.senderName || '',
+  });
+  await capRef.update({ status: lead ? 'lead' : 'needs_job', leadId: lead ? lead.id : '', leadName: lead ? lead.name : '', reviewTodoId: t.id });
+}
+exports.quickCaptureOnCreate = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSeconds: 120, memory: '512MB' })
+  .firestore.document('companies/{cid}/jobs/_inbox/captures/{capId}').onCreate(async (snap, ctx) => {
+    try { await qcProcess(ctx.params.cid, ctx.params.capId, snap.data()); }
+    catch (e) { console.error('quickCapture', e.message); await snap.ref.update({ status: 'error', error: String(e.message).slice(0, 300) }).catch(() => {}); }
+  });
+// A person picks the job for a parked capture (or moves a filed one).
+exports.quickCaptureFile = functions.runWith({ timeoutSeconds: 60 }).https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  const cid = context.auth.token.companyId;
+  if (!cid) throw new functions.https.HttpsError('permission-denied', 'No company on this account.');
+  const capId = String((data && data.captureId) || ''), jobId = String((data && data.jobId) || '');
+  if (!capId || !jobId || jobId.startsWith('_')) throw new functions.https.HttpsError('invalid-argument', 'Pick a job.');
+  const db = admin.firestore();
+  const capRef = db.collection('companies').doc(cid).collection('jobs').doc('_inbox').collection('captures').doc(capId);
+  const s = await capRef.get();
+  if (!s.exists) throw new functions.https.HttpsError('not-found', 'Capture not found.');
+  const cap = s.data();
+  if (cap.status === 'filed') throw new functions.https.HttpsError('failed-precondition', 'Already filed on ' + (cap.jobLabel || 'a job') + '.');
+  await qcFile(db, cid, cap, capRef, jobId, cap.ai || { summary: '', note: cap.transcript || '', todos: [], questions: [] });
+  if (cap.reviewTodoId) await db.collection('companies').doc(cid).collection('todos').doc(cap.reviewTodoId).update({ done: true, completedAt: admin.firestore.FieldValue.serverTimestamp(), completedBy: context.auth.token.email || '' }).catch(() => {});
+  return { ok: true };
+});

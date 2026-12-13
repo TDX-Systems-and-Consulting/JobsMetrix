@@ -1200,6 +1200,9 @@
       <button class="kt-nav-item active" onclick="ktNav('dashboard',this)">
         <span class="kt-nav-icon">🏠</span> Home
       </button>
+      <button class="kt-nav-item" onclick="ktNav('inbox',this)" style="display:none">
+        <span class="kt-nav-icon">📥</span> Quick Capture
+      </button>
       <button class="kt-nav-item" onclick="ktNav('jobri',this)" data-no-i18n>
         <span class="kt-nav-icon">💬</span> JOBRI
       </button>
@@ -2342,6 +2345,7 @@
     <div class="kt-page" id="ktPageFinSnap" style="padding:16px"></div>
     <div class="kt-page" id="ktPageSenior" style="padding:16px"></div>
     <div class="kt-page" id="ktPageJobri" style="padding:16px"></div>
+    <div class="kt-page" id="ktPageInbox" style="padding:16px"></div> <!-- QUICK_CAPTURE_V1 -->
 
     <!-- ── PAGE: COMPANY RECEIPTS (Travis + Jason only) ── -->
     <div class="kt-page" id="ktPageCompanyReceipts">
@@ -5365,6 +5369,7 @@
 <script src="kytrac-app.js?v=202612121911"></script>
 <script src="kytlead.js?v=202612101305"></script>
 <script src="senior.js?v=202612121911"></script>
+<script src="inbox.js?v=202612131600"></script>
 <script>
   // Register PWA service worker for installability + offline app-shell
   // loading. Registered after the main app script so a slow/failed SW
