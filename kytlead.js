@@ -131,15 +131,23 @@ function klSyncFromJobs() {
     if (st && st !== l.stage) {
       const patch = { stage: st, stageChangedAt: Date.now(), companyId: currentCompanyId };
       if (st === 'won' && !l.wonAt) { patch.wonAt = Date.now(); patch.wonBy = l.owner || ''; }
-      const v = Number(getJobValue(job)) || 0;
+      const v = Number(typeof getJobValueOrEstimate === 'function' ? getJobValueOrEstimate(job) : getJobValue(job)) || 0;
       if (v > 0) patch.value = v;
       coll('leads').doc(l.id).update(patch).catch(() => {});
     } else {
-      const v = Number(getJobValue(job)) || 0; // keep the dollar figure current while the estimate changes
+      const v = Number(typeof getJobValueOrEstimate === 'function' ? getJobValueOrEstimate(job) : getJobValue(job)) || 0; // keep the dollar figure current while the estimate changes
       if (v > 0 && Math.round(v) !== Math.round(Number(l.value) || 0)) coll('leads').doc(l.id).update({ value: v, companyId: currentCompanyId }).catch(() => {});
     }
   });
   klAdoptSalesJobs();
+  if (!window._klEstSynced) window._klEstSynced = new Set();
+  _klLeads.forEach(l => {
+    if (!l.jobId || l.isActivityLog || window._klEstSynced.has(l.jobId) || !KL_OPEN.includes(l.stage)) return;
+    const job = conJobs.find(j => j.id === l.jobId);
+    if (!job || (typeof getJobValueOrEstimate === 'function' && getJobValueOrEstimate(job)) || typeof syncJobEstimateCost !== 'function') return;
+    window._klEstSynced.add(l.jobId);
+    syncJobEstimateCost(l.jobId).then(() => { clearTimeout(window._klResync); window._klResync = setTimeout(klSyncFromJobs, 1500); }).catch(() => {});
+  });
 }
 // Every sales-stage job gets a lead (fixed doc id, so two open browsers can't make two).
 let _klAdopting = false;
@@ -154,7 +162,7 @@ function klAdoptSalesJobs() {
     const stage = klStageFromJob(j.status, null) || 'new';
     return coll('leads').doc('job_' + j.id).set({
       name: j.client || j.name || j.jobNumber || 'Job', phone: j.phone || '', email: j.email || '', address: j.address || '',
-      source: j.leadSource || 'Existing job', owner: (j.salesOwner || '').toLowerCase(), value: Number(getJobValue(j)) || 0,
+      source: j.leadSource || 'Existing job', owner: (j.salesOwner || '').toLowerCase(), value: Number(typeof getJobValueOrEstimate === 'function' ? getJobValueOrEstimate(j) : getJobValue(j)) || 0,
       jobId: j.id, jobNumber: j.jobNumber || j.name || '', stage, stageChangedAt: Date.now(), createdMs: Date.now(), createdBy: 'auto',
       notes: j.notes ? String(j.notes).slice(0, 500) : '', companyId: currentCompanyId,
       activity: [{ type: 'note', note: 'Added from job ' + (j.jobNumber || j.name || '') + ' (sales now lives in Leads)', at: Date.now(), by: 'auto' }],
