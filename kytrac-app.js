@@ -20181,6 +20181,12 @@ function renderJobDocList(docs) {
       filesEl.innerHTML = docs.map(d => {
         const isImg = (d.type||'').startsWith('image/');
         const src = d.storageUrl || d.dataUrl || d.data || '';
+        if ((d.type||'').startsWith('video/') && d.storageUrl) { // QC_PHOTOS_V2: videos play in the Photos grid
+          return `<div style="position:relative;border-radius:10px;overflow:hidden;aspect-ratio:1;background:#000">
+            <video src="${esc(d.storageUrl)}#t=0.5" controls preload="metadata" playsinline style="width:100%;height:100%;object-fit:cover"></video>
+            <button onclick="deleteDoc('${d.id}')" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);border:none;border-radius:50%;width:22px;height:22px;color:#fff;font-size:.7rem;cursor:pointer" title="Delete">✕</button>
+          </div>`;
+        }
         if (isImg && src) {
           return `<div style="position:relative;border-radius:10px;overflow:hidden;aspect-ratio:1;background:#111">
             <img src="${src}" style="width:100%;height:100%;object-fit:cover;cursor:pointer" onclick="openLightbox('${src.replace(/'/g,"\\'")}')">
