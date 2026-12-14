@@ -15,23 +15,38 @@
 
 // KYTLEAD_V2 (10/27/26): Jason's pipeline. Keys of the original stages are
 // kept (followup = Negotiation / Revisions) so existing leads don't move.
+// LEADS_CHAIN_V1 (Travis + Jason 12/14/26): one sales chain, all in Leads,
+// until the deposit is paid; then the job belongs to Operations.
+// Lead → Hipshot Sent → Investor Closing → Full Scope Walk → Proposal Sent →
+// Verbal Yes → Signed (awaiting deposit) → Deposit Paid. Older stage keys stay
+// valid (the follow-up sequences use them) and show inside the new columns.
 const KL_STAGES = [
-  { key: 'new',         label: 'New Lead',              color: '#60a5fa' },
-  { key: 'attempted',   label: 'Contact Attempted',     color: '#818cf8' },
-  { key: 'contacted',   label: 'Contacted',             color: '#a78bfa' },
-  { key: 'appt',        label: 'Appointment Set',       color: '#f59e0b' },
-  { key: 'walkthrough', label: 'Walkthrough Done',      color: '#fbbf24' },
-  { key: 'estimating',  label: 'Estimating',            color: '#fb923c' },
+  { key: 'new',         label: 'Lead',                  color: '#60a5fa' },
+  { key: 'attempted',   label: 'Lead · tried to reach', color: '#818cf8', col: 'new' },
+  { key: 'contacted',   label: 'Lead · talked',         color: '#a78bfa', col: 'new' },
+  { key: 'appt',        label: 'Lead · appointment set', color: '#a78bfa', col: 'new' },
+  { key: 'hipshot',     label: 'Hipshot Sent',          color: '#f97316' },
+  { key: 'closing',     label: 'Investor Closing',      color: '#fb923c' },
+  { key: 'scope',       label: 'Full Scope Walk',       color: '#f59e0b' },
+  { key: 'walkthrough', label: 'Full Scope Walk',       color: '#f59e0b', col: 'scope' },
+  { key: 'estimating',  label: 'Full Scope Walk · estimating', color: '#f59e0b', col: 'scope' },
   { key: 'sent',        label: 'Proposal Sent',         color: '#eab308' },
-  { key: 'followup',    label: 'Negotiation / Revisions', color: '#f472b6' },
-  { key: 'won',         label: 'Contract Signed',       color: '#1dbb87' },
-  { key: 'complete',    label: 'Project Complete',      color: '#14b8a6' },
+  { key: 'followup',    label: 'Proposal Sent · revisions', color: '#eab308', col: 'sent' },
+  { key: 'verbal',      label: 'Verbal Yes',            color: '#a3e635' },
+  { key: 'won',         label: 'Signed – Awaiting Deposit', color: '#1dbb87' },
+  { key: 'deposit',     label: 'Deposit Paid → Operations', color: '#14b8a6' },
+  { key: 'complete',    label: 'Project Complete',      color: '#0d9488' },
   { key: 'nurture',     label: 'Long-term Nurture',     color: '#64748b' },
   { key: 'postponed',   label: 'Postponed',             color: '#94a3b8' },
   { key: 'lost',        label: 'Lost',                  color: '#6b7280' },
 ];
-const KL_OPEN = ['new', 'attempted', 'contacted', 'appt', 'walkthrough', 'estimating', 'sent', 'followup'];
-const KL_PARKED = ['won', 'complete', 'nurture', 'postponed', 'lost']; // board shows the last 90 days
+const KL_COLUMNS = KL_STAGES.filter(s => !s.col);
+const klColOf = key => { const st = KL_STAGES.find(s => s.key === key); return st && st.col ? st.col : (st ? key : 'new'); };
+// Lead stage <-> job status, once the lead has a job (the estimate lives on the job)
+const KL_STAGE_TO_JOB = { scope: 'Building Estimate', walkthrough: 'Building Estimate', estimating: 'Building Estimate', sent: 'Submitted', followup: 'Submitted', verbal: 'Submitted', won: 'Awaiting Deposit', deposit: 'To Be Scheduled', lost: 'Closed Lost' };
+const KL_JOB_SALES = ['New Lead', 'Appointment Set', 'Building Estimate', 'Submitted', 'Awaiting Deposit'];
+const KL_OPEN = ['new', 'attempted', 'contacted', 'appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'verbal', 'won'];
+const KL_PARKED = ['deposit', 'complete', 'nurture', 'postponed', 'lost']; // board shows the last 90 days
 const KL_SOURCES = ['Referral', 'Investor', 'Repeat customer', 'Website', 'Facebook', 'Google', 'Nextdoor', 'Yard sign', 'Truck', 'Hipshot', 'Networking event', 'Other'];
 const KL_TYPES = ['Investor flip', 'Rental / landlord', 'Retail homeowner', 'Realtor', 'Property manager', 'Commercial', 'Other'];
 const KL_ACTS = [
@@ -93,13 +108,15 @@ function klStartListener() {
 }
 
 // After conversion the job is the source of truth for where the deal is.
-function klStageFromJob(status) {
+function klStageFromJob(status, cur) {
   if (!status) return null;
   if (status === 'Closed Lost') return 'lost';
-  if (['New Lead', 'Appointment Set', 'Building Estimate'].includes(status)) return 'estimating';
-  if (status === 'Submitted') return 'sent';
+  if (['New Lead', 'Appointment Set'].includes(status)) return null; // lead decides (hipshot, closing…)
+  if (status === 'Building Estimate') return ['scope', 'walkthrough', 'estimating'].includes(cur) ? cur : 'scope';
+  if (status === 'Submitted') return ['sent', 'followup', 'verbal'].includes(cur) ? cur : 'sent';
+  if (status === 'Awaiting Deposit') return 'won';
   if (['Complete', 'Closed Completed'].includes(status)) return 'complete';
-  return 'won';
+  return 'deposit'; // To Be Scheduled and every operations status: deposit is in
 }
 function klSyncFromJobs() {
   if (!Array.isArray(conJobs)) return;
@@ -107,7 +124,7 @@ function klSyncFromJobs() {
     if (!l.jobId || l.isActivityLog) return;
     const job = conJobs.find(j => j.id === l.jobId);
     if (!job) return;
-    const st = klStageFromJob(job.status);
+    const st = klStageFromJob(job.status, l.stage);
     // Once the project is complete the lead's relationship stage (nurture etc.)
     // belongs to the post-project follow-up, not the job.
     if (l.stage === 'nurture' && st === 'complete') return;
@@ -117,8 +134,32 @@ function klSyncFromJobs() {
       const v = Number(getJobValue(job)) || 0;
       if (v > 0) patch.value = v;
       coll('leads').doc(l.id).update(patch).catch(() => {});
+    } else {
+      const v = Number(getJobValue(job)) || 0; // keep the dollar figure current while the estimate changes
+      if (v > 0 && Math.round(v) !== Math.round(Number(l.value) || 0)) coll('leads').doc(l.id).update({ value: v, companyId: currentCompanyId }).catch(() => {});
     }
   });
+  klAdoptSalesJobs();
+}
+// Every sales-stage job gets a lead (fixed doc id, so two open browsers can't make two).
+let _klAdopting = false;
+function klAdoptSalesJobs() {
+  if (_klAdopting || !Array.isArray(conJobs) || !conJobs.length) return;
+  if (!(currentUserRole === 'Owner' || (currentUserTeamData && currentUserTeamData.fullAccessOverride) || hasPermission('leads'))) return;
+  const linked = new Set(_klLeads.filter(l => l.jobId).map(l => l.jobId));
+  const todo = conJobs.filter(j => KL_JOB_SALES.includes(j.status) && !linked.has(j.id) && !j.isTemplate);
+  if (!todo.length) return;
+  _klAdopting = true;
+  Promise.all(todo.map(j => {
+    const stage = klStageFromJob(j.status, null) || 'new';
+    return coll('leads').doc('job_' + j.id).set({
+      name: j.client || j.name || j.jobNumber || 'Job', phone: j.phone || '', email: j.email || '', address: j.address || '',
+      source: j.leadSource || 'Existing job', owner: (j.salesOwner || '').toLowerCase(), value: Number(getJobValue(j)) || 0,
+      jobId: j.id, jobNumber: j.jobNumber || j.name || '', stage, stageChangedAt: Date.now(), createdMs: Date.now(), createdBy: 'auto',
+      notes: j.notes ? String(j.notes).slice(0, 500) : '', companyId: currentCompanyId,
+      activity: [{ type: 'note', note: 'Added from job ' + (j.jobNumber || j.name || '') + ' (sales now lives in Leads)', at: Date.now(), by: 'auto' }],
+    }, { merge: true });
+  })).catch(e => console.warn('klAdoptSalesJobs', e.message)).finally(() => { _klAdopting = false; });
 }
 
 function klUpdateBadge() {
@@ -189,7 +230,12 @@ function klCard(l) {
       <div style="font-weight:700;font-size:.86rem;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.name || '(no name)')}</div>
       <span title="${esc(klName(l.owner))}" style="flex-shrink:0;font-size:.66rem;font-weight:800;background:rgba(217,119,6,.18);color:var(--amber);border-radius:999px;padding:2px 6px">${esc(klInitials(l.owner))}</span>
     </div>
-    ${l.value ? `<div style="font-size:.8rem;color:#a3f2d2;font-weight:700">${klMoney(l.value)}</div>` : ''}
+    ${l.hipHigh ? `<div style="font-size:.78rem;color:#fdba74;font-weight:700">🎯 Hipshot ${l.hipLow ? klMoney(l.hipLow) + '–' : ''}${klMoney(l.hipHigh)}</div>` : ''}
+    ${l.value && !(l.hipHigh && !l.jobId && Number(l.value) === Number(l.hipHigh)) ? `<div style="font-size:.8rem;color:#a3f2d2;font-weight:700">${l.jobId ? 'Estimate ' : ''}${klMoney(l.value)}</div>` : ''}
+    ${klOverRange(l) ? `<div style="font-size:.72rem;color:#ef4444;font-weight:800">⚠ ${klMoney(klOverRange(l))} over the hipshot high</div>` : ''}
+    ${klStage(l.stage).col ? `<div style="font-size:.68rem;color:var(--muted)">${esc(klStage(l.stage).label.split('·').pop().trim())}</div>` : ''}
+    ${l.expectedClose && ['hipshot', 'closing'].includes(l.stage) ? `<div style="font-size:.7rem;color:var(--muted)">Investor closes ${new Date(l.expectedClose + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div>` : ''}
+    ${(l.photoUrls || []).length ? `<div style="font-size:.7rem;color:var(--muted)">📷 ${l.photoUrls.length} photo${l.photoUrls.length === 1 ? '' : 's'}</div>` : ''}
     ${l.nextStep ? `<div style="font-size:.74rem;color:var(--text);margin-top:3px">${kl2ActionIcon(l)} ${esc(l.nextStep)}</div>` : ''}
     ${(() => { const f = typeof customerContactFlag === 'function' ? customerContactFlag(l.name, l.email, l.phone) : null; return f === 'dnc' ? '<div style="font-size:.7rem;color:#ef4444;font-weight:800;margin-top:3px">🔴 Customer marked DO NOT CONTACT</div>' : f === 'unsub' ? '<div style="font-size:.7rem;color:#f59e0b;font-weight:700;margin-top:3px">🟡 Unsubscribed — no marketing email</div>' : ''; })()}
     ${l.duplicateOf ? `<div style="font-size:.7rem;color:#f59e0b;margin-top:3px">⚠ Possible duplicate of ${esc(l.duplicateOf.name || 'another lead')}</div>` : ''}
@@ -200,17 +246,28 @@ function klCard(l) {
     </div>
   </div>`;
 }
+// What a lead is worth on the board: the hipshot high until there's a real number.
+function klWorth(l) { return Number(l.value) || Number(l.hipHigh) || 0; }
+function klOverRange(l) { const hi = Number(l.hipHigh) || 0, v = Number(l.value) || 0; return l.jobId && hi && v > hi ? v - hi : 0; }
 function klPipelineHtml() {
   const leads = klVisible();
-  const openVal = leads.filter(l => KL_OPEN.includes(l.stage)).reduce((s, l) => s + (Number(l.value) || 0), 0);
-  const cols = KL_STAGES.map(s => {
-    let ls = leads.filter(l => (l.stage || 'new') === s.key);
+  const inCol = k => leads.filter(l => klColOf(l.stage || 'new') === k);
+  const sum = ls => ls.reduce((t, l) => t + klWorth(l), 0);
+  const tile = (label, ls, color) => `<div style="background:rgba(110,145,210,.06);border:1px solid rgba(110,145,210,.15);border-left:3px solid ${color};border-radius:10px;padding:8px 12px;min-width:140px">
+      <div style="font-size:.72rem;color:var(--muted);font-weight:700">${label} · ${ls.length}</div><div style="font-size:1.05rem;font-weight:800;color:${color}">${klMoney(sum(ls))}</div></div>`;
+  const hip = inCol('hipshot').concat(inCol('closing')), verbal = inCol('verbal'), signed = inCol('won');
+  const proposals = inCol('scope').concat(inCol('sent'));
+  const tiles = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      ${tile('🎯 Hipshots out', hip, '#f97316')}${tile('📐 Scoping + proposals', proposals, '#eab308')}${tile('🤝 Verbal yes', verbal, '#a3e635')}${tile('✍️ Signed, awaiting deposit', signed, '#1dbb87')}
+      ${tile('Total pipeline', hip.concat(proposals, verbal, signed), '#a3f2d2')}</div>`;
+  const cols = KL_COLUMNS.map(s => {
+    let ls = inCol(s.key);
     if (KL_PARKED.includes(s.key)) { // keep the board fast: last 90 days of closed deals
       const cut = Date.now() - 90 * 864e5;
       ls = ls.filter(l => (l.stageChangedAt || 0) >= cut);
     }
     ls.sort((a, b) => (a.nextDue || '9999').localeCompare(b.nextDue || '9999'));
-    const tot = ls.reduce((t, l) => t + (Number(l.value) || 0), 0);
+    const tot = sum(ls);
     return `<div ondragover="event.preventDefault()" ondrop="klDrop(event,'${s.key}')"
       style="flex:0 0 230px;background:rgba(110,145,210,.05);border-radius:12px;padding:10px;border-top:3px solid ${s.color};min-height:200px">
       <div style="display:flex;justify-content:space-between;margin-bottom:8px">
@@ -220,7 +277,7 @@ function klPipelineHtml() {
       ${ls.map(klCard).join('') || '<div style="font-size:.74rem;color:var(--muted);font-style:italic;padding:6px">Drop a lead here</div>'}
     </div>`;
   }).join('');
-  return `<div style="font-size:.8rem;color:var(--muted);margin-bottom:8px">Open pipeline: <strong style="color:#a3f2d2">${klMoney(openVal)}</strong> · ${leads.filter(l => KL_OPEN.includes(l.stage)).length} open leads · drag a card to change its stage (Won/Lost show the last 90 days)</div>
+  return tiles + `<div style="font-size:.78rem;color:var(--muted);margin-bottom:8px">Sales lives here until the deposit is paid, then the job moves to Operations on the Jobs board. Drag a card to change its stage (Deposit Paid and Lost show the last 90 days). Hipshots count at their high number until there's an estimate.</div>
     <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:10px">${cols}</div>`;
 }
 function klDragStart(e, id) { _klDragId = id; try { e.dataTransfer.setData('text/plain', id); } catch (x) {} }
@@ -236,16 +293,38 @@ window.klDragStart = klDragStart; window.klDrop = klDrop;
 async function klSetStage(id, stage) {
   const l = _klLeads.find(x => x.id === id);
   if (!l || l.stage === stage) return;
+  const job = l.jobId && Array.isArray(conJobs) ? conJobs.find(j => j.id === l.jobId) : null;
+  if (job && ['new', 'attempted', 'contacted', 'appt', 'hipshot', 'closing'].includes(stage)) {
+    alert('This lead already has a job (' + (l.jobNumber || 'job') + ') with an estimate, so it can\'t go back before Full Scope Walk. Mark it Lost instead if the deal is off.');
+    return;
+  }
+  // Full Scope Walk and later need a job: that's where the estimate and proposal live.
+  if (!l.jobId && KL_STAGE_TO_JOB[stage] && stage !== 'lost') {
+    if (!confirm(`${l.name} is moving to ${klStage(stage).label}. The estimate and proposal live on a job, so I'll create the job in JobsMetrix now (it stays here in Leads until the deposit is paid). OK?`)) return;
+    return klConvert(id, stage, true);
+  }
   const patch = { stage, stageChangedAt: Date.now(), companyId: currentCompanyId };
   if (stage === 'lost') {
-    const why = prompt('Why was this lead lost? (price, timing, went with someone else, no response…)', l.lostReason || '');
+    const why = prompt('Why was this lead lost? (price, investor didn\'t get the property, timing, went with someone else, no response…)', l.lostReason || '');
     if (why === null) return;
     patch.lostReason = why.trim();
   }
+  if (stage === 'hipshot' && !l.hipSentDate) patch.hipSentDate = klToday();
   if (stage === 'won' && !l.wonAt) { patch.wonAt = Date.now(); patch.wonBy = l.owner || klMe(); }
+  if (stage === 'verbal' && !l.verbalAt) patch.verbalAt = Date.now();
+  if (job && KL_STAGE_TO_JOB[stage] && job.status !== KL_STAGE_TO_JOB[stage]) {
+    const to = KL_STAGE_TO_JOB[stage];
+    if (to === 'To Be Scheduled' && typeof depositGateOk === 'function' && !(await depositGateOk(job, to))) return;
+    try {
+      await coll('jobs').doc(job.id).update({ status: to, statusDate: new Date().toISOString().split('T')[0], updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: klMe(),
+        ...(stage === 'lost' ? { closedLostReason: patch.lostReason || '' } : {}) });
+      if (typeof logStatusChangeActivity === 'function') logStatusChangeActivity(job.id, job.status, to, stage === 'lost' ? patch.lostReason : null);
+      job.status = to;
+    } catch (err) { alert('Could not move the job: ' + err.message); return; }
+  }
   patch.activity = firebase.firestore.FieldValue.arrayUnion({ type: 'stage', note: `${klStage(l.stage).label} → ${klStage(stage).label}`, at: Date.now(), by: klMe() });
   await coll('leads').doc(id).update(patch).catch(err => alert('Could not move lead: ' + err.message));
-  if (stage === 'won' && !l.jobId && confirm(`${l.name} is Won. Create the job in JobsMetrix now?`)) klConvert(id);
+  if (stage === 'deposit') alert(`${l.name}: deposit in. ${l.jobNumber || 'The job'} is now in Operations (To Be Scheduled) on the Jobs board.`);
 }
 window.klSetStage = klSetStage;
 
@@ -401,7 +480,18 @@ function klOpenLead(id) {
       ${f('Desired start', `<input id="klStart" type="date" value="${esc(l.desiredStart || '')}" style="width:100%"/>`)}
       ${f('Est. value ($)', `<input id="klValue" type="number" min="0" step="100" value="${l.value || ''}" style="width:100%"/>`)}
       ${f('Owner', `<select id="klOwner" style="width:100%"><option value="">Unassigned</option>${team.map(m => `<option value="${esc(m.email)}" ${(m.email || '').toLowerCase() === (l.owner || '').toLowerCase() ? 'selected' : ''}>${esc(m.name || m.email)}</option>`).join('')}</select>`)}
-      ${f('Stage', `<select id="klStageSel" style="width:100%" ${l.jobId ? 'disabled title="Follows the job status now"' : ''}>${KL_STAGES.map(s => `<option value="${s.key}" ${s.key === (l.stage || 'new') ? 'selected' : ''}>${s.label}</option>`).join('')}</select>`)}
+      ${f('Stage', `<select id="klStageSel" style="width:100%">${KL_STAGES.filter(s => !l.jobId || KL_STAGE_TO_JOB[s.key] || s.key === l.stage || ['complete', 'nurture', 'postponed'].includes(s.key)).map(s => `<option value="${s.key}" ${s.key === (l.stage || 'new') ? 'selected' : ''}>${s.label}</option>`).join('')}</select>`)}
+    </div>
+    <div style="margin-top:10px;padding:10px;border:1px solid rgba(249,115,22,.35);border-radius:10px;background:rgba(249,115,22,.05)">
+      <div style="font-weight:800;color:#fdba74;margin-bottom:6px">🎯 Hipshot</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+        ${f('Low ($)', `<input id="klHipLow" type="number" min="0" step="1000" value="${l.hipLow || ''}" style="width:100%"/>`)}
+        ${f('High ($)', `<input id="klHipHigh" type="number" min="0" step="1000" value="${l.hipHigh || ''}" style="width:100%"/>`)}
+        ${f('Date sent', `<input id="klHipDate" type="date" value="${esc(l.hipSentDate || '')}" style="width:100%"/>`)}
+        ${f('Investor closes on', `<input id="klClose" type="date" value="${esc(l.expectedClose || '')}" style="width:100%"/>`)}
+      </div>
+      ${klOverRange(l) ? `<div class="small" style="margin-top:6px;color:#ef4444;font-weight:700">⚠ The estimate (${klMoney(l.value)}) is ${klMoney(klOverRange(l))} over the hipshot high. The investor bid on our high number, so bring it inside the range before the proposal goes out.</div>` : (l.hipHigh && l.value && l.jobId ? `<div class="small" style="margin-top:6px;color:#1dbb87">✓ Estimate ${klMoney(l.value)} is inside the hipshot range.</div>` : '')}
+      ${(l.photoUrls || []).length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">${l.photoUrls.slice(0, 12).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:6px"></a>`).join('')}${l.photoUrls.length > 12 ? `<span class="small muted" style="align-self:center">+${l.photoUrls.length - 12} more</span>` : ''}</div>` : ''}
     </div>
     <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:10px">
       ${f('Next step *', `<input id="klNextStep" value="${esc(l.nextStep || '')}" placeholder="e.g. Call to set walkthrough" style="width:100%"/>`)}
@@ -413,9 +503,9 @@ function klOpenLead(id) {
     ${id ? kl2ActionPanel(l) + kl2SequencePanel(l) : ''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <button class="btn-amber" onclick="klSaveLead()">Save</button>
-      ${id && !l.jobId ? `<button class="btn" onclick="klConvert('${id}')">🔧 Convert to Job</button>` : ''}
+      ${id && !l.jobId ? `<button class="btn" onclick="klSetStage('${id}','scope')">📐 Full Scope Walk (creates the job)</button>` : ''}
       ${job ? `<button class="btn" onclick="kClose('klLeadModal');openJobDetail('${job.id}')">🔧 Open ${esc(jobNumSt(job))}</button>` : ''}
-      ${id && !l.jobId && l.stage !== 'won' ? `<button class="btn" style="color:#1dbb87" onclick="klSetStage('${id}','won');kClose('klLeadModal')">✓ Won</button>` : ''}
+      ${id && !l.jobId && ['new', 'attempted', 'contacted', 'appt'].includes(l.stage) ? `<button class="btn" style="color:#fdba74" onclick="klSetStage('${id}','hipshot');kClose('klLeadModal')">🎯 Hipshot sent</button>` : ''}
       ${id && l.stage !== 'lost' ? `<button class="btn" style="color:#ef5350" onclick="klSetStage('${id}','lost');kClose('klLeadModal')">✕ Lost</button>` : ''}
       ${id && (currentUserRole === 'Owner' || (currentUserTeamData && currentUserTeamData.fullAccessOverride) || window._hasFullAccess) ? `<button class="btn" style="margin-left:auto;color:var(--muted)" onclick="klDelete('${id}')">Delete</button>` : ''}
     </div>
@@ -452,17 +542,21 @@ async function klSaveLead() {
     company: v('klCompany').trim(), workType: v('klWork').trim(), budget: Number(v('klBudget')) || 0, desiredStart: v('klStart'),
     owner: v('klOwner'), nextStep: v('klNextStep').trim(), nextDue: v('klNextDue'),
     notes: v('klNotes').trim(), companyId: currentCompanyId, updatedMs: Date.now(), updatedBy: klMe(),
+    hipLow: Number(v('klHipLow')) || 0, hipHigh: Number(v('klHipHigh')) || 0, hipSentDate: v('klHipDate'), expectedClose: v('klClose'),
   };
-  if (KL_OPEN.includes(stageSel && !stageSel.disabled ? stageSel.value : 'new') && (!data.nextStep || !data.nextDue)) {
+  if (data.hipLow && data.hipHigh && data.hipLow > data.hipHigh) { alert('The hipshot low is higher than the high.'); return; }
+  if (KL_OPEN.includes(stageSel ? stageSel.value : 'new') && !(_klEditingId && (_klLeads.find(x => x.id === _klEditingId) || {}).jobId) && (!data.nextStep || !data.nextDue)) {
     if (!confirm('Every open lead should have a next step and a due date, or it falls through the cracks. Save anyway?')) return;
   }
   try {
     if (_klEditingId) {
       const cur = _klLeads.find(x => x.id === _klEditingId) || {};
       await coll('leads').doc(_klEditingId).update(data);
-      if (stageSel && !stageSel.disabled && stageSel.value !== cur.stage) await klSetStage(_klEditingId, stageSel.value);
+      if (stageSel && stageSel.value !== cur.stage) await klSetStage(_klEditingId, stageSel.value);
     } else {
       data.stage = stageSel ? stageSel.value : 'new';
+      if (KL_STAGE_TO_JOB[data.stage] && data.stage !== 'lost') data.stage = 'new'; // a job gets created when it moves to Full Scope Walk
+      if (data.stage === 'hipshot' && !data.hipSentDate) data.hipSentDate = klToday();
       data.stageChangedAt = Date.now();
       data.createdMs = Date.now();
       data.createdBy = klMe();
@@ -517,23 +611,34 @@ async function klSendEmail(id) {
 }
 window.klSendEmail = klSendEmail;
 
-async function klConvert(id) {
+async function klConvert(id, toStage, confirmed) {
   const l = _klLeads.find(x => x.id === id);
   if (!l || l.jobId) return;
-  if (!confirm(`Create a JobsMetrix job for ${l.name}? It starts at "Building Estimate" with their contact info filled in.`)) return;
+  toStage = toStage || 'scope';
+  if (!confirmed && !confirm(`Create a JobsMetrix job for ${l.name}? It starts at "Building Estimate" with their contact info filled in.`)) return;
   const jobNumber = conGenJobNumber();
   const data = {
     name: jobNumber, jobNumber, client: l.name || '', phone: l.phone || '', email: l.email || '', address: l.address || '',
-    status: 'Building Estimate', statusDate: new Date().toISOString().split('T')[0], type: 'Residential Remodel',
-    contractValue: 0, estCost: 0, actualCost: 0, notes: [l.notes, l.source ? 'Lead source: ' + l.source : ''].filter(Boolean).join('\n'),
+    status: KL_STAGE_TO_JOB[toStage] || 'Building Estimate', statusDate: new Date().toISOString().split('T')[0], type: 'Residential Remodel',
+    contractValue: 0, estCost: 0, actualCost: 0, notes: [l.notes, l.source ? 'Lead source: ' + l.source : '', l.hipHigh ? `Hipshot: ${l.hipLow ? klMoney(l.hipLow) + '–' : ''}${klMoney(l.hipHigh)}${l.hipSentDate ? ' (sent ' + l.hipSentDate + ')' : ''}` : ''].filter(Boolean).join('\n'),
+    hipLow: Number(l.hipLow) || 0, hipHigh: Number(l.hipHigh) || 0,
     leadSource: l.source || '', convertedFromLeadId: id, salesOwner: l.owner || '',
     createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdBy: klMe(),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: klMe(),
   };
   try {
     const ref = await coll('jobs').add(subDoc(data));
-    await coll('leads').doc(id).update({ jobId: ref.id, jobNumber, stage: 'estimating', stageChangedAt: Date.now(), companyId: currentCompanyId,
+    await coll('leads').doc(id).update({ jobId: ref.id, jobNumber, stage: toStage, stageChangedAt: Date.now(), companyId: currentCompanyId,
       activity: firebase.firestore.FieldValue.arrayUnion({ type: 'stage', note: 'Converted to job ' + jobNumber, at: Date.now(), by: klMe() }) });
+    // Hipshot photos (from Quick Capture) go into the new job's Photos section.
+    const urls = l.photoUrls || [];
+    for (let i = 0; i < urls.length; i += 400) {
+      const b = conDb.batch();
+      urls.slice(i, i + 400).forEach((u, k) => b.set(coll('documents').doc(), { name: `Hipshot photo ${i + k + 1} of ${urls.length}.jpg`, type: 'image/jpeg', size: 0, storageUrl: u, dataUrl: null, pendingUpload: false,
+        jobId: ref.id, jobName: jobNumber, category: 'Photo', notes: 'From the lead (hipshot)', companyId: currentCompanyId,
+        uploadedAt: firebase.firestore.FieldValue.serverTimestamp(), uploadedDate: new Date().toISOString().split('T')[0], uploadedBy: klMe(), uploadedByName: klName(klMe()) }));
+      await b.commit().catch(e => console.warn('lead photos to job', e.message));
+    }
     kClose('klLeadModal');
     setTimeout(() => openJobDetail(ref.id), 400);
   } catch (e) { alert('Could not create the job: ' + e.message); }

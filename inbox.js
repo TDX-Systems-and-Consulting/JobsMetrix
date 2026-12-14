@@ -243,7 +243,7 @@ function qcRenderInbox() {
       ${ai.summary ? `<div style="margin-top:6px">${qcEsc(ai.summary)}</div>` : ''}
       ${c.transcript ? `<div class="small muted" style="margin-top:6px;white-space:pre-wrap">🎙 "${qcEsc(c.transcript.length > 280 ? c.transcript.slice(0, 277) + '…' : c.transcript)}"</div>` : ''}
       ${(c.videos || []).length ? `<div class="small" style="margin-top:6px">🎬 ${c.videos.map((v, i) => `<a href="${qcEsc(v.url)}" target="_blank" rel="noopener">Video ${i + 1}</a>`).join(' · ')}</div>` : ''}
-      ${(c.photoUrls || []).length ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${c.photoUrls.length > 12 ? `<div class="small muted" style="width:100%">📷 ${c.photoUrls.length} photos${c.status === 'filed' ? ' · in the job\'s Photos' : ''}</div>` : ''}${c.photoUrls.slice(0, 12).map((u, i) => `<a href="${qcEsc(u)}" target="_blank" rel="noopener"><img src="${qcEsc(u)}" alt="Screenshot ${i + 1}" style="width:56px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--line)"></a>`).join('')}</div>` : ''}
+      ${(c.photoUrls || []).length ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${c.photoUrls.length > 12 ? `<div class="small muted" style="width:100%">📷 ${c.photoUrls.length} photos${c.status === 'filed' ? (c.filedTo === 'lead' ? ' · on the lead' : ' · in the job\'s Photos') : ''}</div>` : ''}${c.photoUrls.slice(0, 12).map((u, i) => `<a href="${qcEsc(u)}" target="_blank" rel="noopener"><img src="${qcEsc(u)}" alt="Screenshot ${i + 1}" style="width:56px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--line)"></a>`).join('')}</div>` : ''}
       ${ai.questions && ai.questions.length ? `<div class="small" style="margin-top:8px;color:#f59e0b">❓ Still needed: ${ai.questions.map(qcEsc).join(' · ')}</div>` : ''}
       ${c.status === 'error' ? `<div class="small" style="margin-top:6px;color:#ef5350">${qcEsc(c.error || '')}</div>` : ''}
       ${parked ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
@@ -251,12 +251,15 @@ function qcRenderInbox() {
         ${nf ? `<div class="small" style="width:100%">Same customer as ${qcEsc(nf.label)}, but that job is closed. <button class="btn primary" onclick="qcNewJob('${c.id}')">➕ Create new job at ${qcEsc(nf.address || 'this address')}</button><div class="small muted" style="margin-top:4px">After you save the new job, pick it below and tap File it.</div></div>` : ''}
         <select id="qcPick_${c.id}" style="flex:1;min-width:200px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb"><option value="">Pick the job or lead…</option>${jobOpts}</select>
         <button class="btn primary" onclick="qcFileTo('${c.id}')">File it</button>
+        ${c.status === 'lead' && c.leadId ? `<button class="btn" onclick="qcToLead('${c.id}','${c.leadId}',this)">🎯 Put it on lead ${qcEsc(c.leadName || '')}</button>` : ''}
         ${nf ? '' : `<div style="width:100%;border-top:1px solid var(--line);padding-top:10px;margin-top:2px">
           <div class="small" style="font-weight:700;margin-bottom:6px">Or it's a new lead: create it and put ${((c.photoUrls || []).length + (c.videos || []).length) ? 'these ' + qcCountText((c.photoUrls || []).length, (c.videos || []).length) + ' in its Photos' : 'this note on it'}</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px">
             ${['name', 'phone', 'email', 'address'].map(k => `<input id="qcNL_${k}_${c.id}" placeholder="${k === 'name' ? 'Customer name' : k[0].toUpperCase() + k.slice(1)}" value="${qcEsc((ai.contact && ai.contact[k]) || (k === 'name' ? c.leadName || '' : ''))}" style="padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb">`).join('')}
           </div>
+          <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="qcNL_hip_${c.id}" ${ai.hipshot ? 'checked' : ''}> 🎯 This is a hipshot (investor property)</label>
           <button class="btn" style="margin-top:8px" onclick="qcNewLead('${c.id}', this)">➕ Create new lead + add photos</button></div>`}</div>` : ''}
+      ${c.status === 'filed' && c.filedTo === 'lead' && c.leadId ? `<div style="margin-top:8px"><button class="btn" onclick="ktNav('leads', document.querySelector('.kt-nav-item[onclick*=&quot;leads&quot;]'));setTimeout(()=>window.klOpenLead&&klOpenLead('${c.leadId}'),600)">🎯 Open the lead</button></div>` : ''}
       ${c.status === 'filed' ? `<details style="margin-top:8px"><summary class="small muted" style="cursor:pointer">Wrong job? Move it</summary>
         <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><select id="qcPick_${c.id}" style="flex:1;min-width:200px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb"><option value="">Pick the right job…</option>${jobOpts}</select>
         <button class="btn" onclick="qcFileTo('${c.id}')">Move note + to-dos</button></div></details>` : ''}
@@ -282,30 +285,26 @@ window.qcNewJob = qcNewJob;
 
 // QC_PHOTOS_V2: a parked capture that's a brand-new customer becomes a New Lead job, and is filed to it
 // (note + to-dos, and every photo goes into that lead's Photos section).
+// QC_LEADS_V1 (12/14/26): sales lives in Leads until the deposit is paid, so a new customer
+// from Quick Capture becomes a lead (photos attached), not a job.
 async function qcNewLead(capId, btn) {
   const c = _qcItems.find(x => x.id === capId); if (!c) return;
   const v = k => (document.getElementById(`qcNL_${k}_${capId}`)?.value || '').trim();
-  const name = v('name'), address = v('address');
-  if (!name && !address) { alert('Add at least the customer name or the address.'); return; }
-  if (typeof conGenJobNumber !== 'function' || typeof subDoc !== 'function') { alert('Still loading. Try again in a moment.'); return; }
+  const contact = { name: v('name'), phone: v('phone'), email: v('email'), address: v('address') };
+  if (!contact.name && !contact.address) { alert('Add at least the customer name or the address.'); return; }
   btn.disabled = true; btn.textContent = 'Creating lead…';
   try {
-    const me = conCurrentUser?.email || '';
-    const jobNumber = conGenJobNumber();
-    const ref = await coll('jobs').add(subDoc({
-      name: jobNumber, jobNumber, client: name, phone: v('phone'), email: v('email'), address,
-      status: 'New Lead', statusDate: new Date().toISOString().split('T')[0], type: 'Residential Remodel',
-      contractValue: 0, estCost: 0, actualCost: 0, notes: (c.ai && c.ai.summary) || '', leadSource: 'Quick Capture',
-      salesOwner: c.senderEmail || me, createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdBy: me,
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: me,
-    }));
-    if (c.leadId) await coll('leads').doc(c.leadId).update({ jobId: ref.id, jobNumber, companyId: currentCompanyId }).catch(() => {});
-    btn.textContent = 'Adding photos…';
-    await ((typeof conFunctions !== 'undefined' && conFunctions) || firebase.functions()).httpsCallable('quickCaptureFile')({ captureId: capId, jobId: ref.id });
-    btn.textContent = '✅ Lead created';
+    await ((typeof conFunctions !== 'undefined' && conFunctions) || firebase.functions()).httpsCallable('quickCaptureToLead')({ captureId: capId, contact, hipshot: !!(document.getElementById('qcNL_hip_' + capId) || {}).checked });
+    btn.textContent = '✅ Lead created (see Leads)';
   } catch (e) { alert('Could not create the lead: ' + e.message); btn.disabled = false; btn.textContent = '➕ Create new lead + add photos'; }
 }
 window.qcNewLead = qcNewLead;
+async function qcToLead(capId, leadId, btn) {
+  btn.disabled = true; btn.textContent = 'Filing…';
+  try { await ((typeof conFunctions !== 'undefined' && conFunctions) || firebase.functions()).httpsCallable('quickCaptureToLead')({ captureId: capId, leadId }); btn.textContent = '✅ On the lead'; }
+  catch (e) { alert('Could not file it: ' + e.message); btn.disabled = false; btn.textContent = '🎯 Put it on the lead'; }
+}
+window.qcToLead = qcToLead;
 
 // Badge on the Quick Capture menu item: items waiting on a person, plus new
 // captures from teammates since you last opened the page.

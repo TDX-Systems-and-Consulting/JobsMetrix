@@ -833,15 +833,17 @@ function canToggleBoardSections() {
   const role = KYTRAC_ROLES[currentUserRole];
   return !!role && role.level >= KYTRAC_ROLES['Superintendent'].level;
 }
+// LEADS_CHAIN_V1 (12/14/26): sales lives in Leads until the deposit is paid, so the
+// Jobs board starts with Sales off (it can still be switched on to look).
 let _boardSections = (() => {
-  try { const v = JSON.parse(localStorage.getItem('jmBoardSections2') || 'null'); if (v && typeof v === 'object') return v; } catch (e) {}
-  return { sales: true, ops: true, finance: true }; // Finance now holds Complete – Awaiting Final Payment, so it starts on
+  try { const v = JSON.parse(localStorage.getItem('jmBoardSections3') || 'null'); if (v && typeof v === 'object') return v; } catch (e) {}
+  return { sales: false, ops: true, finance: true };
 })();
 function toggleBoardSection(key) {
   const next = { ..._boardSections, [key]: !_boardSections[key] };
   if (!JOB_BOARD_SECTIONS.some(sec => next[sec.key])) return; // keep at least one section on
   _boardSections = next;
-  try { localStorage.setItem('jmBoardSections2', JSON.stringify(_boardSections)); } catch (e) {}
+  try { localStorage.setItem('jmBoardSections3', JSON.stringify(_boardSections)); } catch (e) {}
   renderJobsBoard();
 }
 window.toggleBoardSection = toggleBoardSection;
@@ -855,7 +857,7 @@ function renderJobsBoard() {
   const sectionToggles = canToggleBoardSections();
   const colsToShow = sectionToggles
     ? KANBAN_COLUMNS.filter(c => _boardSections[boardSectionOf(c).key])
-    : (_showClosedLanes ? KANBAN_COLUMNS : KANBAN_COLUMNS.filter(c => !c.hidden));
+    : (_showClosedLanes ? KANBAN_COLUMNS : KANBAN_COLUMNS.filter(c => !c.hidden)).filter(c => boardSectionOf(c).key !== 'sales');
   const sectionEls = {};
   const sectionCounts = {};
   const sectionHost = col => {

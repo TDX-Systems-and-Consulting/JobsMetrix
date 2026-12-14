@@ -4907,8 +4907,8 @@ exports.kytleadMorningDigest = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCO
     const db = admin.firestore();
     const ct = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' }));
     const today = `${ct.getFullYear()}-${String(ct.getMonth() + 1).padStart(2, '0')}-${String(ct.getDate()).padStart(2, '0')}`;
-    const OPEN = ['new', 'attempted', 'contacted', 'appt', 'walkthrough', 'estimating', 'sent', 'followup'];
-    const label = { new: 'New Lead', attempted: 'Contact Attempted', contacted: 'Contacted', appt: 'Appointment Set', walkthrough: 'Walkthrough Done', estimating: 'Estimating', sent: 'Proposal Sent', followup: 'Negotiation / Revisions' };
+    const OPEN = ['new', 'attempted', 'contacted', 'appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'verbal', 'won']; // LEADS_CHAIN_V1
+    const label = { new: 'Lead', attempted: 'Lead (tried to reach)', contacted: 'Lead (talked)', appt: 'Appointment Set', hipshot: 'Hipshot Sent', closing: 'Investor Closing', scope: 'Full Scope Walk', walkthrough: 'Full Scope Walk', estimating: 'Full Scope Walk', sent: 'Proposal Sent', followup: 'Proposal Sent (revisions)', verbal: 'Verbal Yes', won: 'Signed – Awaiting Deposit' };
     const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
     const companies = await db.collection('companies').get();
     for (const co of companies.docs) {
@@ -5032,9 +5032,9 @@ const KL2_DEFAULT_CADENCES = [
   },
 ];
 
-const KL2_OPEN = ['new', 'attempted', 'contacted', 'appt', 'walkthrough', 'estimating', 'sent', 'followup'];
+const KL2_OPEN = ['new', 'attempted', 'contacted', 'appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'verbal']; // LEADS_CHAIN_V1
 // A sales sequence stops once the lead moves past first contact.
-const KL2_SALES_STOP = ['appt', 'walkthrough', 'estimating', 'sent', 'followup', 'won', 'complete', 'lost', 'postponed', 'nurture'];
+const KL2_SALES_STOP = ['appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'verbal', 'won', 'deposit', 'complete', 'lost', 'postponed', 'nurture']; // LEADS_CHAIN_V1
 const KL2_UNIT_MS = { minutes: 6e4, hours: 36e5, days: 864e5, weeks: 7 * 864e5, months: 30 * 864e5 };
 
 function kl2Digits(p) { const d = String(p || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; }
@@ -6472,6 +6472,41 @@ exports.receiptAudit = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeo
 const QC_CONFIDENT = 0.75;
 const QC_CLOSED = ['Complete', 'Closed Completed', 'Closed Lost'];
 const qcLabel = j => { const parts = [j.jobNumber, j.client || j.name, j.address].filter(Boolean); return parts.filter((x, i) => parts.indexOf(x) === i).join(' · '); };
+// QC_LEADS_V1 (12/14/26): sales lives in Leads until the deposit is paid. A capture about a
+// lead (or a brand-new hipshot property) goes on the lead: photos, a note, and the next step.
+async function qcFileToLead(db, cid, cap, capRef, leadId, ai, isNew) {
+  const leads = db.collection('companies').doc(cid).collection('leads');
+  const ref = leadId ? leads.doc(leadId) : leads.doc();
+  const now = Date.now();
+  const act = { type: ai.hipshot ? 'hipshot' : 'note', note: ('Quick Capture' + (cap.senderName ? ' from ' + cap.senderName : '') + ': ' + (ai.note || ai.summary || '')).slice(0, 1500), at: now, by: (cap.senderEmail || 'auto').toLowerCase() };
+  const urls = (cap.photoUrls || []).slice(0, 500);
+  const vids = (cap.videos || []).filter(v => v && v.url).map(v => v.url).slice(0, 50);
+  const nextStep = (ai.todos && ai.todos[0] && String(ai.todos[0].text || '').slice(0, 200)) || (ai.hipshot ? 'Give the investor a hipshot range' : 'Follow up');
+  const tomorrow = new Date(now + 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+  if (isNew) {
+    await ref.set({
+      name: ai.contact.name || ai.contact.address, phone: ai.contact.phone || '', email: ai.contact.email || '', address: ai.contact.address || '',
+      source: 'Quick Capture', type: 'Investor flip', owner: (cap.senderEmail || '').toLowerCase(),
+      stage: ai.hipshotHigh ? 'hipshot' : 'new', stageChangedAt: now, createdMs: now, createdBy: 'auto',
+      hipLow: ai.hipshotLow || 0, hipHigh: ai.hipshotHigh || 0, hipSentDate: ai.hipshotHigh ? new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) : '',
+      value: 0, notes: ai.summary || '', nextStep, nextDue: tomorrow, photoUrls: urls, videoUrls: vids, captureIds: [capRef.id],
+      activity: [act], companyId: cid,
+    });
+  } else {
+    const upd = { photoUrls: admin.firestore.FieldValue.arrayUnion(...urls), captureIds: admin.firestore.FieldValue.arrayUnion(capRef.id),
+      activity: admin.firestore.FieldValue.arrayUnion(act), lastTouchMs: now, companyId: cid };
+    if (!urls.length) delete upd.photoUrls;
+    if (vids.length) upd.videoUrls = admin.firestore.FieldValue.arrayUnion(...vids);
+    const cur = (await ref.get()).data() || {};
+    if (ai.hipshotHigh && !cur.hipHigh) Object.assign(upd, { hipLow: ai.hipshotLow || 0, hipHigh: ai.hipshotHigh, hipSentDate: new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) });
+    if (ai.hipshotHigh && ['new', 'attempted', 'contacted', 'appt'].includes(cur.stage)) Object.assign(upd, { stage: 'hipshot', stageChangedAt: now });
+    if (!cur.nextStep || !cur.nextDue) Object.assign(upd, { nextStep, nextDue: tomorrow });
+    await ref.update(upd);
+  }
+  const name = isNew ? (ai.contact.name || ai.contact.address) : ((await ref.get()).data() || {}).name || 'lead';
+  return capRef.update({ status: 'filed', leadId: ref.id, leadName: name, jobLabel: '🎯 Lead: ' + name, filedTo: 'lead' });
+}
+
 async function qcAddPhotosToJob(db, cid, cap, capId, jobId, job) {
   const urls = cap.photoUrls || [];
   const vids = (cap.videos || []).filter(v => v && v.url);
@@ -6574,7 +6609,8 @@ A batch of property photos or videos from an investor usually means a HIPSHOT re
 Work out what this is about and what needs to happen. Match it to ONE job or lead using names, addresses, phone numbers and details in the screenshot and the spoken note. Only use confidence 0.75+ when the match is clear.
 
 Return ONLY JSON, no other text:
-{"summary":"one sentence: who, what, which job","matchType":"job | lead | none","matchId":"id from the lists, or empty","confidence":0.0,"reason":"why this match","category":"General | Issue / Concern | Customer Request | Schedule | Materials | Change Order","note":"clear note for the job file: who said what, what was asked or decided, dates, amounts, addresses. Plain sentences. Do not invent anything not in the screenshot or spoken note.","todos":[{"text":"specific action, starting with a verb","priority":"normal | high","dueDate":"YYYY-MM-DD or empty"}],"questions":["facts only the sender would know that the office needs to act, e.g. budget, scope, who to call; empty if nothing is missing"],"contact":{"name":"customer name if shown, else empty","phone":"","email":"","address":"job address if shown, else empty"}}
+{"summary":"one sentence: who, what, which job","matchType":"job | lead | none","matchId":"id from the lists, or empty","confidence":0.0,"reason":"why this match","category":"General | Issue / Concern | Customer Request | Schedule | Materials | Change Order","note":"clear note for the job file: who said what, what was asked or decided, dates, amounts, addresses. Plain sentences. Do not invent anything not in the screenshot or spoken note.","todos":[{"text":"specific action, starting with a verb","priority":"normal | high","dueDate":"YYYY-MM-DD or empty"}],"questions":["facts only the sender would know that the office needs to act, e.g. budget, scope, who to call; empty if nothing is missing"],"contact":{"name":"customer name if shown, else empty","phone":"","email":"","address":"job address if shown, else empty"},"hipshot":false,"hipshotLow":0,"hipshotHigh":0}
+Set "hipshot" true when this is an investor property needing (or getting) a hipshot price range. If the sender says the range ("75 to 90"), put it in hipshotLow/hipshotHigh in whole dollars (75000, 90000); otherwise 0.
 Keep todos to what is actually needed (0-3). If the screenshot is unreadable, say so in summary and leave todos empty.` });
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
@@ -6589,7 +6625,8 @@ Keep todos to what is actually needed (0-3). If the screenshot is unreadable, sa
     confidence: Math.max(0, Math.min(1, Number(ai.confidence) || 0)), reason: String(ai.reason || '').slice(0, 300), category: String(ai.category || 'General').slice(0, 40),
     note: String(ai.note || '').slice(0, 4000), todos: Array.isArray(ai.todos) ? ai.todos.slice(0, 3) : [],
     questions: Array.isArray(ai.questions) ? ai.questions.map(q => String(q).slice(0, 200)).filter(Boolean).slice(0, 4) : [],
-    contact: ['name', 'phone', 'email', 'address'].reduce((o, k) => { o[k] = String((ai.contact && ai.contact[k]) || '').slice(0, 200); return o; }, {}) };
+    contact: ['name', 'phone', 'email', 'address'].reduce((o, k) => { o[k] = String((ai.contact && ai.contact[k]) || '').slice(0, 200); return o; }, {}),
+    hipshot: ai.hipshot === true, hipshotLow: Math.max(0, Math.round(Number(ai.hipshotLow) || 0)), hipshotHigh: Math.max(0, Math.round(Number(ai.hipshotHigh) || 0)) };
   if (ai.matchType === 'job' && !jobs.some(x => x.id === ai.matchId)) { ai.matchType = 'none'; ai.matchId = ''; }
   if (ai.matchType === 'lead' && !leads.some(x => x.id === ai.matchId)) { ai.matchType = 'none'; ai.matchId = ''; }
   const hintOk = cap.jobHint && jobs.some(x => x.id === cap.jobHint);
@@ -6614,7 +6651,10 @@ Keep todos to what is actually needed (0-3). If the screenshot is unreadable, sa
   if (lead && ai.confidence >= QC_CONFIDENT) {
     const ld = leadsSnap.docs.find(d => d.id === lead.id).data();
     if (ld.jobId && jobs.some(x => x.id === ld.jobId)) return qcFile(db, cid, cap, capRef, ld.jobId, ai);
+    return qcFileToLead(db, cid, cap, capRef, lead.id, ai, false); // QC_LEADS_V1: photos + note go on the lead
   }
+  // QC_LEADS_V1: a new investor property for a hipshot becomes a lead at Hipshot stage, photos attached.
+  if (!lead && ai.hipshot && (ai.contact.name || ai.contact.address)) return qcFileToLead(db, cid, cap, capRef, null, ai, true);
   const t = await db.collection('companies').doc(cid).collection('todos').add({
     text: (lead ? `📥 Lead ${lead.name}: ` : '📥 Quick Capture needs a job: ') + (ai.summary || 'open the Quick Capture inbox'),
     priority: 'normal', dueDate: '', jobId: '', jobName: '', done: false, source: 'quick_capture', captureId: capId,
@@ -6628,6 +6668,33 @@ exports.quickCaptureOnCreate = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'
     try { await qcProcess(ctx.params.cid, ctx.params.capId, snap.data()); }
     catch (e) { console.error('quickCapture', e.message); await snap.ref.update({ status: 'error', error: String(e.message).slice(0, 300) }).catch(() => {}); }
   });
+// QC_LEADS_V1: a person turns a parked capture into a new lead (photos attached), or files it to an existing lead.
+exports.quickCaptureToLead = functions.runWith({ timeoutSeconds: 60 }).https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  const cid = context.auth.token.companyId;
+  if (!cid) throw new functions.https.HttpsError('permission-denied', 'No company on this account.');
+  const capId = String((data && data.captureId) || ''), leadId = String((data && data.leadId) || '');
+  if (!capId) throw new functions.https.HttpsError('invalid-argument', 'No capture.');
+  const db = admin.firestore();
+  const capRef = db.collection('companies').doc(cid).collection('jobs').doc('_inbox').collection('captures').doc(capId);
+  const s = await capRef.get();
+  if (!s.exists) throw new functions.https.HttpsError('not-found', 'Capture not found.');
+  const cap = s.data();
+  const ai = Object.assign({ summary: '', note: '', todos: [], hipshot: false, hipshotLow: 0, hipshotHigh: 0 }, cap.ai || {});
+  const c = (data && data.contact) || {};
+  ai.contact = ['name', 'phone', 'email', 'address'].reduce((o, k) => { o[k] = String(c[k] || (cap.ai && cap.ai.contact && cap.ai.contact[k]) || '').slice(0, 200); return o; }, {});
+  if (data && data.hipshot) ai.hipshot = true;
+  if (leadId) {
+    const l = await db.collection('companies').doc(cid).collection('leads').doc(leadId).get();
+    if (!l.exists) throw new functions.https.HttpsError('not-found', 'Lead not found.');
+    await qcFileToLead(db, cid, cap, capRef, leadId, ai, false);
+  } else {
+    if (!ai.contact.name && !ai.contact.address) throw new functions.https.HttpsError('invalid-argument', 'Add a name or an address.');
+    await qcFileToLead(db, cid, cap, capRef, null, ai, true);
+  }
+  if (cap.reviewTodoId) await db.collection('companies').doc(cid).collection('todos').doc(cap.reviewTodoId).update({ done: true, doneAt: admin.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+  return { ok: true };
+});
 // A person picks the job for a parked capture (or moves a filed one).
 exports.quickCaptureFile = functions.runWith({ timeoutSeconds: 60 }).https.onCall(async (data, context) => {
   if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
@@ -6640,7 +6707,7 @@ exports.quickCaptureFile = functions.runWith({ timeoutSeconds: 60 }).https.onCal
   const s = await capRef.get();
   if (!s.exists) throw new functions.https.HttpsError('not-found', 'Capture not found.');
   const cap = s.data();
-  if (cap.status === 'filed') {
+  if (cap.status === 'filed' && cap.filedTo !== 'lead') {
     // Move a filed capture: its note and to-dos go to the new job.
     if (cap.jobId === jobId) return { ok: true };
     const jobs = db.collection('companies').doc(cid).collection('jobs');
