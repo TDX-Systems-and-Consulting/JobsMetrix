@@ -2576,7 +2576,25 @@ exports.proposalAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'X
     const before = change.before.exists ? change.before.data() : {};
     const after = change.after.data();
     if (after.status !== 'approved' || before.status === 'approved') return null;
-    if (after.depositInvoiceId || after.autoInvoiceStartedAt) return null;
+    return proposalDepositInvoice(companyId, jobId, proposalId, change.after.ref, after, false);
+  });
+// Callable (Owner / Office Manager): run the same thing for a proposal signed
+// before the automation existed, or one that failed.
+exports.proposalDepositInvoiceNow = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'GMAIL_SERVICE_ACCOUNT_KEY', 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'], timeoutSeconds: 120 }).https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  const companyId = context.auth.token.companyId, role = context.auth.token.role || '';
+  if (!companyId || !['Owner', 'Office Manager'].includes(role)) throw new functions.https.HttpsError('permission-denied', 'Owner or Office Manager only.');
+  const jobId = String((data && data.jobId) || '');
+  if (!jobId) throw new functions.https.HttpsError('invalid-argument', 'jobId needed.');
+  const ps = await admin.firestore().collection('companies').doc(companyId).collection('jobs').doc(jobId).collection('proposals').where('status', '==', 'approved').get();
+  if (ps.empty) throw new functions.https.HttpsError('failed-precondition', 'No signed proposal on this job.');
+  const d = ps.docs.sort((a, b) => ((b.data().respondedAt || {}).seconds || 0) - ((a.data().respondedAt || {}).seconds || 0))[0];
+  await proposalDepositInvoice(companyId, jobId, d.id, d.ref, d.data(), true);
+  const after = (await d.ref.get()).data() || {};
+  return { invoiceId: after.depositInvoiceId || null };
+});
+async function proposalDepositInvoice(companyId, jobId, proposalId, propRef, after, manual) {
+    if (after.depositInvoiceId || (after.autoInvoiceStartedAt && !manual)) return null;
     const db = admin.firestore();
     const jobRef = db.collection('companies').doc(companyId).collection('jobs').doc(jobId);
     const today = new Date().toISOString().split('T')[0];
@@ -2584,11 +2602,11 @@ exports.proposalAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'X
     const compDoc = await db.collection('companies').doc(companyId).collection('settings').doc('company').get();
     const comp = compDoc.exists ? compDoc.data() : {};
     const on = companyId === JTXD_COMPANY_ID ? comp.proposalAutoInvoice !== false : comp.proposalAutoInvoice === true;
-    if (!on) return null;
+    if (!on && !manual) return null;
     const claimed = await db.runTransaction(async tx => {
-      const s = await tx.get(change.after.ref); const d = s.data() || {};
-      if (d.depositInvoiceId || d.autoInvoiceStartedAt) return false;
-      tx.update(change.after.ref, { autoInvoiceStartedAt: Date.now() }); return true;
+      const s = await tx.get(propRef); const d = s.data() || {};
+      if (d.depositInvoiceId || (d.autoInvoiceStartedAt && !manual)) return false;
+      tx.update(propRef, { autoInvoiceStartedAt: Date.now() }); return true;
     });
     if (!claimed) return null;
     try {
@@ -2618,7 +2636,7 @@ exports.proposalAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'X
         proposalId, scheduleStage: 0, companyId, autoCreated: true,
         createdAt: admin.firestore.FieldValue.serverTimestamp(), createdBy: 'Proposal signed (auto)', updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
-      await change.after.ref.update({ depositInvoiceId: invRef.id });
+      await propRef.update({ depositInvoiceId: invRef.id });
       let acctUrl = '', acctNote = '';
       try {
         const xs = await xeroGetSettings(companyId);
@@ -2635,7 +2653,7 @@ exports.proposalAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'X
       await log('invoice_auto_failed', 'Proposal signed, but the deposit invoice could not be made automatically: ' + e.message + '. Make it from the Invoices tab.');
     }
     return null;
-  });
+}
 
 // Called by the Stripe webhook after a card payment is recorded.
 async function xeroAfterPayment(companyId, jobId, invoiceId) {
