@@ -251,6 +251,7 @@ function qcRenderInbox() {
         ${nf ? `<div class="small" style="width:100%">Same customer as ${qcEsc(nf.label)}, but that job is closed. <button class="btn primary" onclick="qcNewJob('${c.id}')">➕ Create new job at ${qcEsc(nf.address || 'this address')}</button><div class="small muted" style="margin-top:4px">After you save the new job, pick it below and tap File it.</div></div>` : ''}
         <select id="qcPick_${c.id}" style="flex:1;min-width:200px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb"><option value="">Pick the job or lead…</option>${jobOpts}</select>
         <button class="btn primary" onclick="qcFileTo('${c.id}')">File it</button>
+        ${typeof mtFromCapture === 'function' ? `<button class="btn" onclick="mtFromCapture('${c.id}')">🔧 Make it a service call</button>` : ''}
         ${c.status === 'lead' && c.leadId ? `<button class="btn" onclick="qcToLead('${c.id}','${c.leadId}',this)">🎯 Put it on lead ${qcEsc(c.leadName || '')}</button>` : ''}
         ${nf ? '' : `<div style="width:100%;border-top:1px solid var(--line);padding-top:10px;margin-top:2px">
           <div class="small" style="font-weight:700;margin-bottom:6px">Or it's a new lead: create it and put ${((c.photoUrls || []).length + (c.videos || []).length) ? 'these ' + qcCountText((c.photoUrls || []).length, (c.videos || []).length) + ' in its Photos' : 'this note on it'}</div>

@@ -1269,6 +1269,9 @@
       <button class="kt-nav-item" onclick="ktNav('senior',this)" style="display:none">
         <span class="kt-nav-icon">🏡</span> Senior Care
       </button>
+      <button class="kt-nav-item" onclick="ktNav('maint',this)" style="display:none">
+        <span class="kt-nav-icon">🔧</span> Maintenance
+      </button>
       <div class="kt-nav-section" id="navSectionFinancials">Financials</div>
       <button class="kt-nav-item" id="navFinSnapshot" onclick="ktNav('finsnap',this)" style="display:none">
         <span class="kt-nav-icon">📄</span> Financial Snapshot
@@ -2344,6 +2347,7 @@
     <div class="kt-page" id="ktPageWeekly" style="padding:16px"></div>
     <div class="kt-page" id="ktPageFinSnap" style="padding:16px"></div>
     <div class="kt-page" id="ktPageSenior" style="padding:16px"></div>
+    <div class="kt-page" id="ktPageMaint" style="padding:16px"></div> <!-- MAINT_V1 -->
     <div class="kt-page" id="ktPageJobri" style="padding:16px"></div>
     <div class="kt-page" id="ktPageInbox" style="padding:16px"></div> <!-- QUICK_CAPTURE_V1 -->
 
@@ -5366,10 +5370,11 @@
 <div class="photo-queue-badge" style="display:none;position:fixed;bottom:18px;right:18px;z-index:9999;background:#d97706;color:#fff;border-radius:999px;padding:8px 16px;font-size:.8rem;font-weight:700;box-shadow:var(--shadow);align-items:center;gap:6px"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="kytrac-app.js?v=202612141412"></script>
-<script src="kytlead.js?v=202612141417"></script>
+<script src="kytrac-app.js?v=202612151906"></script>
+<script src="kytlead.js?v=202612151906"></script>
 <script src="senior.js?v=202612121911"></script>
-<script src="inbox.js?v=202612141412"></script>
+<script src="inbox.js?v=202612151906"></script>
+<script src="maintenance.js?v=202612151906"></script>
 <script>
   // Register PWA service worker for installability + offline app-shell
   // loading. Registered after the main app script so a slow/failed SW

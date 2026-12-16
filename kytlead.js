@@ -155,7 +155,7 @@ function klAdoptSalesJobs() {
   if (_klAdopting || !Array.isArray(conJobs) || !conJobs.length) return;
   if (!(currentUserRole === 'Owner' || (currentUserTeamData && currentUserTeamData.fullAccessOverride) || hasPermission('leads'))) return;
   const linked = new Set(_klLeads.filter(l => l.jobId).map(l => l.jobId));
-  const todo = conJobs.filter(j => KL_JOB_SALES.includes(j.status) && !linked.has(j.id) && !j.isTemplate);
+  const todo = conJobs.filter(j => KL_JOB_SALES.includes(j.status) && !linked.has(j.id) && !j.isTemplate && !j.serviceCall); // MAINT_V1: service calls live in Maintenance, not Leads
   if (!todo.length) return;
   _klAdopting = true;
   Promise.all(todo.map(j => {

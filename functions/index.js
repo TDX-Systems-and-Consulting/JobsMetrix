@@ -6733,3 +6733,6 @@ exports.quickCaptureFile = functions.runWith({ timeoutSeconds: 60 }).https.onCal
   if (cap.reviewTodoId) await db.collection('companies').doc(cid).collection('todos').doc(cap.reviewTodoId).update({ done: true, completedAt: admin.firestore.FieldValue.serverTimestamp(), completedBy: context.auth.token.email || '' }).catch(() => {});
   return { ok: true };
 });
+
+// MAINT_V1 (12/15/26): Maintenance section (service call authorizations + master service agreements)
+Object.assign(exports, require('./maint'));

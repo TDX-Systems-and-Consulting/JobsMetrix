@@ -472,6 +472,7 @@ const KT_PAGES = {
   weekly:             { el:'ktPageWeekly',             title:'📈 Weekly Numbers' },
   finsnap:            { el:'ktPageFinSnap',            title:'📄 Financial Snapshot' },
   senior:             { el:'ktPageSenior',             title:'🏡 Senior Care Subscription' }, // SENIOR_CARE_V1
+  maint:              { el:'ktPageMaint',              title:'🔧 Maintenance' }, // MAINT_V1
   inbox:              { el:'ktPageInbox',              title:'📥 Quick Capture' }, // QUICK_CAPTURE_V1
   jobri:              { el:'ktPageJobri',              title:'💬 JOBRI' },
   settings:           { el:'ktPageSettings',           title:'⚙️ Company Settings' },
@@ -996,6 +997,7 @@ function ktNav(key, btn) {
   if ((key === 'owner' || key === 'companyreceipts') && isCoreTenant()) { key = 'weekly'; btn = document.querySelector('.kt-nav-item[onclick*="\'weekly\'"]'); }
   if (key === 'finsnap' && (!canViewFinancialsTab() || isCoreTenant())) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); }
   if (key === 'senior' && ((typeof isJTXDCompany === 'function' && !isJTXDCompany()) || isCoreTenant())) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); }
+  if (key === 'maint' && ((typeof isJTXDCompany === 'function' && !isJTXDCompany()) || isCoreTenant())) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); } // MAINT_V1
   if (key === 'inbox' && typeof isJTXDCompany === 'function' && !isJTXDCompany()) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); } // QUICK_CAPTURE_V1: JTXD only for now
   if (key === 'weekly' && !canViewFinancialsTab()) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); }
   if (key === 'crewmap' && !canViewCrewMap()) {
@@ -1048,6 +1050,7 @@ function ktNav(key, btn) {
   if(key==='finsnap') renderFinSnapshot(); // FIN_SNAPSHOT_V3
   if(key==='senior' && typeof renderSeniorCare === 'function') renderSeniorCare(); // SENIOR_CARE_V1
   if(key==='inbox' && typeof renderQuickCapture === 'function') renderQuickCapture(); // QUICK_CAPTURE_V1
+  if(key==='maint' && typeof renderMaintenance === 'function') renderMaintenance(); // MAINT_V1
   if(key==='jobri') jobriOpen(); // JOBRI_V1 (sidebar page)
 
   if(key==='jobs') {
@@ -17026,6 +17029,7 @@ function applyRolePermissions() {
     'finsnap': canViewFinancialsTab() && !isCoreTenant(),
     'senior': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true) && !isCoreTenant(), // SENIOR_CARE_V1
     'inbox': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true), // QUICK_CAPTURE_V1
+    'maint': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true) && !isCoreTenant(), // MAINT_V1
   };
 
   // Field Technician sidebar allowlist -- confirmed with Travis directly

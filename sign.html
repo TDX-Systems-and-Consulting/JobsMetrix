@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Review and sign</title>
+<!-- MAINT_V1 (12/15/26): public signing page for Service Call Authorizations and Master Service Agreements.
+     Reads and signs through the svcDocGet / svcDocSign Cloud Functions; no database access from this page. -->
+<style>
+  :root { --bg:#f6f4ef; --card:#ffffff; --ink:#1c1b19; --muted:#6b6760; --accent:#d97706; --line:#e4dfd5; --ok:#15803d; --doc:#faf8f3; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0b1220; --card:#121b2e; --ink:#eef2f8; --muted:#9aa6bb; --line:#24314a; --doc:#0f172a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; padding:16px; }
+  .card { max-width:640px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  h1 { font-size:1.3rem; margin:0 0 4px; text-wrap:balance; }
+  p.sub { margin:0 0 16px; color:var(--muted); font-size:.92rem; }
+  .doc { white-space:pre-wrap; background:var(--doc); border:1px solid var(--line); border-radius:10px; padding:14px; font-size:.9rem; max-height:55vh; overflow:auto; }
+  label { display:block; font-size:.8rem; font-weight:600; color:var(--muted); margin:14px 0 4px; }
+  input[type=text] { width:100%; font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:9px; padding:10px 12px; }
+  canvas { width:100%; height:140px; background:#fff; border:1px solid var(--line); border-radius:9px; touch-action:none; display:block; }
+  .agree { display:flex; gap:8px; align-items:flex-start; margin-top:14px; font-size:.9rem; }
+  .agree input { margin-top:4px; width:18px; height:18px; }
+  .links { display:flex; justify-content:flex-end; margin-top:4px; }
+  .links button { background:none; color:var(--muted); border:0; font:inherit; font-size:.85rem; cursor:pointer; padding:2px 0; text-decoration:underline; }
+  .go { margin-top:18px; width:100%; background:var(--accent); color:#fff; border:0; border-radius:10px; padding:13px; font:inherit; font-weight:700; cursor:pointer; }
+  .go[disabled] { opacity:.6; cursor:default; }
+  .msg { margin-top:14px; font-size:.92rem; }
+  .ok { color:var(--ok); font-weight:700; }
+  .err { color:#b91c1c; }
+</style>
+</head>
+<body>
+<div class="card" id="card"><p class="sub">Loading…</p></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-functions-compat.js"></script>
+<script>
+  firebase.initializeApp({ apiKey: "AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ", authDomain: "kytrac-72d91.firebaseapp.com", projectId: "kytrac-72d91", appId: "1:1061786207687:web:219bce6739311f43b205e2" });
+  const fns = firebase.functions();
+  const key = new URLSearchParams(location.search).get('k') || '';
+  const card = document.getElementById('card');
+  const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let hasInk = false;
+
+  function signedView(d) {
+    card.innerHTML = `<h1>${esc(d.title)}</h1><p class="ok">✅ Signed${d.signedByName ? ' by ' + esc(d.signedByName) : ''}${d.signedAt ? ' on ' + new Date(d.signedAt).toLocaleDateString() : ''}.</p>
+      <p class="sub">Thank you. ${esc(d.company)} has your signed copy${d.kind === 'msa' ? ', and your service agreement is now active' : ' and will be in touch to schedule'}.</p>
+      <div class="doc">${esc(d.text)}</div>`;
+  }
+  function pad() {
+    const c = document.getElementById('pad'); const r = c.getBoundingClientRect(); const ratio = window.devicePixelRatio || 1;
+    c.width = r.width * ratio; c.height = r.height * ratio;
+    const ctx = c.getContext('2d'); ctx.scale(ratio, ratio); ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    let down = false;
+    const p = e => { const b = c.getBoundingClientRect(); const t = e.touches ? e.touches[0] : e; return { x: t.clientX - b.left, y: t.clientY - b.top }; };
+    const start = e => { e.preventDefault(); down = true; const q = p(e); ctx.beginPath(); ctx.moveTo(q.x, q.y); };
+    const move = e => { if (!down) return; e.preventDefault(); const q = p(e); ctx.lineTo(q.x, q.y); ctx.stroke(); hasInk = true; };
+    const end = () => { down = false; };
+    c.addEventListener('pointerdown', start); c.addEventListener('pointermove', move); window.addEventListener('pointerup', end);
+    document.getElementById('clear').onclick = () => { ctx.clearRect(0, 0, c.width, c.height); hasInk = false; };
+  }
+  async function load() {
+    if (!key) { card.innerHTML = '<h1>Link not valid</h1><p class="sub">This signing link is missing its code. Please use the link from your email or text.</p>'; return; }
+    let d;
+    try { d = (await fns.httpsCallable('svcDocGet')({ k: key })).data; }
+    catch (e) { card.innerHTML = `<h1>Link not valid</h1><p class="sub">${esc(e.message)} Please contact us and we'll send a new one.</p>`; return; }
+    if (d.status === 'signed') return signedView(d);
+    if (d.status !== 'sent') { card.innerHTML = `<h1>${esc(d.title)}</h1><p class="sub">This document is no longer open for signing. Please contact ${esc(d.company)}.</p>`; return; }
+    card.innerHTML = `<h1>${esc(d.title)}</h1><p class="sub">From ${esc(d.company)}${d.customer ? ' for ' + esc(d.customer) : ''}. Please read it, then sign at the bottom.</p>
+      <div class="doc">${esc(d.text)}</div>
+      <label for="name">Your full name</label><input type="text" id="name" autocomplete="name" value="${esc(d.customer)}">
+      <label>Sign here with your finger or mouse</label><canvas id="pad"></canvas><div class="links"><button type="button" id="clear">Clear signature</button></div>
+      <label class="agree"><input type="checkbox" id="agree"><span>I have read this ${esc(d.title)} and agree to its terms. I understand my typed name and drawn signature are my electronic signature.</span></label>
+      <button class="go" id="go">Sign</button><div class="msg" id="msg" role="status" aria-live="polite"></div>`;
+    pad();
+    document.getElementById('go').onclick = async () => {
+      const msg = document.getElementById('msg'), go = document.getElementById('go');
+      const name = document.getElementById('name').value.trim();
+      if (name.length < 3) { msg.className = 'msg err'; msg.textContent = 'Please type your full name.'; return; }
+      if (!hasInk) { msg.className = 'msg err'; msg.textContent = 'Please sign in the box.'; return; }
+      if (!document.getElementById('agree').checked) { msg.className = 'msg err'; msg.textContent = 'Please check the box to agree.'; return; }
+      go.disabled = true; go.textContent = 'Signing…'; msg.textContent = '';
+      try {
+        await fns.httpsCallable('svcDocSign')({ k: key, name, agree: true, signature: document.getElementById('pad').toDataURL('image/png') });
+        signedView({ ...d, signedByName: name, signedAt: Date.now() });
+      } catch (e) { go.disabled = false; go.textContent = 'Sign'; msg.className = 'msg err'; msg.textContent = e.message || 'Something went wrong. Please try again.'; }
+    };
+  }
+  load();
+</script>
+</body>
+</html>
