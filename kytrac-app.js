@@ -36614,6 +36614,20 @@ function buildAllRoomWalkthroughs() {
       amt('bWater', 'Waterproofing (Drylok)?', 'Waterproofing'),
       amt('bEgress', 'Egress window?', 'Egress window'),
       amt('bSump', 'Sump pump?', 'Sump pump')
+    ]},
+    // BSMT_PLUMB_V1 (Travis 12/16/26): basement plumbing questions
+    { id: 'bsmtPlumb', label: 'Basement Plumbing', gate: 'Basement plumbing — drains, main line, shutoffs, supply lines, laundry, ejector pit?', steps: [
+      q('bDrain', 'Drain cabling (floor drain / main)?', 'How many hours?', c => [L('Drain cabeling/drain', c.bDrainQ)]),
+      amt('bMainLine', 'Main / sewer line or cleanout repair?', 'Main sewer line / cleanout repair'),
+      amt('bStack', 'Drain stack repair or replace (cast iron to PVC)?', 'Drain stack repair'),
+      q('bShut', 'Shutoff valves?', 'How many?', c => [M('Shutoff Valve', c.bShutQ), L('Labor to install Shutoff valve', c.bShutQ)]),
+      amt('bSupply', 'Water supply line repair / re-pipe (PEX)?', 'Water supply lines (PEX)'),
+      amt('bMainShut', 'Main water shutoff / meter valve?', 'Main water shutoff valve'),
+      amt('bWasher', 'Washer box / laundry hookups?', 'Washer box / plumbing'),
+      amt('bUtilSink', 'Utility / laundry sink?', 'Utility sink'),
+      amt('bEjector', 'Ejector pump / sewage pit?', 'Ejector pump'),
+      amt('bRoughIn', 'Bathroom rough-in (new basement bath)?', 'Basement bathroom plumbing rough-in'),
+      amt('bGas', 'Gas line work?', 'Gas line')
     ]}
   ].concat(rwCommon('basement', { closet: true })) };
   out['Laundry'] = { categories: [
