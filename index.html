@@ -124,6 +124,48 @@
     html[data-theme="light"] [style*="#9ca3af"] { color: #6b7280 !important; }
     html[data-theme="light"] [style*="#94a3b8"] { color: #64748b !important; }
     html[data-theme="light"] [style*="#8ea3c8"] { color: #64748b !important; }
+    /* LIGHT_FIX_V2 (Travis 12/16/26): dark panels, dropdowns, toasts and inputs that
+       were hard-coded for the dark theme turn light under Light; pale text that was
+       only readable on dark gets a darker shade. */
+    html[data-theme="light"] [style*="rgba(8,19,37,.8)"],
+    html[data-theme="light"] [style*="rgba(8,19,37,.6)"],
+    html[data-theme="light"] [style*="rgba(8,19,37,.95)"],
+    html[data-theme="light"] [style*="rgba(8,19,37,.97)"],
+    html[data-theme="light"] [style*="rgb(8,19,37)"],
+    html[data-theme="light"] [style*="#0d1f35"],
+    html[data-theme="light"] [style*="rgba(6,14,28,.99)"],
+    html[data-theme="light"] [style*="rgba(6,14,28,.9)"],
+    html[data-theme="light"] [style*="rgba(8,18,36,.8)"],
+    html[data-theme="light"] [style*="rgba(8,18,36,.5)"],
+    html[data-theme="light"] [style*="rgba(8,18,36,.95)"],
+    html[data-theme="light"] [style*="#0b1628"],
+    html[data-theme="light"] [style*="#060e1e"],
+    html[data-theme="light"] [style*="#081325"],
+    html[data-theme="light"] [style*="rgba(8,14,28,.85)"],
+    html[data-theme="light"] [style*="rgba(15,28,54,.9)"] { background: var(--modal-bg) !important; color: var(--text) !important; }
+    html[data-theme="light"] input[style*="rgba(8,19,37"], html[data-theme="light"] select[style*="#081325"] { background: var(--input-bg) !important; color: var(--text) !important; border-color: var(--line) !important; }
+    html[data-theme="light"] .phase-card,
+    html[data-theme="light"] .gantt-left-row.phase-row,
+    html[data-theme="light"] .modal-body .con-subtabs,
+    html[data-theme="light"] .finhub-net,
+    html[data-theme="light"] .cal-quick-add,
+    html[data-theme="light"] #ktPortalView { background: var(--modal-bg) !important; color: var(--text); }
+    html[data-theme="light"] .gantt-left-row.phase-row { background: var(--surface2) !important; }
+    html[data-theme="light"] [style*="color:#93c5fd"], html[data-theme="light"] [style*="color: #93c5fd"] { color: #1d4ed8 !important; }
+    html[data-theme="light"] [style*="color:#fca5a5"], html[data-theme="light"] [style*="color: #fca5a5"] { color: #b91c1c !important; }
+    html[data-theme="light"] [style*="color:#fbbf24"], html[data-theme="light"] [style*="color: #fbbf24"] { color: #b45309 !important; }
+    html[data-theme="light"] [style*="color:#ffe09d"], html[data-theme="light"] [style*="color: #ffe09d"] { color: #92400e !important; }
+    html[data-theme="light"] [style*="color:#ffc0be"], html[data-theme="light"] [style*="color: #ffc0be"] { color: #b91c1c !important; }
+    html[data-theme="light"] [style*="color:#fde68a"], html[data-theme="light"] [style*="color: #fde68a"] { color: #92400e !important; }
+    html[data-theme="light"] [style*="color:#c4b5fd"], html[data-theme="light"] [style*="color: #c4b5fd"] { color: #6d28d9 !important; }
+    html[data-theme="light"] [style*="color:#cbd5e1"], html[data-theme="light"] [style*="color: #cbd5e1"] { color: #475569 !important; }
+    html[data-theme="light"] [style*="color:#fed7aa"], html[data-theme="light"] [style*="color: #fed7aa"] { color: #9a3412 !important; }
+    html[data-theme="light"] [style*="color:#fdba74"], html[data-theme="light"] [style*="color: #fdba74"] { color: #c2410c !important; }
+    html[data-theme="light"] [style*="color:#34d399"], html[data-theme="light"] [style*="color: #34d399"] { color: #047857 !important; }
+    html[data-theme="light"] [style*="color:#63b3ed"], html[data-theme="light"] [style*="color: #63b3ed"] { color: #1d4ed8 !important; }
+    html[data-theme="light"] [style*="color:#9aa6bd"], html[data-theme="light"] [style*="color: #9aa6bd"] { color: #64748b !important; }
+    html[data-theme="light"] [style*="color:#f87171"], html[data-theme="light"] [style*="color: #f87171"] { color: #dc2626 !important; }
+    html[data-theme="light"] [style*="color:#60a5fa"], html[data-theme="light"] [style*="color: #60a5fa"] { color: #2563eb !important; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
     html, body { min-height: 100vh; background: var(--bg); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; overflow-x: hidden; max-width: 100%; overscroll-behavior-y: contain; }
     /* iOS "Add to Home Screen" fix: apple-mobile-web-app-status-bar-style
