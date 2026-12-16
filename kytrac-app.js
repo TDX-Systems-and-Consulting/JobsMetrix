@@ -36531,7 +36531,10 @@ function rwExterior() {
       q('boots', 'Pipe boots / vents?', 'How many?', c => [S('Roofing Vent Pipe Boot Flashing (1-1/2 in. - 3 in.)', c.bootsQ)]),
       amt('roofRepair', 'Roof repair only (not a re-shingle)?', 'Roof repair')
     ]},
-    { id: 'gutters', label: 'Gutters & Fascia', gate: 'Gutters, downspouts, fascia or soffit?', steps: [
+    { id: 'gutters', label: 'Gutters & Fascia', gate: 'Gutters (cleaning, repair, new), downspouts, fascia or soffit?', steps: [
+      // GUTTER_CLEAN_V1 (Travis 12/16/26)
+      amt('gutterClean', 'Gutter cleaning (clean out + flush downspouts)?', 'Gutter cleaning and downspout flush'),
+      amt('gutterRepair', 'Gutter repair (re-hang, reseal seams, re-pitch, end caps)?', 'Gutter repair (materials + labor)'),
       q('gutter', 'Gutters?', 'How many linear feet?', c => [M('Gutter White White Aluminum', Math.ceil(c.gutterQ / 10)), A('Gutter install labor (confirm)', 0, 'Labor')]),
       q('downspout', 'Downspouts?', 'How many?', c => [M('Gutter Downspout White Aluminum', c.downspoutQ)]),
       q('fascia', 'Replace fascia?', 'How many linear feet?', c => [L('Labor to Remove and replace Fascia', c.fasciaQ)]),
