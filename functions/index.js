@@ -2394,12 +2394,13 @@ const CO_APPROVED = ['Customer Approved', 'Approved'];
 // check instructions). Company setting coAutoEmailInvoice (default on).
 // Never throws: a failure is written to the job log so the office can send
 // it by hand from the Invoices tab.
-async function autoEmailInvoice(companyId, jobId, invoiceId, xeroOnlineUrl) {
+async function autoEmailInvoice(companyId, jobId, invoiceId, xeroOnlineUrl, opts) {
+  opts = opts || {}; // PROPOSAL_AUTO_INVOICE_V1: { who, intro, reason }
   const db = admin.firestore();
   const jobRef = db.collection('companies').doc(companyId).collection('jobs').doc(jobId);
   const invRef = jobRef.collection('invoices').doc(invoiceId);
   const log = (type, notes) => jobRef.collection('logs').add({
-    date: new Date().toISOString().split('T')[0], type, userName: 'Change order (auto)', companyId, notes,
+    date: new Date().toISOString().split('T')[0], type, userName: opts.who || 'Change order (auto)', companyId, notes,
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
   }).catch(() => {});
   try {
@@ -2411,7 +2412,7 @@ async function autoEmailInvoice(companyId, jobId, invoiceId, xeroOnlineUrl) {
     const job = jobDoc.data() || {}, inv = invDoc.data() || {};
     const comp = compDoc.exists ? compDoc.data() : {};
     const xs = xeroDoc.exists ? xeroDoc.data() : {};
-    if (comp.coAutoEmailInvoice === false) return;
+    if (!opts.who && comp.coAutoEmailInvoice === false) return;
     const invNum = inv.number || 'Invoice';
     const to = job.email || job.clientEmail || '';
     if (!to) { await log('invoice_email_failed', `Invoice ${invNum} was NOT emailed automatically: this job has no customer email. Add one and email it from the Invoices tab.`); return; }
@@ -2467,7 +2468,7 @@ async function autoEmailInvoice(companyId, jobId, invoiceId, xeroOnlineUrl) {
     const bodyHtml = `
     <h2 style="color:#d97706;margin-top:0">Invoice ${esc0(invNum)}</h2>
     <p>Hi ${esc0(name)},</p>
-    <p>Thank you for approving the change order. Your invoice for it is below.</p>
+    <p>${esc0(opts.intro || 'Thank you for approving the change order. Your invoice for it is below.')}</p>
     <table style="width:100%;border-collapse:collapse;margin:16px 0">
       <tr><td style="padding:8px;color:#666;width:140px">Project</td><td style="padding:8px;font-weight:600">${esc0(job.name || '')}</td></tr>
       <tr style="background:#f9f9f9"><td style="padding:8px;color:#666">Invoice #</td><td style="padding:8px;font-weight:600">${esc0(invNum)}</td></tr>
@@ -2479,9 +2480,9 @@ async function autoEmailInvoice(companyId, jobId, invoiceId, xeroOnlineUrl) {
     ${remitHtml}
     ${inv.notes ? `<p style="font-size:.85rem;color:#444;border-top:1px solid #eee;padding-top:12px;margin-top:16px">${esc0(inv.notes)}</p>` : ''}`;
     const bodyText = `Hi ${name},\n\nInvoice ${invNum} for $${total} is ready.\n${due ? 'Due: ' + due + '\n' : ''}${payLink ? '\nPay online: ' + payLink : ''}\n${portalUrl ? '\nView portal: ' + portalUrl : ''}${remitText}`;
-    await sendBrandedEmail(companyId, { to, toName: name, subject, bodyHtml, bodyText, docType: 'invoice', jobId, sentBy: 'Change order (auto)' });
+    await sendBrandedEmail(companyId, { to, toName: name, subject, bodyHtml, bodyText, docType: 'invoice', jobId, sentBy: opts.who || 'Change order (auto)' });
     await invRef.update({ status: 'Sent', emailedAt: admin.firestore.FieldValue.serverTimestamp(), autoEmailed: true });
-    await log('invoice_emailed', `Invoice ${invNum} ($${total}) emailed to ${to} automatically after change order approval.`);
+    await log('invoice_emailed', `Invoice ${invNum} ($${total}) emailed to ${to} automatically after ${opts.reason || 'change order approval'}.`);
   } catch (e) {
     console.error('autoEmailInvoice failed:', e.message);
     await log('invoice_email_failed', `Invoice ${invNum0(invoiceId)} was NOT emailed automatically: ${e.message}. Email it from the Invoices tab.`);
@@ -2549,6 +2550,90 @@ exports.changeOrderAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID',
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     }).catch(() => {});
     await autoEmailInvoice(companyId, jobId, invRef.id, xeroOnlineUrl); // AUTO_CO_INVOICE_EMAIL_V1
+    return null;
+  });
+
+// PROPOSAL_AUTO_INVOICE_V1 (Travis 12/16/26): when the customer signs the
+// proposal, the first payment (deposit) invoice is made from the payment
+// schedule and emailed with its pay link — no manual step. Once per proposal.
+// JTXD by default; another company turns it on with settings/company.proposalAutoInvoice = true.
+function proposalStages(ps) {
+  ps = ps || {};
+  const t = ps.type || 'none';
+  if (t === 'full') return [{ pct: 100, label: 'Payment in Full' }];
+  if (t === '50/50') return [{ pct: 50, label: 'Deposit' }, { pct: 50, label: 'Final Payment' }];
+  if (t === '50/25/25') return [{ pct: 50, label: 'Deposit' }, { pct: 25, label: 'Progress Payment' }, { pct: 25, label: 'Final Payment' }];
+  if (t === '10/40/25/25') return [{ pct: 10, label: 'Deposit' }, { pct: 40, label: 'Materials & Mobilization' }, { pct: 25, label: 'Progress Payment' }, { pct: 25, label: 'Final Payment' }];
+  if (t === '35/25/25/15') return [{ pct: 35, label: 'Deposit' }, { pct: 25, label: 'Progress Payment' }, { pct: 25, label: 'Progress Payment 2' }, { pct: 15, label: 'Final Payment' }];
+  if (t === 'custom' && Array.isArray(ps.customPcts) && ps.customPcts.length) return ps.customPcts.map((pct, i, a) => ({ pct: Number(pct) || 0, label: i === 0 ? (a.length === 1 ? 'Payment in Full' : 'Deposit') : (i === a.length - 1 ? 'Final Payment' : 'Payment ' + (i + 1)) }));
+  return [];
+}
+exports.proposalAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'GMAIL_SERVICE_ACCOUNT_KEY', 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'], timeoutSeconds: 120 }).firestore
+  .document('companies/{companyId}/jobs/{jobId}/proposals/{proposalId}')
+  .onWrite(async (change, context) => {
+    const { companyId, jobId, proposalId } = context.params;
+    if (!change.after.exists) return null;
+    const before = change.before.exists ? change.before.data() : {};
+    const after = change.after.data();
+    if (after.status !== 'approved' || before.status === 'approved') return null;
+    if (after.depositInvoiceId || after.autoInvoiceStartedAt) return null;
+    const db = admin.firestore();
+    const jobRef = db.collection('companies').doc(companyId).collection('jobs').doc(jobId);
+    const today = new Date().toISOString().split('T')[0];
+    const log = (type, notes) => jobRef.collection('logs').add({ date: today, type, userName: 'Proposal signed (auto)', companyId, jobId, notes, createdAt: admin.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+    const compDoc = await db.collection('companies').doc(companyId).collection('settings').doc('company').get();
+    const comp = compDoc.exists ? compDoc.data() : {};
+    const on = companyId === JTXD_COMPANY_ID ? comp.proposalAutoInvoice !== false : comp.proposalAutoInvoice === true;
+    if (!on) return null;
+    const claimed = await db.runTransaction(async tx => {
+      const s = await tx.get(change.after.ref); const d = s.data() || {};
+      if (d.depositInvoiceId || d.autoInvoiceStartedAt) return false;
+      tx.update(change.after.ref, { autoInvoiceStartedAt: Date.now() }); return true;
+    });
+    if (!claimed) return null;
+    try {
+      const job = (await jobRef.get()).data() || {};
+      const snap = after.snapshot || {};
+      const total = round2(Number(snap.grandTotal) || Number(job.estPrice) || 0);
+      if (!(total > 0)) { await log('invoice_auto_skipped', 'Proposal signed, but no deposit invoice was made automatically: the signed proposal has no total. Make it from the Invoices tab.'); return null; }
+      let stages = proposalStages(job.paymentSchedule && job.paymentSchedule.type && job.paymentSchedule.type !== 'none' ? job.paymentSchedule : snap.paymentSchedule);
+      let assumed = false;
+      if (!stages.length) { stages = [{ pct: 50, label: 'Deposit' }, { pct: 50, label: 'Final Payment' }]; assumed = true; }
+      const first = stages[0];
+      const invSnap = await jobRef.collection('invoices').get();
+      // Already billed the deposit by hand? Don't double it.
+      const hasDeposit = invSnap.docs.some(d => { const x = d.data(); return x.proposalId === proposalId || /deposit|payment in full/i.test(String(x.type || '') + ' ' + ((x.lineItems || [])[0] || {}).desc); });
+      if (hasDeposit) { await log('invoice_auto_skipped', 'Proposal signed; a deposit invoice already exists on this job, so no new one was made.'); return null; }
+      const used = new Set(invSnap.docs.map(d => String(d.data().number || '')));
+      const base = String(job.jobNumber || 'INV');
+      let n = invSnap.docs.length + 1, number;
+      do { number = base + '-' + String(n).padStart(3, '0'); n++; } while (used.has(number));
+      const amount = round2(total * first.pct / 100);
+      const desc = first.label + (first.pct < 100 ? ` (${first.pct}% of $${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})` : '');
+      const invRef = await jobRef.collection('invoices').add({
+        number, type: first.pct >= 100 ? 'Payment in Full' : 'Deposit', date: today, dueDate: today, status: 'Draft',
+        lineItems: [{ desc, qty: 1, rate: amount }], subtotal: amount, taxRate: 0, taxAmt: 0, total: amount, amtPaid: 0,
+        paidDate: '', payMethod: '', paymentLink: '',
+        notes: (first.pct < 100 ? 'Deposit to get your project on the schedule. ' : '') + 'Due on receipt.',
+        proposalId, scheduleStage: 0, companyId, autoCreated: true,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(), createdBy: 'Proposal signed (auto)', updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+      await change.after.ref.update({ depositInvoiceId: invRef.id });
+      let acctUrl = '', acctNote = '';
+      try {
+        const xs = await xeroGetSettings(companyId);
+        if (xs.connected && xs.setupDone) { const r = await syncInvoiceToXero(companyId, jobId, invRef.id); acctUrl = (r && r.onlineUrl) || ''; acctNote = ' and sent to Xero'; }
+        else if (await qboConnected(companyId)) { const q = await syncInvoiceToQbo(companyId, jobId, invRef.id); acctNote = ' and sent to QuickBooks'; if (q && q.qbPaymentLink) acctUrl = 'QBO:' + q.qbPaymentLink; }
+      } catch (e) { acctNote = ' — could not send to accounting: ' + e.message; }
+      await log('invoice_created', `Customer signed the proposal — ${first.label.toLowerCase()} invoice ${number} created for $${amount.toFixed(2)}${acctNote}.` + (assumed ? ' No payment schedule was set on this job, so 50% was used.' : ''));
+      await autoEmailInvoice(companyId, jobId, invRef.id, acctUrl, {
+        who: 'Proposal signed (auto)', reason: 'the customer signed the proposal',
+        intro: first.pct >= 100 ? 'Thank you for approving your proposal! Your invoice is below.' : 'Thank you for approving your proposal! Your deposit invoice is below. Once it is paid, we will get your project on the schedule.',
+      });
+    } catch (e) {
+      console.error('proposalAutoInvoice failed', e.message);
+      await log('invoice_auto_failed', 'Proposal signed, but the deposit invoice could not be made automatically: ' + e.message + '. Make it from the Invoices tab.');
+    }
     return null;
   });
 
