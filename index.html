@@ -506,7 +506,7 @@
     .phase-kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; min-height: 400px; }
     .phase-lane { background: rgba(var(--surface-subtle-rgb),.6); border: 1px solid rgba(110,145,210,.12); border-radius: 12px; padding: 12px; min-height: 300px; }
     .phase-lane-header { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-    .phase-card { background: rgba(15,28,54,.9); border: 1px solid rgba(110,145,210,.15); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s, transform .1s; position: relative; overflow: clip; }
+    .phase-card { background: var(--modal-bg); border: 1px solid rgba(110,145,210,.15); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s, transform .1s; position: relative; overflow: clip; }
     .phase-card:hover { border-color: rgba(217,119,6,.4); transform: translateY(-1px); }
     .phase-card-accent { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 10px 0 0 10px; }
     .phase-card-name { font-weight: 700; font-size: .88rem; margin-bottom: 5px; padding-left: 8px; }
@@ -538,7 +538,7 @@
        handles) is removed entirely. These are the final widths. */
     .gantt-left-row { display:flex; align-items:center; gap:0; border-bottom:1px solid rgba(110,145,210,.07); min-height:36px; cursor:pointer; transition:background .1s; }
     .gantt-left-row:hover { background:rgba(245,158,11,.05); }
-    .gantt-left-row.phase-row { background:rgba(8,19,37,.6); font-weight:800; gap:0; }
+    .gantt-left-row.phase-row { background:var(--surface2); font-weight:800; gap:0; }
     .gantt-left-row.room-row { background:rgba(8,19,37,.3); }
     .gantt-left-row.task-row { background:transparent; }
     .gantt-left-row.task-row:hover { background:rgba(245,158,11,.05); }
@@ -660,7 +660,7 @@
     .modal-head { padding: 18px 22px; border-bottom: 1px solid rgba(110,145,210,.14); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
     .modal-head h3 { margin: 0; font-size: 1.05rem; min-width: 0; overflow-wrap: break-word; }
     .modal-body { padding: 0; overflow-y: auto; overflow-x: hidden; flex: 1; -webkit-overflow-scrolling: touch; }
-    .modal-body .con-subtabs { padding: 16px 22px 0; position:sticky;top:0;background:rgba(6,14,28,.98);z-index:5; }
+    .modal-body .con-subtabs { padding: 16px 22px 0; position:sticky;top:0;background:var(--modal-bg);z-index:5; }
     .name-autocomplete-dropdown { position:absolute; top:100%; left:0; right:0; z-index:50; background:var(--modal-bg); border:1px solid var(--amber-border); border-radius:10px; margin-top:4px; max-height:220px; overflow-y:auto; box-shadow:0 12px 28px rgba(0,0,0,.4); }
     .name-autocomplete-item { padding:9px 14px; cursor:pointer; font-size:.88rem; border-bottom:1px solid var(--line); }
     .name-autocomplete-item:last-child { border-bottom:none; }
@@ -910,7 +910,7 @@
     .finhub-cash-hot { border-top:1px solid rgba(110,145,210,.14); margin-top:4px; padding-top:8px; }
     .finhub-cash-hot span { color:var(--text); font-weight:600; }
     .finhub-cash-hot b { font-size:1.02rem; }
-    .finhub-net { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-radius:14px; background:rgba(6,14,28,.6); border:1px solid rgba(110,145,210,.16); margin-bottom:18px; }
+    .finhub-net { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-radius:14px; background:var(--surface2); border:1px solid rgba(110,145,210,.16); margin-bottom:18px; }
     .finhub-net-label { font-size:.74rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; }
     .finhub-net-sub { font-size:.78rem; color:var(--muted); margin-top:3px; }
     .finhub-net-val { font-size:1.5rem; font-weight:900; }
@@ -1041,7 +1041,7 @@
     .cal-day:hover .cal-add-btn { display:block; }
     .cal-day { position:relative; }
     /* Quick add event popup */
-    .cal-quick-add { position:fixed; background:rgba(6,14,28,.98); border:1px solid var(--amber-border); border-radius:14px; padding:16px; width:300px; z-index:9998; box-shadow:0 16px 40px rgba(0,0,0,.5); }
+    .cal-quick-add { position:fixed; background:var(--modal-bg); border:1px solid var(--amber-border); border-radius:14px; padding:16px; width:300px; z-index:9998; box-shadow:0 16px 40px rgba(0,0,0,.5); }
 
     /* ══ CUSTOMER PORTAL ══ */
     .portal-header { background:linear-gradient(135deg,#0a1628,#0d1f3c); border-bottom:3px solid var(--amber); padding:20px 32px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; }
@@ -1073,7 +1073,7 @@
     .portal-sig-canvas { border:1.5px dashed var(--line); border-radius:10px; background:#fff; touch-action:none; width:100%; max-width:460px; height:150px; display:block; cursor:crosshair; }
     .portal-terms-toggle { color:var(--amber); font-size:.78rem; cursor:pointer; text-decoration:underline; margin:10px 0; display:inline-block; }
     /* Portal overlay - shown when portal param detected */
-    #ktPortalView { display:none; position:fixed; inset:0; background:#050e1c; z-index:99999; overflow-y:auto; }
+    #ktPortalView { display:none; position:fixed; inset:0; background:var(--modal-bg); z-index:99999; overflow-y:auto; }
     #ktPortalView.active { display:block; }
     .portal-contact-bar { display:flex; gap:16px; flex-wrap:wrap; }
     .portal-contact-item { display:flex; align-items:center; gap:6px; font-size:.84rem; color:var(--muted); }
@@ -1713,7 +1713,7 @@
       <!-- Time Off Requests Panel (Owner/Full Access only) -->
       <div id="timeOffRequestsPanel" style="margin-top:20px;display:none">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <div style="font-size:.9rem;font-weight:700;color:#eaf0fb">🏖 Time Off Requests</div>
+          <div style="font-size:.9rem;font-weight:700;color:var(--text)">🏖 Time Off Requests</div>
         </div>
         <div id="timeOffRequestsList"></div>
       </div>
@@ -1723,13 +1723,13 @@
     <div class="modal-overlay" id="timeOffModal" style="display:none" onclick="if(event.target===this)kClose('timeOffModal')">
       <div class="modal-box" style="max-width:480px">
         <div class="modal-head" style="padding:20px 24px">
-          <div style="font-size:1.1rem;font-weight:800;color:#eaf0fb">🏖 Request Time Off</div>
+          <div style="font-size:1.1rem;font-weight:800;color:var(--text)">🏖 Request Time Off</div>
           <button class="modal-close" onclick="kClose('timeOffModal')">✕</button>
         </div>
         <div style="padding:20px 24px;display:flex;flex-direction:column;gap:14px">
           <div>
             <label class="field-label">Type</label>
-            <select id="torType" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.9rem">
+            <select id="torType" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.9rem">
               <option value="Vacation">🌴 Vacation</option>
               <option value="Personal">👤 Personal</option>
               <option value="Sick">🤒 Sick</option>
@@ -1739,16 +1739,16 @@
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
             <div>
               <label class="field-label">Start Date</label>
-              <input type="date" id="torStart" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.9rem;box-sizing:border-box">
+              <input type="date" id="torStart" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.9rem;box-sizing:border-box">
             </div>
             <div>
               <label class="field-label">End Date</label>
-              <input type="date" id="torEnd" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.9rem;box-sizing:border-box">
+              <input type="date" id="torEnd" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.9rem;box-sizing:border-box">
             </div>
           </div>
           <div>
             <label class="field-label">Note (optional)</label>
-            <textarea id="torNote" rows="3" placeholder="Any additional details..." style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.85rem;box-sizing:border-box;resize:vertical"></textarea>
+            <textarea id="torNote" rows="3" placeholder="Any additional details..." style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.85rem;box-sizing:border-box;resize:vertical"></textarea>
           </div>
           <div style="display:flex;gap:10px;justify-content:flex-end">
             <button class="btn" onclick="kClose('timeOffModal')">Cancel</button>
@@ -3298,7 +3298,7 @@
           <input id="subPayOtherName" placeholder="e.g. ABC Plumbing LLC" />
         </div>
         <div class="full" id="subPayScheduleWrap" style="display:none;background:rgba(77,141,255,.07);border:1px solid rgba(77,141,255,.15);border-radius:10px;padding:10px 12px">
-          <label class="small muted" style="display:block;margin-bottom:5px">This job's payment schedule is <span id="subPayScheduleType" style="color:#eaf0fb;font-weight:700"></span> — apply it to the contractor's agreed total for this job:</label>
+          <label class="small muted" style="display:block;margin-bottom:5px">This job's payment schedule is <span id="subPayScheduleType" style="color:var(--text);font-weight:700"></span> — apply it to the contractor's agreed total for this job:</label>
           <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
             <span class="small muted">Contractor's total for this job ($)</span>
             <input id="subPayJobTotal" type="number" step="0.01" placeholder="0.00" style="max-width:140px" oninput="renderSubPayScheduleButtons()" />
@@ -4092,7 +4092,7 @@
               oninput="jobCustomerSearch(this.value)" onfocus="jobCustomerSearch(this.value)"
               onblur="setTimeout(()=>document.getElementById('jobCustomerDrop').style.display='none',180)" />
             <input type="hidden" id="jobCustomerId" />
-            <div id="jobCustomerDrop" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:9999;background:#0b1628;border:1px solid var(--amber-border);border-radius:10px;max-height:220px;overflow-y:auto;box-shadow:0 8px 32px #000a"></div>
+            <div id="jobCustomerDrop" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:9999;background:var(--modal-bg);border:1px solid var(--amber-border);border-radius:10px;max-height:220px;overflow-y:auto;box-shadow:0 8px 32px #000a"></div>
           </div>
           <div><label class="small muted">Client Phone</label><input id="jobPhone" placeholder="(314) 555-0100" /></div>
           <div><label class="small muted">Client Email</label><input id="jobEmail" placeholder="john@email.com" /></div>
@@ -4768,7 +4768,7 @@
       <!-- Job Notes Tab -->
       <div id="detailJobnotes" style="display:none">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-          <div style="font-size:.95rem;font-weight:700;color:#eaf0fb">📋 Job Notes</div>
+          <div style="font-size:.95rem;font-weight:700;color:var(--text)">📋 Job Notes</div>
           <button class="btn-amber" onclick="openAddJobNote()" style="padding:8px 16px;font-size:.84rem">+ Add Note</button>
         </div>
         <div id="jobNotesList" style="display:flex;flex-direction:column;gap:10px">
@@ -4778,7 +4778,7 @@
 
       <div id="detailEntryinfo" style="display:none">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-          <div style="font-size:.95rem;font-weight:700;color:#eaf0fb">🔑 Entry Information</div>
+          <div style="font-size:.95rem;font-weight:700;color:var(--text)">🔑 Entry Information</div>
           <div id="entryInfoSavedMsg" style="display:none;color:#1dbb87;font-size:.8rem;font-weight:600">✓ Saved</div>
         </div>
         <div style="background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.3);border-radius:10px;padding:12px 14px;margin-bottom:18px;font-size:.85rem;color:var(--muted)">
@@ -5100,14 +5100,14 @@
           <div id="ganttContainer" style="display:flex;overflow:hidden;transition:all .2s">
             <!-- Fullscreen exit button — only visible in fullscreen -->
             <button id="ganttExitFullscreenBtn" onclick="toggleGanttFullscreen()" 
-              style="display:none;position:fixed;top:12px;right:16px;z-index:10000;background:rgba(6,14,28,.9);border:1px solid var(--amber-border);color:var(--amber);font-size:.8rem;padding:6px 14px;border-radius:8px;cursor:pointer;font-weight:700">
+              style="display:none;position:fixed;top:12px;right:16px;z-index:10000;background:var(--modal-bg);border:1px solid var(--amber-border);color:var(--amber);font-size:.8rem;padding:6px 14px;border-radius:8px;cursor:pointer;font-weight:700">
               ✕ Exit Full Screen
             </button>
 
             <!-- LEFT PANEL: hierarchical task list -->
             <div id="ganttLeft" style="width:825px;flex-shrink:0;overflow-y:auto;border-right:2px solid rgba(110,145,210,.2)">
               <!-- Column headers — fixed widths, matches .gantt-*-cell CSS exactly. No drag-resize. -->
-              <div style="display:flex;align-items:center;background:rgba(8,19,37,.8);border-bottom:2px solid rgba(110,145,210,.2);position:sticky;top:0;z-index:10;height:56px">
+              <div style="display:flex;align-items:center;background:var(--input-bg);border-bottom:2px solid rgba(110,145,210,.2);position:sticky;top:0;z-index:10;height:56px">
                 <div style="width:340px;flex-shrink:0;padding:8px 10px;font-size:.72rem;font-weight:800;color:var(--muted);border-right:1px solid rgba(110,145,210,.1)">TASK NAME</div>
                 <div style="width:70px;flex-shrink:0;padding:8px 4px;font-size:.72rem;font-weight:800;color:var(--muted);text-align:center;border-right:1px solid rgba(110,145,210,.1)">DAYS</div>
                 <div style="width:125px;flex-shrink:0;padding:8px 6px;font-size:.72rem;font-weight:800;color:var(--muted);border-right:1px solid rgba(110,145,210,.1)">START</div>
@@ -5125,7 +5125,7 @@
             <div id="ganttRight" style="flex:1;overflow:auto">
               <div id="ganttRightInner" style="position:relative;min-width:600px;min-height:100%">
                 <!-- Month/week headers -->
-                <div id="ganttTimeHeader" style="position:sticky;top:0;z-index:10;background:rgba(8,19,37,.95);border-bottom:2px solid rgba(110,145,210,.2)">
+                <div id="ganttTimeHeader" style="position:sticky;top:0;z-index:10;background:var(--modal-bg);border-bottom:2px solid rgba(110,145,210,.2)">
                   <div id="ganttMonthRow" style="display:flex;border-bottom:1px solid rgba(110,145,210,.1);height:28px"></div>
                   <div id="ganttWeekRow" style="display:flex;height:28px"></div>
                 </div>
@@ -5359,7 +5359,7 @@
         <div style="font-size:.8rem;color:var(--muted);margin-bottom:14px">Internal thread for your team and crew leads. Check "Reply to customer" to also put it in their Portal thread and text them.</div>
         <div id="messagesList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;max-height:52vh;overflow:auto;padding:4px"></div>
         <div class="kt-card" style="padding:12px;position:relative">
-          <div id="mentionDropdown" style="display:none;position:absolute;bottom:100%;left:12px;right:12px;background:rgba(6,14,28,.99);border:1px solid var(--amber-border);border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.6);z-index:200;max-height:180px;overflow-y:auto;margin-bottom:4px"></div>
+          <div id="mentionDropdown" style="display:none;position:absolute;bottom:100%;left:12px;right:12px;background:var(--modal-bg);border:1px solid var(--amber-border);border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.6);z-index:200;max-height:180px;overflow-y:auto;margin-bottom:4px"></div>
           <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:8px">
             <textarea id="messageInput" placeholder="Write a message… type @ to mention someone" rows="2"
                       style="flex:1;resize:none;min-height:44px" onkeydown="if(event.key==='Enter'&&(event.metaKey||event.ctrlKey))sendJobMessage()" oninput="handleMentionInput(this)"></textarea>
@@ -5412,10 +5412,10 @@
 <div class="photo-queue-badge" style="display:none;position:fixed;bottom:18px;right:18px;z-index:9999;background:#d97706;color:#fff;border-radius:999px;padding:8px 16px;font-size:.8rem;font-weight:700;box-shadow:var(--shadow);align-items:center;gap:6px"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="kytrac-app.js?v=202612161517"></script>
+<script src="kytrac-app.js?v=202612161519"></script>
 <script src="kytlead.js?v=202612151906"></script>
 <script src="senior.js?v=202612121911"></script>
-<script src="inbox.js?v=202612151906"></script>
+<script src="inbox.js?v=202612161519"></script>
 <script src="maintenance.js?v=202612151906"></script>
 <script>
   // Register PWA service worker for installability + offline app-shell

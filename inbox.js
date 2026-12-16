@@ -66,18 +66,18 @@ async function renderQuickCapture() {
           <div>
             <div style="font-weight:700;margin-bottom:6px">2. Say what it's about</div>
             <div class="small muted" style="margin-bottom:6px">Who it is, which job, what they need, what you promised, budget, anything that's in your head.</div>
-            <textarea id="qcText" rows="5" placeholder="Talk or type…" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:1rem"></textarea>
+            <textarea id="qcText" rows="5" placeholder="Talk or type…" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:1rem"></textarea>
             ${canTalk ? `<button class="btn" id="qcMicBtn" onclick="qcToggleMic()" style="margin-top:8px;width:100%;padding:14px;font-size:1.05rem">🎙 Tap to talk</button>`
               : `<div class="small muted" style="margin-top:6px">Tip: tap the 🎙 on your phone's keyboard to talk instead of typing.</div>`}
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
             <div><div style="font-weight:700;margin-bottom:6px">Who should handle it</div>
-              <select id="qcAssignee" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb">
+              <select id="qcAssignee" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text)">
                 <option value="">Anyone (to-do unassigned)</option>
                 ${sendTo.map(m => `<option value="${qcEsc(m.email)}" ${m.email === lastTo ? 'selected' : ''}>${qcEsc(m.name || m.email)}${m.role ? ' · ' + qcEsc(m.role) : ''}</option>`).join('')}
               </select></div>
             <div><div style="font-weight:700;margin-bottom:6px">Job <span class="small muted">(optional)</span></div>
-              <select id="qcJob" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb">
+              <select id="qcJob" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text)">
                 <option value="">Let JobsMetrix figure it out</option>
                 ${jobs.map(j => `<option value="${qcEsc(j.id)}">${qcEsc(typeof jobTitle === 'function' ? jobTitle(j) : (j.jobNumber || j.name))}</option>`).join('')}
               </select></div>
@@ -249,20 +249,20 @@ function qcRenderInbox() {
       ${parked ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
         ${ai.reason ? `<div class="small muted" style="width:100%">AI: ${qcEsc(ai.reason)}</div>` : ''}
         ${nf ? `<div class="small" style="width:100%">Same customer as ${qcEsc(nf.label)}, but that job is closed. <button class="btn primary" onclick="qcNewJob('${c.id}')">➕ Create new job at ${qcEsc(nf.address || 'this address')}</button><div class="small muted" style="margin-top:4px">After you save the new job, pick it below and tap File it.</div></div>` : ''}
-        <select id="qcPick_${c.id}" style="flex:1;min-width:200px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb"><option value="">Pick the job or lead…</option>${jobOpts}</select>
+        <select id="qcPick_${c.id}" style="flex:1;min-width:200px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text)"><option value="">Pick the job or lead…</option>${jobOpts}</select>
         <button class="btn primary" onclick="qcFileTo('${c.id}')">File it</button>
         ${typeof mtFromCapture === 'function' ? `<button class="btn" onclick="mtFromCapture('${c.id}')">🔧 Make it a service call</button>` : ''}
         ${c.status === 'lead' && c.leadId ? `<button class="btn" onclick="qcToLead('${c.id}','${c.leadId}',this)">🎯 Put it on lead ${qcEsc(c.leadName || '')}</button>` : ''}
         ${nf ? '' : `<div style="width:100%;border-top:1px solid var(--line);padding-top:10px;margin-top:2px">
           <div class="small" style="font-weight:700;margin-bottom:6px">Or it's a new lead: create it and put ${((c.photoUrls || []).length + (c.videos || []).length) ? 'these ' + qcCountText((c.photoUrls || []).length, (c.videos || []).length) + ' in its Photos' : 'this note on it'}</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px">
-            ${['name', 'phone', 'email', 'address'].map(k => `<input id="qcNL_${k}_${c.id}" placeholder="${k === 'name' ? 'Customer name' : k[0].toUpperCase() + k.slice(1)}" value="${qcEsc((ai.contact && ai.contact[k]) || (k === 'name' ? c.leadName || '' : ''))}" style="padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb">`).join('')}
+            ${['name', 'phone', 'email', 'address'].map(k => `<input id="qcNL_${k}_${c.id}" placeholder="${k === 'name' ? 'Customer name' : k[0].toUpperCase() + k.slice(1)}" value="${qcEsc((ai.contact && ai.contact[k]) || (k === 'name' ? c.leadName || '' : ''))}" style="padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text)">`).join('')}
           </div>
           <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="qcNL_hip_${c.id}" ${ai.hipshot ? 'checked' : ''}> 🎯 This is a hipshot (investor property)</label>
           <button class="btn" style="margin-top:8px" onclick="qcNewLead('${c.id}', this)">➕ Create new lead + add photos</button></div>`}</div>` : ''}
       ${c.status === 'filed' && c.filedTo === 'lead' && c.leadId ? `<div style="margin-top:8px"><button class="btn" onclick="ktNav('leads', document.querySelector('.kt-nav-item[onclick*=&quot;leads&quot;]'));setTimeout(()=>window.klOpenLead&&klOpenLead('${c.leadId}'),600)">🎯 Open the lead</button></div>` : ''}
       ${c.status === 'filed' ? `<details style="margin-top:8px"><summary class="small muted" style="cursor:pointer">Wrong job? Move it</summary>
-        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><select id="qcPick_${c.id}" style="flex:1;min-width:200px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb"><option value="">Pick the right job…</option>${jobOpts}</select>
+        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><select id="qcPick_${c.id}" style="flex:1;min-width:200px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text)"><option value="">Pick the right job…</option>${jobOpts}</select>
         <button class="btn" onclick="qcFileTo('${c.id}')">Move note + to-dos</button></div></details>` : ''}
     </div>`;
   }).join('');

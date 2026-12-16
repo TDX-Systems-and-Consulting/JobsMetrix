@@ -2911,7 +2911,7 @@ function renderPlans(plans) {
         : `<div style="height:120px;display:flex;align-items:center;justify-content:center;font-size:2rem;background:rgba(110,145,210,.08);border-radius:8px 8px 0 0">📄</div>`;
       const open = (p.dataUrl || p.storageUrl) ? `onclick="openPlanDoc('${p.id}')" style="cursor:pointer"` : '';
       return `<div class="kt-card" style="padding:0;overflow:clip;position:relative" ${open}>
-        <button onclick="event.stopPropagation();deletePlan('${p.id}')" title="Delete" style="position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(8,14,28,.85);color:#ef5350;font-size:.8rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;line-height:1">✕</button>
+        <button onclick="event.stopPropagation();deletePlan('${p.id}')" title="Delete" style="position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;border:none;background:var(--modal-bg);color:#ef5350;font-size:.8rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;line-height:1">✕</button>
         ${thumb}
         <div style="padding:8px 10px">
           <div style="font-size:.78rem;font-weight:700;white-space:nowrap;overflow:clip;text-overflow:ellipsis">${esc(p.name||'Plan')}</div>
@@ -3192,7 +3192,7 @@ function renderJobMessages(msgs) {
     return `<div style="display:flex;flex-direction:column;align-items:${mine?'flex-end':'flex-start'}">
       <div style="max-width:78%;background:${mine?'rgba(217,119,6,.14)':'rgba(110,145,210,.09)'};border:1px solid ${mine?'rgba(217,119,6,.28)':'rgba(110,145,210,.16)'};border-radius:${mine?'14px 14px 4px 14px':'14px 14px 14px 4px'};padding:9px 13px">
         <div style="font-size:.7rem;color:var(--amber);font-weight:700;margin-bottom:3px">${esc(m.authorName||m.authorEmail||'Unknown')}</div>
-        <div style="font-size:.88rem;color:#eaf0fb;white-space:pre-wrap;word-break:break-word">${esc(m.text||'')}</div>
+        <div style="font-size:.88rem;color:var(--text);white-space:pre-wrap;word-break:break-word">${esc(m.text||'')}</div>
         ${m.visibleToCustomer ? `<div style="font-size:.66rem;color:#34d399;margin-top:4px">📤 Visible to customer</div>` : ''}
         ${(m.notifyTargets && m.notifyTargets.length) ? `<div style="font-size:.68rem;color:#60a5fa;margin-top:5px">📲 ${m.notifyStatus==='sent'?'Texted':'Texting'} ${m.notifyTargets.map(t=>esc(t.name)).join(', ')}</div>` : ''}
       </div>
@@ -3899,7 +3899,7 @@ function _renderMapIframe(mapEl, lat, lon, gmapsUrl) {
     'width="100%" height="220" frameborder="0" style="border:0;filter:hue-rotate(190deg) saturate(0.7) brightness(0.8)" ' +
     'src="' + _osmEmbed(lat, lon) + '" loading="lazy"></iframe>' +
     '<a href="' + gmapsUrl + '" target="_blank" ' +
-    'style="position:absolute;bottom:8px;right:8px;background:rgba(6,14,28,.9);border:1px solid rgba(217,119,6,.4);border-radius:6px;padding:4px 10px;font-size:.72rem;color:var(--amber);font-weight:700;text-decoration:none;z-index:10">🗺 Google Maps ↗</a>';
+    'style="position:absolute;bottom:8px;right:8px;background:var(--modal-bg);border:1px solid rgba(217,119,6,.4);border-radius:6px;padding:4px 10px;font-size:.72rem;color:var(--amber);font-weight:700;text-decoration:none;z-index:10">🗺 Google Maps ↗</a>';
   mapEl.style.position = 'relative';
 }
 
@@ -6941,7 +6941,7 @@ function renderJCDJobDetail(jobId) {
       { label:'Estimated Cost', val:'$'+Math.round(ec).toLocaleString(), sub:'Est. margin: '+estMargin.toFixed(1)+'%', color:mClass },
       { label:'Actual Cost', val: ac>0?'$'+Math.round(ac).toLocaleString():'Not entered', sub: ac>0?pctComplete+'% of estimate used':'Enter actuals below', color: ac>0?amClass:'var(--muted)' },
       { label:'Variance', val: ac>0?(variance>=0?'+':'')+' $'+Math.abs(Math.round(variance)).toLocaleString():'—', sub: ac>0?(variance>=0?'Under budget':'OVER budget'):'Awaiting actuals', color: variance>=0?'#a3f2d2':'#ffc0be' },
-    ].map(k=>`<div style="background:rgba(8,18,36,.8);border:1px solid var(--amber-border);border-radius:12px;padding:12px 14px">
+    ].map(k=>`<div style="background:var(--surface2);border:1px solid var(--amber-border);border-radius:12px;padding:12px 14px">
       <div style="font-size:1.3rem;font-weight:900;color:${k.color}">${k.val}</div>
       <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-top:3px">${k.label}</div>
       <div style="font-size:.75rem;color:var(--muted);margin-top:2px">${k.sub}</div>
@@ -6996,7 +6996,7 @@ function renderJCDJobDetail(jobId) {
     catTotals.innerHTML = `<div class="cost-cat-row" style="font-weight:800;font-size:.92rem;border-top:none">
       <div style="color:var(--amber)">TOTAL</div>
       <div style="text-align:right;color:var(--muted)">${totalEst>0?'$'+Math.round(totalEst).toLocaleString():'—'}</div>
-      <div style="text-align:right;font-weight:800;color:#eaf0fb">${totalActual>0?'$'+Math.round(totalActual).toLocaleString():'—'}</div>
+      <div style="text-align:right;font-weight:800;color:var(--text)">${totalActual>0?'$'+Math.round(totalActual).toLocaleString():'—'}</div>
       <div style="text-align:right;font-weight:800;color:${netV>=0?'#a3f2d2':'#ef5350'}">${totalActual>0?(netV>=0?'+':'')+' $'+Math.abs(Math.round(netV)).toLocaleString():'—'}</div>
       <div style="text-align:right;color:${totalEst>0&&totalActual/totalEst>1?'#ef5350':totalEst>0&&totalActual/totalEst>0.85?'#f3b33d':'var(--muted)'}">
         ${totalEst>0&&totalActual>0?Math.round(totalActual/totalEst*100)+'%':'—'}
@@ -8499,14 +8499,14 @@ async function loadGlobalNotes() {
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap;gap:6px">
         <div>
           ${isUnread ? '<span style="background:#d97706;color:#fff;font-size:.65rem;font-weight:800;padding:2px 7px;border-radius:6px;margin-right:6px">NEW</span>' : ''}
-          <span style="font-weight:700;color:#eaf0fb">${esc(n.authorName || n.authorEmail || 'Unknown')}</span>
+          <span style="font-weight:700;color:var(--text)">${esc(n.authorName || n.authorEmail || 'Unknown')}</span>
           <span style="color:var(--muted);font-size:.8rem"> on </span>
           <span style="color:var(--amber);font-size:.82rem;font-weight:700;cursor:pointer" onclick="event.stopPropagation();openJobDetail('${n.jobId}')">${esc(n.jobName)}</span>
         </div>
         <div style="font-size:.72rem;color:var(--muted)">${dateStr} · ${timeStr}</div>
       </div>
       ${n.category ? `<div style="margin-bottom:6px"><span style="background:rgba(217,119,6,.15);color:#f59e0b;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700">${esc(n.category)}</span></div>` : ''}
-      <div style="font-size:.88rem;color:#eaf0fb;line-height:1.55;white-space:pre-wrap">${esc(n.text || '')}</div>
+      <div style="font-size:.88rem;color:var(--text);line-height:1.55;white-space:pre-wrap">${esc(n.text || '')}</div>
     </div>`;
   }).join('');
 
@@ -8591,13 +8591,13 @@ async function loadGlobalMessages() {
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap;gap:6px">
         <div>
           ${isUnread ? '<span style="background:#3b82f6;color:#fff;font-size:.65rem;font-weight:800;padding:2px 7px;border-radius:6px;margin-right:6px">NEW</span>' : ''}
-          <span style="font-weight:700;color:#eaf0fb">${sender}</span>
+          <span style="font-weight:700;color:var(--text)">${sender}</span>
           <span style="color:var(--muted);font-size:.8rem"> on </span>
           <span style="color:var(--amber);font-size:.82rem;font-weight:700;cursor:pointer" onclick="openJobDetail('${m.jobId}');switchDetailTab('messages',null)">${esc(m.jobName)}</span>
         </div>
         <div style="font-size:.72rem;color:var(--muted)">${dateStr} · ${timeStr}</div>
       </div>
-      <div style="font-size:.88rem;color:#eaf0fb;line-height:1.55">${esc(m.text || '')}</div>
+      <div style="font-size:.88rem;color:var(--text);line-height:1.55">${esc(m.text || '')}</div>
     </div>`;
   }).join('');
 
@@ -8655,12 +8655,12 @@ async function loadGlobalChangeOrders() {
       <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
         <div>
           ${isUnprocessed ? '<span style="background:#ef5350;color:#fff;font-size:.65rem;font-weight:800;padding:2px 7px;border-radius:6px;margin-right:6px">ACTION NEEDED</span>' : ''}
-          <span style="font-weight:700;color:#eaf0fb">${esc(co.title || co.description || 'Change Order')}</span>
+          <span style="font-weight:700;color:var(--text)">${esc(co.title || co.description || 'Change Order')}</span>
           <span style="color:var(--muted);font-size:.8rem"> · </span>
           <span style="color:var(--amber);font-size:.82rem;font-weight:700;cursor:pointer" onclick="openJobDetail('${co.jobId}');switchDetailTab('changeorders',null)">${esc(co.jobName)}</span>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
-          ${amount ? `<span style="font-weight:700;color:#eaf0fb">$${Number(amount).toLocaleString(undefined,{minimumFractionDigits:2})}</span>` : ''}
+          ${amount ? `<span style="font-weight:700;color:var(--text)">$${Number(amount).toLocaleString(undefined,{minimumFractionDigits:2})}</span>` : ''}
           <span style="font-size:.75rem;font-weight:700;color:${sc};text-transform:uppercase">${co.status || 'Pending'}</span>
         </div>
       </div>
@@ -8847,13 +8847,13 @@ function renderJobNotes(notes) {
         <div style="display:flex;align-items:center;gap:8px">
           <div style="width:32px;height:32px;border-radius:50%;background:${isMe ? 'rgba(217,119,6,.3)' : 'rgba(110,145,210,.2)'};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;color:${isMe ? '#f59e0b' : '#94a3b8'}">${esc(author[0]?.toUpperCase()||'?')}</div>
           <div>
-            <div style="font-weight:700;color:#eaf0fb;font-size:.88rem">${esc(author)}</div>
+            <div style="font-weight:700;color:var(--text);font-size:.88rem">${esc(author)}</div>
             <div style="font-size:.72rem;color:var(--muted)">${dateStr} · ${timeStr}</div>
           </div>
         </div>
         ${(currentUserRole === 'Owner' || window._hasFullAccess) ? `<button onclick="deleteJobNote('${n.id}')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem;padding:4px" title="Delete note">✕</button>` : ''}
       </div>
-      <div style="font-size:.9rem;color:#eaf0fb;line-height:1.6;white-space:pre-wrap;word-break:break-word">${esc(n.text || '').replace(/(^|\s)(@[A-Za-z][\w'-]*)/g, '$1<span style="color:#f59e0b;font-weight:700">$2</span>')}</div>
+      <div style="font-size:.9rem;color:var(--text);line-height:1.6;white-space:pre-wrap;word-break:break-word">${esc(n.text || '').replace(/(^|\s)(@[A-Za-z][\w'-]*)/g, '$1<span style="color:#f59e0b;font-weight:700">$2</span>')}</div>
       ${(n.mentions && n.mentions.length) ? `<div style="font-size:.72rem;color:#60a5fa;margin-top:6px">🔔 Tagged: ${n.mentions.map(m => esc(m.name || m.email)).join(', ')}</div>` : ''}
       ${n.category ? `<div style="margin-top:8px"><span style="background:rgba(217,119,6,.15);color:#f59e0b;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700">${esc(n.category)}</span></div>` : ''}
     </div>`;
@@ -8872,7 +8872,7 @@ function openAddJobNote(opts) {
   const jobPicker = !opts.pick ? '' : `
       <div style="margin-bottom:12px">
         <label style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block;margin-bottom:6px">Job *</label>
-        <select id="jobNoteJob" style="width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.88rem">
+        <select id="jobNoteJob" style="width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.88rem">
           <option value="">— Choose a job —</option>
           ${[...conJobs].filter(j => !/closed|cancel|lost/i.test(j.status || '') || j.id === opts.jobId)
             .sort((a, b) => String(jobTitle(a)).localeCompare(String(jobTitle(b))))
@@ -8884,14 +8884,14 @@ function openAddJobNote(opts) {
   modal.id = 'addJobNoteModal';
   modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
   modal.innerHTML = `
-    <div style="background:#0d1f35;border:1px solid var(--line);border-radius:16px;padding:28px;max-width:520px;width:100%">
-      <div style="font-size:1.1rem;font-weight:800;color:#eaf0fb;margin-bottom:4px">📋 Add Note</div>
+    <div style="background:var(--modal-bg);border:1px solid var(--line);border-radius:16px;padding:28px;max-width:520px;width:100%">
+      <div style="font-size:1.1rem;font-weight:800;color:var(--text);margin-bottom:4px">📋 Add Note</div>
       <div style="font-size:.78rem;color:var(--muted);margin-bottom:16px">Timestamped and attributed to you. Cannot be edited after saving.</div>
       ${jobPicker}
 
       <div style="margin-bottom:12px">
         <label style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block;margin-bottom:6px">Category (optional)</label>
-        <select id="jobNoteCategory" style="width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.88rem">
+        <select id="jobNoteCategory" style="width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.88rem">
           <option value="">— General Note —</option>
           <option value="Customer Call">📞 Customer Call</option>
           <option value="Customer Request">🔄 Customer Request</option>
@@ -8908,8 +8908,8 @@ function openAddJobNote(opts) {
         <label style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block;margin-bottom:6px">Note *</label>
         <div style="position:relative">
         <textarea id="jobNoteText" rows="6" oninput="noteMentionInput(this)" placeholder="Document what happened, what was said, who was involved, and any relevant details... Type @ to tag someone."
-          style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.88rem;box-sizing:border-box;resize:vertical;line-height:1.55"></textarea>
-        <div id="noteMentionDropdown" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:5;background:#0d1f35;border:1px solid var(--line);border-radius:10px;max-height:220px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.4)"></div>
+          style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.88rem;box-sizing:border-box;resize:vertical;line-height:1.55"></textarea>
+        <div id="noteMentionDropdown" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:5;background:var(--modal-bg);border:1px solid var(--line);border-radius:10px;max-height:220px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.4)"></div>
         </div>
         <div style="font-size:.72rem;color:var(--muted);margin-top:6px">Type <b>@</b> and a name to tag someone. They get an email and a to-do.</div>
       </div>
@@ -8939,7 +8939,7 @@ async function noteMentionInput(ta) {
   const q = (m[1] || '').toLowerCase();
   const list = (await noteTeamList()).filter(x => (x.name || x.email || '').toLowerCase().split(/\s+/).some(w => w.startsWith(q))).slice(0, 8);
   if (!list.length) { dd.style.display = 'none'; return; }
-  dd.innerHTML = list.map((x, i) => `<div data-i="${i}" style="padding:9px 12px;cursor:pointer;display:flex;gap:10px;align-items:center;border-bottom:1px solid rgba(255,255,255,.05)" onmouseover="this.style.background='rgba(245,158,11,.12)'" onmouseout="this.style.background='transparent'"><div style="width:26px;height:26px;border-radius:50%;background:var(--amber);color:#111;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.75rem">${esc((x.name || x.email)[0].toUpperCase())}</div><div><div style="font-weight:700;font-size:.85rem;color:#eaf0fb">${esc(x.name || x.email)}</div><div style="font-size:.7rem;color:var(--muted)">${esc(x.role || '')}${x.email ? ' · ' + esc(x.email) : ''}</div></div></div>`).join('');
+  dd.innerHTML = list.map((x, i) => `<div data-i="${i}" style="padding:9px 12px;cursor:pointer;display:flex;gap:10px;align-items:center;border-bottom:1px solid rgba(255,255,255,.05)" onmouseover="this.style.background='rgba(245,158,11,.12)'" onmouseout="this.style.background='transparent'"><div style="width:26px;height:26px;border-radius:50%;background:var(--amber);color:#111;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.75rem">${esc((x.name || x.email)[0].toUpperCase())}</div><div><div style="font-weight:700;font-size:.85rem;color:var(--text)">${esc(x.name || x.email)}</div><div style="font-size:.7rem;color:var(--muted)">${esc(x.role || '')}${x.email ? ' · ' + esc(x.email) : ''}</div></div></div>`).join('');
   dd.style.display = 'block';
   dd.querySelectorAll('[data-i]').forEach(el => el.onmousedown = e => {
     e.preventDefault();
@@ -9298,17 +9298,17 @@ function renderCOLineItems() {
   } else {
     container.innerHTML = _coLineItems.map((item, i) => `
       <div style="display:grid;grid-template-columns:2fr 55px 60px 90px 80px 80px 22px;gap:6px;align-items:center;margin-bottom:6px;min-width:600px">
-        <input value="${esc(item.desc||'')}" placeholder="Description" style="font-size:.8rem;padding:6px;background:rgba(8,19,37,.8);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:#eaf0fb"
+        <input value="${esc(item.desc||'')}" placeholder="Description" style="font-size:.8rem;padding:6px;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)"
           onchange="_coLineItems[${i}].desc=this.value" />
-        <input type="number" value="${item.qty||1}" min="0" step="any" style="font-size:.8rem;padding:6px;text-align:right;background:rgba(8,19,37,.8);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:#eaf0fb"
+        <input type="number" value="${item.qty||1}" min="0" step="any" style="font-size:.8rem;padding:6px;text-align:right;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)"
           onchange="_coLineItems[${i}].qty=parseFloat(this.value)||1;calcCOTotal()" />
-        <input value="${esc(item.unit||'ea')}" placeholder="unit" style="font-size:.8rem;padding:6px;background:rgba(8,19,37,.8);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:#eaf0fb"
+        <input value="${esc(item.unit||'ea')}" placeholder="unit" style="font-size:.8rem;padding:6px;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)"
           onchange="_coLineItems[${i}].unit=this.value" />
-        <input value="${esc(item.costType||'Materials')}" placeholder="type" style="font-size:.8rem;padding:6px;background:rgba(8,19,37,.8);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:#eaf0fb"
+        <input value="${esc(item.costType||'Materials')}" placeholder="type" style="font-size:.8rem;padding:6px;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)"
           onchange="_coLineItems[${i}].costType=this.value" />
-        <input type="number" value="${item.unitCost||0}" min="0" step="0.01" style="font-size:.8rem;padding:6px;text-align:right;background:rgba(8,19,37,.8);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:#eaf0fb" ${canPrice?'':'disabled title="Owner/PM only"'}
+        <input type="number" value="${item.unitCost||0}" min="0" step="0.01" style="font-size:.8rem;padding:6px;text-align:right;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)" ${canPrice?'':'disabled title="Owner/PM only"'}
           onchange="_coLineItems[${i}].unitCost=parseFloat(this.value)||0;calcCOTotal()" />
-        <input type="number" value="${item.unitPrice||0}" min="0" step="0.01" style="font-size:.8rem;padding:6px;text-align:right;background:rgba(8,19,37,.8);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:#eaf0fb" ${canPrice?'':'disabled title="Owner/PM only"'}
+        <input type="number" value="${item.unitPrice||0}" min="0" step="0.01" style="font-size:.8rem;padding:6px;text-align:right;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)" ${canPrice?'':'disabled title="Owner/PM only"'}
           onchange="_coLineItems[${i}].unitPrice=parseFloat(this.value)||0;calcCOTotal()" />
         <button onclick="_coLineItems.splice(${i},1);renderCOLineItems();calcCOTotal()" style="background:none;border:none;color:#ef5350;cursor:pointer;font-size:1rem;padding:0">✕</button>
       </div>`).join('');
@@ -9377,7 +9377,7 @@ function filterCOCatalogSearch() {
     const priceStr = hasMat ? '$' + Number(m.materials.unitCost||0).toFixed(2) : (hasLab ? '$' + Number(m.labor.unitCost||0).toFixed(2) : '');
     return `<div onclick="selectCOCatalogResult(${i})" class="est-catalog-result-row" style="padding:10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px">
       <div style="min-width:0">
-        <div style="font-size:.84rem;font-weight:600;color:#eaf0fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.short || m.name)}</div>
+        <div style="font-size:.84rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.short || m.name)}</div>
         <div style="font-size:.7rem;color:var(--amber)">${esc(m.trade)}${hasMat&&hasLab?' · materials + labor (both added)':hasLab?' · labor':' · materials'}</div>
       </div>
       <div style="font-size:.82rem;color:var(--muted);white-space:nowrap;flex-shrink:0">${priceStr}</div>
@@ -9472,7 +9472,7 @@ function filterCatRefSearch() {
     const priceStr = hasMat ? '$' + Number(m.materials.unitCost||0).toFixed(2) : (hasLab ? '$' + Number(m.labor.unitCost||0).toFixed(2) : '');
     return `<div onclick="addFromCatRefResult(${i})" class="est-catalog-result-row" style="padding:10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px">
       <div style="min-width:0">
-        <div style="font-size:.84rem;font-weight:600;color:#eaf0fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.short || m.name)}</div>
+        <div style="font-size:.84rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.short || m.name)}</div>
         <div style="font-size:.7rem;color:var(--amber)">${esc(m.trade)}${hasMat&&hasLab?' · materials + labor':hasLab?' · labor':' · materials'}</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
@@ -11407,8 +11407,8 @@ async function renderMasterSchedulePage() {
 
   el.innerHTML = `
     <div style="height:100%;overflow:auto" id="masterPageScroll">
-      <div style="display:flex;position:sticky;top:0;z-index:20;background:rgba(8,19,37,.97);border-bottom:2px solid rgba(110,145,210,.2)">
-        <div style="width:${LEFT_W}px;flex-shrink:0;display:flex;align-items:center;height:32px;position:sticky;left:0;z-index:21;background:rgb(8,19,37)">
+      <div style="display:flex;position:sticky;top:0;z-index:20;background:var(--modal-bg);border-bottom:2px solid rgba(110,145,210,.2)">
+        <div style="width:${LEFT_W}px;flex-shrink:0;display:flex;align-items:center;height:32px;position:sticky;left:0;z-index:21;background:var(--modal-bg)">
           <div style="width:340px;flex-shrink:0;padding:0 10px;font-size:.7rem;font-weight:800;color:var(--muted);border-right:1px solid rgba(110,145,210,.1)">TASK NAME</div>
           <div style="width:70px;flex-shrink:0;padding:0 4px;font-size:.7rem;font-weight:800;color:var(--muted);text-align:center;border-right:1px solid rgba(110,145,210,.1)">DAYS</div>
           <div style="width:125px;flex-shrink:0;padding:0 6px;font-size:.7rem;font-weight:800;color:var(--muted);border-right:1px solid rgba(110,145,210,.1)">START</div>
@@ -11543,7 +11543,7 @@ function renderMasterGantt() {
            onclick="masterGanttOpenJob('${job.id}')" onmouseover="this.style.background='rgba(245,158,11,.05)'" onmouseout="this.style.background=''">
         <!-- Label -->
         <div style="width:${LABEL_W}px;flex-shrink:0;padding:6px 10px;font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-right:1px solid rgba(110,145,210,.1)">
-          <div style="font-weight:700;color:#eaf0fb;overflow:hidden;text-overflow:ellipsis">${esc(jobTitle(job))}</div>
+          <div style="font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis">${esc(jobTitle(job))}</div>
           <div style="font-size:.68rem;color:var(--muted)">${esc(job.status)} · ${days}d</div>
         </div>
         <!-- Bar row -->
@@ -11561,7 +11561,7 @@ function renderMasterGantt() {
       <div class="master-gantt-row" style="display:flex;align-items:center;border-bottom:1px solid rgba(110,145,210,.07);min-height:${ROW_H}px;cursor:pointer;opacity:.6;transition:background .1s"
            onclick="masterGanttOpenJob('${job.id}')" onmouseover="this.style.background='rgba(245,158,11,.05)'" onmouseout="this.style.background=''">
         <div style="width:${LABEL_W}px;flex-shrink:0;padding:6px 10px;font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-right:1px solid rgba(110,145,210,.1)">
-          <div style="font-weight:700;color:#eaf0fb;overflow:hidden;text-overflow:ellipsis">${esc(jobTitle(job))}</div>
+          <div style="font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis">${esc(jobTitle(job))}</div>
           <div style="font-size:.68rem;color:var(--muted)">${esc(job.status)} · <span style="color:#f59e0b">No dates set</span></div>
         </div>
         <div style="flex:1;min-width:${totalWidth||600}px;height:${ROW_H}px;display:flex;align-items:center;padding-left:12px">
@@ -11944,7 +11944,7 @@ function renderNeedsAttention() {
     <div onclick="openJobDetail('${i.jobId}')" style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(110,145,210,.07);cursor:pointer">
       <span style="font-size:1rem;flex-shrink:0">${i.icon}</span>
       <div>
-        <div style="font-size:.84rem;font-weight:700;color:#eaf0fb">${esc(i.text)}</div>
+        <div style="font-size:.84rem;font-weight:700;color:var(--text)">${esc(i.text)}</div>
         <div style="font-size:.74rem;color:${i.color};margin-top:1px">${i.sub}</div>
       </div>
     </div>
@@ -11974,7 +11974,7 @@ function renderRecentLogs() {
             <div style="font-size:.82rem;font-weight:700;color:var(--amber)">${esc(job ? job.name : 'Unknown Job')}</div>
             <div style="font-size:.7rem;color:var(--muted)">${log.date||''}</div>
           </div>
-          <div style="font-size:.78rem;color:#eaf0fb;line-height:1.4">${esc((log.notes||'').slice(0,80))}${(log.notes||'').length>80?'…':''}</div>
+          <div style="font-size:.78rem;color:var(--text);line-height:1.4">${esc((log.notes||'').slice(0,80))}${(log.notes||'').length>80?'…':''}</div>
           ${log.crew?`<div style="font-size:.7rem;color:var(--muted);margin-top:2px">👷 ${esc(log.crew)}</div>`:''}
           ${log.issues?`<div style="font-size:.72rem;color:#ef5350;margin-top:2px">⚠️ ${esc(log.issues.slice(0,60))}</div>`:''}
         </div>`;
@@ -12011,7 +12011,7 @@ function renderRecentLogs() {
                     <div style="font-size:.82rem;font-weight:700;color:var(--amber)">${esc(log.jobName||'')}</div>
                     <div style="font-size:.7rem;color:var(--muted)">${log.date||''}</div>
                   </div>
-                  <div style="font-size:.78rem;color:#eaf0fb;line-height:1.4">${esc((log.notes||'').slice(0,80))}${(log.notes||'').length>80?'…':''}</div>
+                  <div style="font-size:.78rem;color:var(--text);line-height:1.4">${esc((log.notes||'').slice(0,80))}${(log.notes||'').length>80?'…':''}</div>
                   ${log.crew?`<div style="font-size:.7rem;color:var(--muted);margin-top:2px">👷 ${esc(log.crew)}</div>`:''}
                   ${log.issues?`<div style="font-size:.72rem;color:#ef5350;margin-top:2px">⚠️ ${esc(log.issues.slice(0,60))}</div>`:''}
                 </div>`).join('');
@@ -12050,7 +12050,7 @@ function renderUpcomingPhases() {
         const isToday = sprint.startDate === today;
         return `<div onclick="openJobDetail('${jobId}')" style="padding:8px 0;border-bottom:1px solid rgba(110,145,210,.07);cursor:pointer">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
-            <div style="font-size:.82rem;font-weight:700;color:#eaf0fb">${esc(sprint.name||'Sprint')}</div>
+            <div style="font-size:.82rem;font-weight:700;color:var(--text)">${esc(sprint.name||'Sprint')}</div>
             <div style="font-size:.7rem;font-weight:700;color:${isToday?'var(--amber)':'var(--muted)'}">${isToday?'TODAY':sprint.startDate||''}</div>
           </div>
           <div style="font-size:.74rem;color:var(--amber);margin-bottom:2px">${esc(job ? job.name : '')}</div>
@@ -12082,7 +12082,7 @@ function renderUpcomingPhases() {
                 const isToday = sprint.startDate === today;
                 return `<div onclick="openJobDetail('${sprint.jobId}')" style="padding:8px 0;border-bottom:1px solid rgba(110,145,210,.07);cursor:pointer">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
-                    <div style="font-size:.82rem;font-weight:700;color:#eaf0fb">${esc(sprint.name||'Sprint')}</div>
+                    <div style="font-size:.82rem;font-weight:700;color:var(--text)">${esc(sprint.name||'Sprint')}</div>
                     <div style="font-size:.7rem;font-weight:700;color:${isToday?'var(--amber)':'var(--muted)'}">${isToday?'TODAY':sprint.startDate||''}</div>
                   </div>
                   <div style="font-size:.74rem;color:var(--amber)">${esc(sprint.jobName||'')}</div>
@@ -12215,7 +12215,7 @@ function renderActivityFeed(targetElId, itemCap) {
         <div onclick="${i.docId ? `openDocument('${i.docId}')` : `openJobDetail('${i.jobId}')`}" style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(110,145,210,.07);cursor:pointer">
           <span style="font-size:1rem;flex-shrink:0">${i.icon}</span>
           <div style="flex:1;min-width:0">
-            <div style="font-size:.83rem;font-weight:700;color:#eaf0fb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.text)}</div>
+            <div style="font-size:.83rem;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.text)}</div>
             <div style="font-size:.74rem;color:var(--amber)">${esc(i.sub)}</div>
           </div>
         </div>`).join('')
@@ -12404,7 +12404,7 @@ function renderWhatsChanged_OLD_UNUSED() {
       <div onclick="openJobDetail('${i.jobId}')" style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(110,145,210,.07);cursor:pointer">
         <span style="font-size:1rem;flex-shrink:0">${i.icon}</span>
         <div style="flex:1;min-width:0">
-          <div style="font-size:.83rem;font-weight:700;color:#eaf0fb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.text)}</div>
+          <div style="font-size:.83rem;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.text)}</div>
           <div style="font-size:.74rem;color:var(--amber)">${esc(i.sub)}</div>
         </div>
       </div>`).join('');
@@ -12621,7 +12621,7 @@ function renderCatalog() {
       const margin = sellPrice > 0 ? ((sellPrice - cost) / sellPrice * 100).toFixed(0) : 0;
       html += `<div class="cat-item" onclick="openCatalogItemModal('${item.id}')">
         <div>
-          <div style="font-weight:600;color:#eaf0fb">${esc(item.desc||'')}</div>
+          <div style="font-weight:600;color:var(--text)">${esc(item.desc||'')}</div>
           ${item.supplier ? `<div style="font-size:.74rem;color:var(--muted);margin-top:2px">📦 ${esc(item.supplier)}</div>` : ''}
           ${item.notes ? `<div style="font-size:.74rem;color:var(--muted);margin-top:1px">${esc(item.notes)}</div>` : ''}
         </div>
@@ -13023,7 +13023,7 @@ function renderJobInvoiceList(jobId, invs) {
           <div style="font-size:.82rem;color:var(--muted)">${esc(inv.type||'')} · ${inv.date||''}</div>
         </div>
         <div style="text-align:right">
-          <div style="font-size:1.2rem;font-weight:900;color:#eaf0fb">$${(inv.total||0).toLocaleString()}</div>
+          <div style="font-size:1.2rem;font-weight:900;color:var(--text)">$${(inv.total||0).toLocaleString()}</div>
           <span class="inv-badge inv-status-${statusKey}">${inv.status||'Draft'}</span>
         </div>
       </div>
@@ -13153,9 +13153,9 @@ function addInvLineItem() {
   picker.id = 'invLinePicker';
   picker.style.cssText = 'position:fixed;inset:0;background:rgba(0,5,14,.78);z-index:999999;display:flex;align-items:center;justify-content:center;padding:20px';
   picker.innerHTML =
-    '<div id="invPickerBox" style="background:rgba(6,14,28,.99);border:1px solid rgba(217,119,6,.35);border-radius:18px;padding:24px;max-width:540px;width:100%;max-height:88vh;display:flex;flex-direction:column">' +
+    '<div id="invPickerBox" style="background:var(--modal-bg);border:1px solid rgba(217,119,6,.35);border-radius:18px;padding:24px;max-width:540px;width:100%;max-height:88vh;display:flex;flex-direction:column">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">' +
-    '<div id="invPickerTitle" style="font-size:1rem;font-weight:800;color:#eaf0fb">Add Line Item</div>' +
+    '<div id="invPickerTitle" style="font-size:1rem;font-weight:800;color:var(--text)">Add Line Item</div>' +
     '<button onclick="document.getElementById(\'invLinePicker\').remove()" style="background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;line-height:1">✕</button>' +
     '</div>' +
     '<div id="invPickerBody" style="flex:1;overflow-y:auto"></div>' +
@@ -13235,7 +13235,7 @@ function invPickerRender() {
       ' onmouseover="this.style.background=\'rgba(217,119,6,.1)\';this.style.borderColor=\'rgba(217,119,6,.3)\'"' +
       ' onmouseout="this.style.background=\'\';this.style.borderColor=\'rgba(110,145,210,.12)\'">' +
       '<div style="font-size:1.4rem;width:32px;text-align:center">' + t.icon + '</div>' +
-      '<div><div style="font-size:.88rem;font-weight:700;color:#eaf0fb">' + t.label + '</div>' +
+      '<div><div style="font-size:.88rem;font-weight:700;color:var(--text)">' + t.label + '</div>' +
       '<div style="font-size:.74rem;color:var(--muted)">' + t.sub + '</div></div>' +
       '</div>'
     ).join('');
@@ -13256,7 +13256,7 @@ function invPickerRender() {
         ' style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:12px;cursor:pointer;margin-bottom:8px;border:1px solid rgba(110,145,210,.12)"' +
         ' onmouseover="this.style.background=\'rgba(217,119,6,.1)\';this.style.borderColor=\'rgba(217,119,6,.3)\'"' +
         ' onmouseout="this.style.background=\'\';this.style.borderColor=\'rgba(110,145,210,.12)\'">' +
-        '<div><div style="font-size:.9rem;font-weight:700;color:#eaf0fb">' + p.label + '</div>' +
+        '<div><div style="font-size:.9rem;font-weight:700;color:var(--text)">' + p.label + '</div>' +
         '<div style="font-size:.76rem;color:var(--muted)">' + p.sub + '</div></div>' +
         '<div style="font-size:1.1rem;font-weight:900;color:var(--amber)">' + amt + '</div>' +
         '</div>';
@@ -13268,15 +13268,15 @@ function invPickerRender() {
     body.innerHTML = backBtn +
       '<div style="font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">By Percentage</div>' +
       '<div style="display:flex;gap:8px;align-items:center;margin-bottom:18px">' +
-      '<input id="invCustomPct" type="number" min="1" max="100" placeholder="%" style="width:70px;padding:10px;background:rgba(8,19,37,.8);border:1px solid rgba(217,119,6,.3);border-radius:8px;color:#eaf0fb;font-size:.9rem;text-align:center" oninput="window.updateCustomPayPreview()" />' +
+      '<input id="invCustomPct" type="number" min="1" max="100" placeholder="%" style="width:70px;padding:10px;background:var(--input-bg);border:1px solid rgba(217,119,6,.3);border-radius:8px;color:var(--text);font-size:.9rem;text-align:center" oninput="window.updateCustomPayPreview()" />' +
       '<div style="color:var(--muted)">% of ' + fmt(total) + ' =</div>' +
       '<div id="invCustomPctAmt" style="font-weight:800;color:var(--amber);min-width:80px">$0.00</div>' +
       '<button onclick="window.pickCustomPct()" style="padding:10px 16px;background:var(--amber);border:none;border-radius:8px;color:#fff;font-weight:700;cursor:pointer">Add</button>' +
       '</div>' +
       '<div style="font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Fixed Dollar Amount</div>' +
       '<div style="display:flex;gap:8px;align-items:center">' +
-      '<input id="invCustomAmt" type="number" min="0" step="0.01" placeholder="$0.00" style="width:110px;padding:10px;background:rgba(8,19,37,.8);border:1px solid rgba(217,119,6,.3);border-radius:8px;color:#eaf0fb;font-size:.9rem" />' +
-      '<input id="invCustomDesc" placeholder="Description" style="flex:1;padding:10px;background:rgba(8,19,37,.8);border:1px solid rgba(217,119,6,.3);border-radius:8px;color:#eaf0fb;font-size:.88rem" />' +
+      '<input id="invCustomAmt" type="number" min="0" step="0.01" placeholder="$0.00" style="width:110px;padding:10px;background:var(--input-bg);border:1px solid rgba(217,119,6,.3);border-radius:8px;color:var(--text);font-size:.9rem" />' +
+      '<input id="invCustomDesc" placeholder="Description" style="flex:1;padding:10px;background:var(--input-bg);border:1px solid rgba(217,119,6,.3);border-radius:8px;color:var(--text);font-size:.88rem" />' +
       '<button onclick="window.pickCustomAmt()" style="padding:10px 16px;background:var(--amber);border:none;border-radius:8px;color:#fff;font-weight:700;cursor:pointer">Add</button>' +
       '</div>';
 
@@ -13285,7 +13285,7 @@ function invPickerRender() {
     const backBtn = '<button onclick="window._invPickerStep=\'type\';window.invPickerRender()" style="margin-bottom:10px;background:transparent;border:none;color:var(--muted);font-size:.82rem;cursor:pointer">← Back</button>';
     body.innerHTML = backBtn +
       '<input id="invLinePickerSearch" placeholder="Search catalog items..." autocomplete="off"' +
-      ' style="width:100%;padding:10px 14px;background:rgba(8,19,37,.8);border:1px solid rgba(217,119,6,.3);border-radius:10px;color:#eaf0fb;font-size:.88rem;margin-bottom:10px;box-sizing:border-box"' +
+      ' style="width:100%;padding:10px 14px;background:var(--input-bg);border:1px solid rgba(217,119,6,.3);border-radius:10px;color:var(--text);font-size:.88rem;margin-bottom:10px;box-sizing:border-box"' +
       ' oninput="window.renderInvLinePicker(this.value)" />' +
       '<div id="invLinePickerList"></div>';
     renderInvLinePicker('');
@@ -13394,7 +13394,7 @@ function renderInvLinePicker(q) {
         ' style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:8px;cursor:pointer;margin-bottom:3px;border:1px solid transparent"' +
         ' onmouseover="this.style.background=\'rgba(217,119,6,.1)\';this.style.borderColor=\'rgba(217,119,6,.2)\'"' +
         ' onmouseout="this.style.background=\'\';this.style.borderColor=\'transparent\'">' +
-        '<div><div style="font-size:.85rem;font-weight:600;color:#eaf0fb">' + esc(item.desc||'') + '</div>' +
+        '<div><div style="font-size:.85rem;font-weight:600;color:var(--text)">' + esc(item.desc||'') + '</div>' +
         '<div style="font-size:.73rem;color:var(--muted)">' + (item.unit||'ea') + '</div></div>' +
         '<div style="font-size:.84rem;font-weight:700;color:var(--amber)">$' + sell.toFixed(2) + '</div></div>';
     }).join('');
@@ -14152,12 +14152,12 @@ async function showPaymentBucketBreakdown(job, paymentAmount) {
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
     const who = (typeof hatPersonClient === 'function' && hatPersonClient('office').name) || 'the office';
     modal.innerHTML = `
-      <div style="background:#0d1f35;border:1px solid var(--line);border-radius:16px;padding:28px;max-width:440px;width:100%">
-        <div style="font-size:1.1rem;font-weight:800;color:#eaf0fb;margin-bottom:4px">💰 Move ${fmt(tr.total)} out of Regular Checking</div>
+      <div style="background:var(--modal-bg);border:1px solid var(--line);border-radius:16px;padding:28px;max-width:440px;width:100%">
+        <div style="font-size:1.1rem;font-weight:800;color:var(--text);margin-bottom:4px">💰 Move ${fmt(tr.total)} out of Regular Checking</div>
         <div style="font-size:.8rem;color:var(--muted);margin-bottom:20px">${fmt(paymentAmount)} received (${(tr.share*100).toFixed(1)}% of job) — ${esc(job.address || job.name || 'Job')}</div>
         <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
-          ${CASH_BUCKETS.map(bk => `<div style="display:flex;justify-content:space-between;padding:8px 12px;background:rgba(255,255,255,.03);border-radius:8px"><span style="color:#cbd5e1;font-size:.85rem">${bk.label}</span><span style="color:#eaf0fb;font-weight:700;font-size:.9rem">${fmt(tr.parts[bk.key])}</span></div>`).join('')}
-          <div style="display:flex;justify-content:space-between;padding:8px 12px;border:1px dashed var(--line);border-radius:8px"><span style="color:#cbd5e1;font-size:.85rem">Stays in checking for this job</span><span style="color:#eaf0fb;font-weight:700;font-size:.9rem">${fmt(tr.stays)}</span></div>
+          ${CASH_BUCKETS.map(bk => `<div style="display:flex;justify-content:space-between;padding:8px 12px;background:rgba(255,255,255,.03);border-radius:8px"><span style="color:#cbd5e1;font-size:.85rem">${bk.label}</span><span style="color:var(--text);font-weight:700;font-size:.9rem">${fmt(tr.parts[bk.key])}</span></div>`).join('')}
+          <div style="display:flex;justify-content:space-between;padding:8px 12px;border:1px dashed var(--line);border-radius:8px"><span style="color:#cbd5e1;font-size:.85rem">Stays in checking for this job</span><span style="color:var(--text);font-weight:700;font-size:.9rem">${fmt(tr.stays)}</span></div>
         </div>
         <div style="font-size:.72rem;color:var(--muted);margin-bottom:18px">${isJTXDCompany() ? esc(who) + ' gets an urgent to-do with these exact amounts.' : 'Subs, materials and the Flex buffer stay in checking.'}</div>
         <button onclick="document.getElementById('paymentBucketModal').remove()" class="btn-amber" style="width:100%;padding:10px;font-weight:700">Got it</button>
@@ -14179,11 +14179,11 @@ function quickMarkPaid(jobId, invId, total) {
   modal.id = 'markPaidModal';
   modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
   modal.innerHTML = `
-    <div style="background:#0d1f35;border:1px solid var(--line);border-radius:16px;padding:28px;max-width:440px;width:100%">
-      <div style="font-size:1.1rem;font-weight:800;color:#eaf0fb;margin-bottom:4px">✓ Mark Invoice Paid</div>
+    <div style="background:var(--modal-bg);border:1px solid var(--line);border-radius:16px;padding:28px;max-width:440px;width:100%">
+      <div style="font-size:1.1rem;font-weight:800;color:var(--text);margin-bottom:4px">✓ Mark Invoice Paid</div>
       <div style="font-size:.8rem;color:var(--muted);margin-bottom:20px">$${(total||0).toLocaleString(undefined,{minimumFractionDigits:2})} — moves job to To Be Scheduled</div>
       <label style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block;margin-bottom:6px">Payment Method</label>
-      <select id="mpMethod" onchange="window.mpToggleCheckFields()" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.9rem;box-sizing:border-box;margin-bottom:14px">
+      <select id="mpMethod" onchange="window.mpToggleCheckFields()" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.9rem;box-sizing:border-box;margin-bottom:14px">
         <option value="Check">Check</option>
         <option value="Cash">Cash</option>
         <option value="QuickBooks Payments">QuickBooks Payments (paid online)</option>
@@ -14196,16 +14196,16 @@ function quickMarkPaid(jobId, invId, total) {
         <div style="display:flex;gap:10px;margin-bottom:12px">
           <div style="flex:1">
             <label style="font-size:.72rem;color:var(--muted);font-weight:700;display:block;margin-bottom:6px">Check #</label>
-            <input id="mpCheckNum" placeholder="1234" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.9rem;box-sizing:border-box">
+            <input id="mpCheckNum" placeholder="1234" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.9rem;box-sizing:border-box">
           </div>
           <div style="flex:1">
             <label style="font-size:.72rem;color:var(--muted);font-weight:700;display:block;margin-bottom:6px">Date Received</label>
-            <input id="mpCheckDate" type="date" value="${today}" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.9rem;box-sizing:border-box">
+            <input id="mpCheckDate" type="date" value="${today}" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.9rem;box-sizing:border-box">
           </div>
         </div>
         <div style="margin-bottom:16px">
           <label style="font-size:.72rem;color:var(--muted);font-weight:700;display:block;margin-bottom:6px">Memo (optional)</label>
-          <input id="mpCheckMemo" placeholder="e.g. bank, notes" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.9rem;box-sizing:border-box">
+          <input id="mpCheckMemo" placeholder="e.g. bank, notes" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.9rem;box-sizing:border-box">
         </div>
       </div>
       <div style="display:flex;gap:10px">
@@ -15402,20 +15402,20 @@ function showSubAgreementSendDialog({ agreementId, jobId, portalUrl, subName, su
   modal.id = 'subAgreementSendModal';
   modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
   modal.innerHTML = `
-    <div style="background:#0d1f35;border:1px solid var(--line);border-radius:16px;padding:28px;max-width:480px;width:100%">
-      <div style="font-size:1.1rem;font-weight:800;color:#eaf0fb;margin-bottom:4px">\u270d\ufe0f Send Subcontractor Agreement</div>
+    <div style="background:var(--modal-bg);border:1px solid var(--line);border-radius:16px;padding:28px;max-width:480px;width:100%">
+      <div style="font-size:1.1rem;font-weight:800;color:var(--text);margin-bottom:4px">\u270d\ufe0f Send Subcontractor Agreement</div>
       <div style="font-size:.8rem;color:var(--muted);margin-bottom:20px">${esc(subName)}${tradeStr}</div>
 
       <div style="margin-bottom:14px">
         <label style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block;margin-bottom:6px">Subcontractor Email</label>
         <input id="subAgreementSendEmail" value="${esc(subEmail)}" placeholder="sub@email.com"
-          style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.9rem;box-sizing:border-box">
+          style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.9rem;box-sizing:border-box">
       </div>
 
       <div style="margin-bottom:20px">
         <label style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block;margin-bottom:6px">Message (optional)</label>
         <textarea id="subAgreementSendNote" rows="3" placeholder="Hi ${esc(subName)}, please review and sign the attached subcontractor agreement..."
-          style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.85rem;box-sizing:border-box;resize:vertical"></textarea>
+          style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.85rem;box-sizing:border-box;resize:vertical"></textarea>
       </div>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -15481,20 +15481,20 @@ function showLienWaiverSendDialog({ waiverId, jobId, portalUrl, typeLabel, custo
   modal.id = 'lienSendModal';
   modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
   modal.innerHTML = `
-    <div style="background:#0d1f35;border:1px solid var(--line);border-radius:16px;padding:28px;max-width:480px;width:100%">
-      <div style="font-size:1.1rem;font-weight:800;color:#eaf0fb;margin-bottom:4px">📋 Send ${typeLabel}</div>
+    <div style="background:var(--modal-bg);border:1px solid var(--line);border-radius:16px;padding:28px;max-width:480px;width:100%">
+      <div style="font-size:1.1rem;font-weight:800;color:var(--text);margin-bottom:4px">📋 Send ${typeLabel}</div>
       <div style="font-size:.8rem;color:var(--muted);margin-bottom:20px">${esc(customerName)}${invStr}</div>
 
       <div style="margin-bottom:14px">
         <label style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block;margin-bottom:6px">Customer Email</label>
         <input id="lienSendEmail" value="${esc(customerEmail)}" placeholder="customer@email.com"
-          style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.9rem;box-sizing:border-box">
+          style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.9rem;box-sizing:border-box">
       </div>
 
       <div style="margin-bottom:20px">
         <label style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block;margin-bottom:6px">Message (optional)</label>
         <textarea id="lienSendNote" rows="3" placeholder="Hi ${esc(customerName)}, please review and sign the attached lien waiver..."
-          style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.85rem;box-sizing:border-box;resize:vertical"></textarea>
+          style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.85rem;box-sizing:border-box;resize:vertical"></textarea>
       </div>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -15889,8 +15889,8 @@ function xeroShowPaidToast(list) {
   const t = document.createElement('div');
   t.id = 'xeroPaidToast';
   t.setAttribute('role', 'status');
-  t.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);z-index:99999;background:#0d1f35;border:2px solid #1dbb87;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.4)';
-  t.innerHTML = `<span style="color:#eaf0fb;font-size:.88rem"><strong style="color:#1dbb87">💵 Paid in Xero</strong> ${list.length === 1 ? esc((list[0].number ? list[0].number + ' · ' : '') + list[0].jobName) : list.length + ' invoices'} — $${total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} recorded</span>
+  t.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);z-index:99999;background:var(--modal-bg);border:2px solid #1dbb87;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.4)';
+  t.innerHTML = `<span style="color:var(--text);font-size:.88rem"><strong style="color:#1dbb87">💵 Paid in Xero</strong> ${list.length === 1 ? esc((list[0].number ? list[0].number + ' · ' : '') + list[0].jobName) : list.length + ' invoices'} — $${total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} recorded</span>
     <button onclick="document.getElementById('xeroPaidToast')?.remove()" aria-label="Dismiss" style="background:none;border:none;color:#9aa6bd;cursor:pointer;font-size:1.1rem">✕</button>`;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 15000);
@@ -16374,17 +16374,17 @@ function showAccessDenied(user) {
   if (!denied) {
     denied = document.createElement('div');
     denied.id = 'ktAccessDenied';
-    denied.style.cssText = 'position:fixed;inset:0;background:#060e1e;display:flex;align-items:center;justify-content:center;z-index:99999;padding:20px';
+    denied.style.cssText = 'position:fixed;inset:0;background:var(--modal-bg);display:flex;align-items:center;justify-content:center;z-index:99999;padding:20px';
     document.body.appendChild(denied);
   }
   const email = (user && user.email) || '';
   denied.innerHTML = `
-    <div style="background:rgba(8,18,36,.95);border:1px solid rgba(239,83,80,.4);border-radius:20px;padding:36px;max-width:480px;width:100%;text-align:center">
+    <div style="background:var(--modal-bg);border:1px solid rgba(239,83,80,.4);border-radius:20px;padding:36px;max-width:480px;width:100%;text-align:center">
       <div style="font-size:2.2rem;margin-bottom:10px">🔒</div>
-      <div style="font-size:1.4rem;font-weight:900;color:#eaf0fb;margin-bottom:8px">Access Restricted</div>
+      <div style="font-size:1.4rem;font-weight:900;color:var(--text);margin-bottom:8px">Access Restricted</div>
       <div style="color:#94a3b8;font-size:.9rem;line-height:1.55;margin-bottom:24px">
         This JOBSMETRIX workspace is invite-only.<br>
-        <span style="color:#eaf0fb;font-weight:600">${email.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span> isn't on a team roster yet.<br>
+        <span style="color:var(--text);font-weight:600">${email.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span> isn't on a team roster yet.<br>
         Ask your administrator to add you, then sign in again.
       </div>
       <button onclick="conSignOut();document.getElementById('ktAccessDenied').style.display='none';document.getElementById('ktAuthWall').style.display='';" style="padding:12px 28px;background:rgba(217,119,6,.15);border:1px solid rgba(217,119,6,.5);border-radius:10px;color:#f59e0b;font-size:.95rem;font-weight:700;cursor:pointer">
@@ -16462,17 +16462,17 @@ function showCompanyOnboarding(user, callback) {
   if (!onboarding) {
     onboarding = document.createElement('div');
     onboarding.id = 'ktOnboarding';
-    onboarding.style.cssText = 'position:fixed;inset:0;background:#060e1e;display:flex;align-items:center;justify-content:center;z-index:99999;padding:20px';
+    onboarding.style.cssText = 'position:fixed;inset:0;background:var(--modal-bg);display:flex;align-items:center;justify-content:center;z-index:99999;padding:20px';
     onboarding.innerHTML = `
-      <div style="background:rgba(8,18,36,.95);border:1px solid rgba(217,119,6,.4);border-radius:20px;padding:36px;max-width:480px;width:100%">
+      <div style="background:var(--modal-bg);border:1px solid rgba(217,119,6,.4);border-radius:20px;padding:36px;max-width:480px;width:100%">
         <div style="font-size:1.8rem;font-weight:900;color:#f59e0b;margin-bottom:6px">Welcome to JOBSMETRIX</div>
         <div style="color:#94a3b8;font-size:.88rem;margin-bottom:28px">Let's set up your company to get started.</div>
         <label style="display:block;font-size:.78rem;color:#94a3b8;margin-bottom:5px">Company Name *</label>
-        <input id="onboardCompanyName" placeholder="Your Company LLC" style="width:100%;padding:12px 14px;background:rgba(8,19,37,.8);border:1px solid rgba(217,119,6,.3);border-radius:10px;color:#eaf0fb;font-size:.95rem;margin-bottom:16px;box-sizing:border-box" />
+        <input id="onboardCompanyName" placeholder="Your Company LLC" style="width:100%;padding:12px 14px;background:var(--input-bg);border:1px solid rgba(217,119,6,.3);border-radius:10px;color:var(--text);font-size:.95rem;margin-bottom:16px;box-sizing:border-box" />
         <label style="display:block;font-size:.78rem;color:#94a3b8;margin-bottom:5px">Your Name *</label>
-        <input id="onboardOwnerName" placeholder="${user.displayName || ''}" value="${user.displayName || ''}" style="width:100%;padding:12px 14px;background:rgba(8,19,37,.8);border:1px solid rgba(217,119,6,.3);border-radius:10px;color:#eaf0fb;font-size:.95rem;margin-bottom:16px;box-sizing:border-box" />
+        <input id="onboardOwnerName" placeholder="${user.displayName || ''}" value="${user.displayName || ''}" style="width:100%;padding:12px 14px;background:var(--input-bg);border:1px solid rgba(217,119,6,.3);border-radius:10px;color:var(--text);font-size:.95rem;margin-bottom:16px;box-sizing:border-box" />
         <label style="display:block;font-size:.78rem;color:#94a3b8;margin-bottom:5px">Phone</label>
-        <input id="onboardPhone" placeholder="(314) 555-0100" style="width:100%;padding:12px 14px;background:rgba(8,19,37,.8);border:1px solid rgba(217,119,6,.3);border-radius:10px;color:#eaf0fb;font-size:.95rem;margin-bottom:24px;box-sizing:border-box" />
+        <input id="onboardPhone" placeholder="(314) 555-0100" style="width:100%;padding:12px 14px;background:var(--input-bg);border:1px solid rgba(217,119,6,.3);border-radius:10px;color:var(--text);font-size:.95rem;margin-bottom:24px;box-sizing:border-box" />
         <button onclick="createCompany('${user.email}')" style="width:100%;padding:14px;background:#d97706;border:none;border-radius:10px;color:#fff;font-size:1rem;font-weight:700;cursor:pointer">
           Create My Company →
         </button>
@@ -16694,18 +16694,18 @@ function renderTeamMemberList() {
     const editableFields = `
       <div style="display:flex;align-items:center;gap:6px;margin-top:5px">
         <input id="qbEmpId_${key}" value="${esc(m.qbEmployeeId||'')}" placeholder="QuickBooks Employee ID (for payroll sync)"
-          style="font-size:.72rem;padding:3px 8px;width:220px;background:rgba(8,19,37,.6);border:1px solid var(--line);border-radius:6px;color:var(--muted)" />
+          style="font-size:.72rem;padding:3px 8px;width:220px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;color:var(--muted)" />
         <button class="btn" style="padding:2px 8px;font-size:.7rem" onclick="saveTeamMemberQBId('${key}')">Save</button>
       </div>
       <div style="display:flex;align-items:center;gap:6px;margin-top:5px">
         <input id="phone_${key}" value="${esc(m.phone||'')}" placeholder="Cell phone (for @mention SMS alerts)" type="tel"
-          style="font-size:.72rem;padding:3px 8px;width:220px;background:rgba(8,19,37,.6);border:1px solid var(--line);border-radius:6px;color:var(--muted)" />
+          style="font-size:.72rem;padding:3px 8px;width:220px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;color:var(--muted)" />
         <button class="btn" style="padding:2px 8px;font-size:.7rem" onclick="saveTeamMemberPhone('${key}')">Save</button>
       </div>
       <div style="display:flex;align-items:center;gap:6px;margin-top:5px">
         <span style="font-size:.72rem;color:var(--muted);min-width:90px">Payment Type</span>
         <select id="payType_${key}" onchange="saveTeamMemberPaymentType('${key}')"
-          style="font-size:.72rem;padding:3px 8px;width:220px;background:rgba(8,19,37,.6);border:1px solid var(--line);border-radius:6px;color:var(--muted)">
+          style="font-size:.72rem;padding:3px 8px;width:220px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;color:var(--muted)">
           <option value="hourly" ${(m.paymentType||'hourly')==='hourly'?'selected':''}>Hourly (W-2 — hours × rate = cost)</option>
           <option value="subcontractor" ${m.paymentType==='subcontractor'?'selected':''}>Flat-Rate Subcontractor (1099 — paid a job price, not by the hour)</option>
         </select>
@@ -16713,7 +16713,7 @@ function renderTeamMemberList() {
       <div style="display:flex;align-items:center;gap:6px;margin-top:5px">
         <span style="font-size:.72rem;color:var(--muted)">$</span>
         <input id="rate_${key}" value="${m.burdenedRate!=null?m.burdenedRate:''}" placeholder="Rate" type="number" step="0.01" min="0"
-          style="font-size:.72rem;padding:3px 8px;width:220px;background:rgba(8,19,37,.6);border:1px solid var(--line);border-radius:6px;color:var(--muted)" />
+          style="font-size:.72rem;padding:3px 8px;width:220px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;color:var(--muted)" />
         <span style="font-size:.7rem;color:var(--muted)">/hr</span>
         <button class="btn" style="padding:2px 8px;font-size:.7rem" onclick="saveTeamMemberRate('${key}')">Save</button>
       </div>
@@ -17543,7 +17543,7 @@ function renderCustomers() {
     chip('ok', '🟢 OK to market', CUST_PREFS.ok.color, prefCounts.ok) +
     chip('unsub', '🟡 Unsubscribed', CUST_PREFS.unsub.color, prefCounts.unsub) +
     chip('dnc', '🔴 Do not contact', CUST_PREFS.dnc.color, prefCounts.dnc) +
-    '<button onclick="copyMarketingEmails()" style="margin-left:auto;padding:6px 12px;border-radius:8px;font-size:.78rem;font-weight:700;cursor:pointer;background:transparent;border:1px solid rgba(110,145,210,.3);color:#eaf0fb">📋 Copy green emails</button>' +
+    '<button onclick="copyMarketingEmails()" style="margin-left:auto;padding:6px 12px;border-radius:8px;font-size:.78rem;font-weight:700;cursor:pointer;background:transparent;border:1px solid rgba(110,145,210,.3);color:var(--text)">📋 Copy green emails</button>' +
     '</div>';
 
   if (!customers.length) {
@@ -17563,7 +17563,7 @@ function renderCustomers() {
       '<div onclick="event.stopPropagation();openJobDetail(\'' + j.id + '\')" ' +
       'style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.15);border-radius:7px;margin-bottom:4px;cursor:pointer" ' +
       'onmouseover="this.style.background=\'rgba(217,119,6,.15)\'" onmouseout="this.style.background=\'rgba(217,119,6,.08)\'">' +
-      '<div><div style="font-size:.8rem;font-weight:700;color:#eaf0fb">' + esc(j.name) + '</div>' +
+      '<div><div style="font-size:.8rem;font-weight:700;color:var(--text)">' + esc(j.name) + '</div>' +
       '<div style="font-size:.7rem;color:var(--muted)">#' + esc(jobNumSt(j)) + ' · ' + esc(j.status) + '</div></div>' +
       '<div style="font-size:.72rem;color:var(--amber);font-weight:700">→ Open</div></div>'
     ).join('');
@@ -17572,7 +17572,7 @@ function renderCustomers() {
       '<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:10px">' +
       '<div class="customer-avatar">' + initials + '</div>' +
       '<div style="flex:1;min-width:0">' +
-      '<div style="font-weight:800;font-size:.95rem;color:#eaf0fb">' + esc(c.name||'') + '</div>' +
+      '<div style="font-weight:800;font-size:.95rem;color:var(--text)">' + esc(c.name||'') + '</div>' +
       '<div style="font-size:.75rem;color:var(--muted);margin-top:1px">' + esc(c.type||'Homeowner') + '</div>' +
       (c.source ? '<div style="font-size:.72rem;color:rgba(110,145,210,.4);margin-top:1px">via ' + esc(c.source) + (c.referredBy ? ' — ' + esc(c.referredBy) : '') + '</div>' : '') +
       '</div>' +
@@ -17580,7 +17580,7 @@ function renderCustomers() {
       '</div>' +
       '<div style="display:flex;flex-direction:column;gap:4px">' +
       (c.phone ? '<div style="font-size:.82rem;display:flex;align-items:center;gap:6px"><a href="tel:' + esc(c.phone) + '" onclick="event.stopPropagation()" style="color:#a3f2d2;text-decoration:none;font-weight:600">📞 ' + esc(c.phone) + '</a><a href="sms:' + esc(c.phone) + '" onclick="event.stopPropagation()" style="background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.25);border-radius:6px;padding:1px 7px;font-size:.7rem;font-weight:700;text-decoration:none">📱 Text</a></div>' : '') +
-      (c.email ? '<div style="font-size:.82rem;display:flex;align-items:center;gap:6px"><span style="color:var(--muted)">✉️</span><a href="mailto:' + esc(c.email) + '" onclick="event.stopPropagation()" style="color:#eaf0fb;text-decoration:none">' + esc(c.email) + '</a></div>' : '') +
+      (c.email ? '<div style="font-size:.82rem;display:flex;align-items:center;gap:6px"><span style="color:var(--muted)">✉️</span><a href="mailto:' + esc(c.email) + '" onclick="event.stopPropagation()" style="color:var(--text);text-decoration:none">' + esc(c.email) + '</a></div>' : '') +
       (c.address ? '<div style="font-size:.78rem;color:var(--muted);display:flex;align-items:center;gap:6px"><span>📍</span>' + esc(c.address) + '</div>' : '') +
       (c.notes ? '<div style="font-size:.76rem;color:rgba(110,145,210,.5);margin-top:4px;font-style:italic">' + esc(c.notes.slice(0,80)) + (c.notes.length>80?'…':'') + '</div>' : '') +
       '</div>' +
@@ -18074,7 +18074,7 @@ function renderCrewMapList(entries) {
           : `<span style="background:rgba(148,163,184,.15);color:#94a3b8;font-size:.65rem;font-weight:800;padding:2px 6px;border-radius:5px;margin-left:6px">OUT — no GPS (clocked out before this feature)</span>`)
       : `<span style="background:rgba(148,163,184,.15);color:#94a3b8;font-size:.65rem;font-weight:800;padding:2px 6px;border-radius:5px;margin-left:6px">Still clocked in</span>`;
     return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid rgba(217,119,6,.12)">
-      <div style="min-width:140px;font-weight:700;color:#eaf0fb;font-size:.85rem">${esc(crewMapPersonLabel(e))}</div>
+      <div style="min-width:140px;font-weight:700;color:var(--text);font-size:.85rem">${esc(crewMapPersonLabel(e))}</div>
       <div style="flex:1;min-width:120px;font-size:.8rem;color:var(--muted)">${esc(e.jobName || '')}</div>
       <div style="font-size:.76rem;color:var(--muted)">${crewMapFmtTime(e.clockInISO)}${e.clockOutISO ? ' – ' + crewMapFmtTime(e.clockOutISO) : ''}</div>
       ${inBadge}${outBadge}
@@ -19472,7 +19472,7 @@ function renderVendors() {
       <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:10px">
         <div class="vendor-avatar">${initials}</div>
         <div style="flex:1;min-width:0">
-          <div style="font-weight:800;font-size:.95rem;color:#eaf0fb">${esc(v.name||'')}</div>
+          <div style="font-weight:800;font-size:.95rem;color:var(--text)">${esc(v.name||'')}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
             <span class="vendor-trade-badge">${esc(v.trade||'')}</span>
             <span style="font-size:.7rem;font-weight:700;color:${sColor}">${v.status||'Active'}</span>
@@ -19486,7 +19486,7 @@ function renderVendors() {
           <a href="tel:${esc(v.phone)}" onclick="event.stopPropagation()" style="color:#a3f2d2;text-decoration:none;font-weight:600">📞 ${esc(v.phone)}</a>
           <a href="sms:${esc(v.phone)}" onclick="event.stopPropagation()" style="background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.25);border-radius:6px;padding:1px 7px;font-size:.7rem;font-weight:700;text-decoration:none">📱 Text</a>
         </div>` : ''}
-        ${v.email ? `<div style="font-size:.82rem"><a href="mailto:${esc(v.email)}" onclick="event.stopPropagation()" style="color:#eaf0fb;text-decoration:none">✉️ ${esc(v.email)}</a></div>` : ''}
+        ${v.email ? `<div style="font-size:.82rem"><a href="mailto:${esc(v.email)}" onclick="event.stopPropagation()" style="color:var(--text);text-decoration:none">✉️ ${esc(v.email)}</a></div>` : ''}
         ${v.insExp ? `<div style="font-size:.76rem;margin-top:4px" class="${insClass}">${insLabel}: ${v.insExp}</div>` : ''}
         ${v.payTerms ? `<div style="font-size:.74rem;color:rgba(110,145,210,.4)">Terms: ${esc(v.payTerms)}</div>` : ''}
       </div>
@@ -19730,7 +19730,7 @@ function renderContractors() {
       <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:10px">
         <div class="vendor-avatar">${initials}</div>
         <div style="flex:1;min-width:0">
-          <div style="font-weight:800;font-size:.95rem;color:#eaf0fb">${esc(c.name||'')}</div>
+          <div style="font-weight:800;font-size:.95rem;color:var(--text)">${esc(c.name||'')}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
             <span class="vendor-trade-badge">${esc(c.trade||'')}</span>
             <span style="font-size:.7rem;font-weight:700;color:${sColor}">${c.status||'Active'}</span>
@@ -19743,7 +19743,7 @@ function renderContractors() {
           <a href="tel:${esc(c.phone)}" onclick="event.stopPropagation()" style="color:#a3f2d2;text-decoration:none;font-weight:600">📞 ${esc(c.phone)}</a>
           <a href="sms:${esc(c.phone)}" onclick="event.stopPropagation()" style="background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.25);border-radius:6px;padding:1px 7px;font-size:.7rem;font-weight:700;text-decoration:none">📱 Text</a>
         </div>` : ''}
-        ${c.email ? `<div style="font-size:.82rem"><a href="mailto:${esc(c.email)}" onclick="event.stopPropagation()" style="color:#eaf0fb;text-decoration:none">✉️ ${esc(c.email)}</a></div>` : ''}
+        ${c.email ? `<div style="font-size:.82rem"><a href="mailto:${esc(c.email)}" onclick="event.stopPropagation()" style="color:var(--text);text-decoration:none">✉️ ${esc(c.email)}</a></div>` : ''}
         <div style="font-size:.82rem;color:var(--muted)">💵 $${(c.burdenedRate||0).toFixed(2)}/${c.rateType === 'day' ? 'day' : 'hr'}${c.rateType === 'day' ? '' : (crewCount ? ` · 👷 ${crewCount} crew member${crewCount!==1?'s':''}` : ' · ⚠️ no crew members linked')}</div>
         ${c.w9OnFile ? `<div style="font-size:.76rem;color:#1dbb87">✓ W-9 on file</div>` : `<div style="font-size:.76rem;color:#f59e0b">⚠️ No W-9 on file</div>`}
         ${c.insExp ? `<div style="font-size:.76rem;margin-top:4px" class="${insClass}">${insLabel}: ${c.insExp}</div>` : ''}
@@ -20205,7 +20205,7 @@ function renderJobDocList(docs) {
         }
         return `<div style="border-radius:10px;background:rgba(110,145,210,.07);border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px;cursor:pointer" onclick="downloadDoc('${d.id}')">
           <div style="font-size:1.5rem;text-align:center">${getDocIcon(d.name).icon}</div>
-          <div style="font-size:.7rem;color:#eaf0fb;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">${esc(d.name||'')}</div>
+          <div style="font-size:.7rem;color:var(--text);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">${esc(d.name||'')}</div>
           <div style="font-size:.65rem;color:var(--muted);text-align:center">${formatFileSize(d.size)}</div>
         </div>`;
       }).join('');
@@ -20607,13 +20607,13 @@ function renderGlobalLogCard(log) {
       <button class="btn" style="padding:3px 10px;font-size:.76rem;flex-shrink:0" onclick="openJobDetail('${log.jobId}')">Open Job →</button>
     </div>
     <div style="padding:12px 16px">
-      ${log.notes?`<div style="font-size:.86rem;color:#eaf0fb;line-height:1.6;margin-bottom:${hasIssues||hasPhotos?'10px':'0'}">${esc(log.notes)}</div>`:''}
+      ${log.notes?`<div style="font-size:.86rem;color:var(--text);line-height:1.6;margin-bottom:${hasIssues||hasPhotos?'10px':'0'}">${esc(log.notes)}</div>`:''}
       ${hasIssues?`<div style="background:rgba(239,83,80,.08);border:1px solid rgba(239,83,80,.2);border-radius:8px;padding:9px 12px;font-size:.82rem;color:#fca5a5;margin-bottom:${hasPhotos?'10px':'0'}">
         <span style="font-weight:700;margin-right:6px">⚠️ Issue:</span>${esc(log.issues)}
       </div>`:''}
       ${hasPhotos?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
         ${log.photos.slice(0,6).map(p => (p && (p.storageUrl || p.dataUrl)) || '').filter(Boolean).map(u => `<img src="${esc(u)}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid rgba(110,145,210,.2)" onclick="openLightbox(this.src)" />`).join('')}
-        ${log.photos.length>6?`<div style="width:70px;height:70px;border-radius:8px;background:rgba(8,18,36,.8);border:1px solid rgba(110,145,210,.2);display:flex;align-items:center;justify-content:center;font-size:.76rem;color:var(--muted)">+${log.photos.length-6}</div>`:''}
+        ${log.photos.length>6?`<div style="width:70px;height:70px;border-radius:8px;background:var(--surface2);border:1px solid rgba(110,145,210,.2);display:flex;align-items:center;justify-content:center;font-size:.76rem;color:var(--muted)">+${log.photos.length-6}</div>`:''}
       </div>`:''}
     </div>
     <div style="padding:0 16px 12px;display:flex;justify-content:flex-end">
@@ -20649,7 +20649,7 @@ function showJobPickerForLog() {
   overlay.id = 'jobPickerOverlay';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,5,14,.85);z-index:9998;display:flex;align-items:center;justify-content:center;padding:20px';
   overlay.innerHTML = `
-    <div style="background:rgba(6,14,28,.99);border:1px solid var(--amber-border);border-radius:18px;padding:24px;max-width:480px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.6);max-height:80vh;overflow-y:auto">
+    <div style="background:var(--modal-bg);border:1px solid var(--amber-border);border-radius:18px;padding:24px;max-width:480px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.6);max-height:80vh;overflow-y:auto">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
         <div style="font-size:1rem;font-weight:800">📋 Select Job for Daily Log</div>
         <button onclick="document.getElementById('jobPickerOverlay').remove()" class="btn" style="padding:4px 10px">✕</button>
@@ -20657,8 +20657,8 @@ function showJobPickerForLog() {
       <div style="display:flex;flex-direction:column;gap:8px">
         ${jobList.map(j => {
           const s = KYTRAC_STATUSES.find(x=>x.name===j.status)||{color:'var(--amber)'};
-          return `<button onclick="pickJobForLog('${j.id}')" style="background:rgba(8,18,36,.8);border:1px solid var(--amber-border);border-radius:10px;padding:12px 14px;text-align:left;cursor:pointer;transition:border-color .12s;width:100%" onmouseover="this.style.borderColor='var(--amber)'" onmouseout="this.style.borderColor='var(--amber-border)'">
-            <div style="font-weight:700;color:#eaf0fb">${esc(j.name)}</div>
+          return `<button onclick="pickJobForLog('${j.id}')" style="background:var(--surface2);border:1px solid var(--amber-border);border-radius:10px;padding:12px 14px;text-align:left;cursor:pointer;transition:border-color .12s;width:100%" onmouseover="this.style.borderColor='var(--amber)'" onmouseout="this.style.borderColor='var(--amber-border)'">
+            <div style="font-weight:700;color:var(--text)">${esc(j.name)}</div>
             <div style="font-size:.76rem;display:flex;gap:8px;margin-top:3px">
               <span style="color:var(--amber)">${esc(jobNumSt(j))}</span>
               <span style="color:${s.color};font-weight:700">${j.status}</span>
@@ -20739,7 +20739,7 @@ function populateCrewCheckboxes(selectedCrew) {
       return `<label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 8px;border-radius:7px;background:${checked?'rgba(217,119,6,.1)':'transparent'};border:1px solid ${checked?'var(--amber-border)':'transparent'};transition:all .12s" onclick="this.style.background=this.querySelector('input').checked?'transparent':'rgba(217,119,6,.1)';this.style.borderColor=this.querySelector('input').checked?'transparent':'var(--amber-border)'">
         <input type="checkbox" value="${esc(m.email)}" data-name="${esc(m.name||m.email)}" ${checked?'checked':''} style="accent-color:var(--amber);width:16px;height:16px;flex-shrink:0" />
         <div>
-          <div style="font-size:.82rem;font-weight:700;color:#eaf0fb">${esc(m.name||m.email)}</div>
+          <div style="font-size:.82rem;font-weight:700;color:var(--text)">${esc(m.name||m.email)}</div>
           <div style="font-size:.68rem;color:${color};font-weight:600">${esc(m.role||'')}</div>
         </div>
       </label>`;
@@ -20774,7 +20774,7 @@ window.openJobDetail = function(jobId) {
   if (crewEl && job?.crew?.length) {
     const roleColors = { Owner:'#f59e0b', 'Project Manager':'#3b82f6', Superintendent:'#0891b2', 'Field Technician':'#6b7280' };
     crewEl.innerHTML = job.crew.map(c => {
-      return `<span style="background:rgba(217,119,6,.12);border:1px solid var(--amber-border);border-radius:999px;padding:3px 10px;font-size:.76rem;font-weight:700;color:#eaf0fb">👷 ${esc(c.name||c.email)}</span>`;
+      return `<span style="background:rgba(217,119,6,.12);border:1px solid var(--amber-border);border-radius:999px;padding:3px 10px;font-size:.76rem;font-weight:700;color:var(--text)">👷 ${esc(c.name||c.email)}</span>`;
     }).join('');
     if (crewRow) crewRow.style.display = 'block';
   } else if (crewRow) {
@@ -21218,7 +21218,7 @@ function renderPortalLogs(logs) {
           ${log.crewCount?`<span style="font-size:.76rem;color:var(--muted)">👷 ${esc(String(log.crewCount))} on site</span>`:''}
         </div>
       </div>
-      ${log.notes?`<div style="font-size:.86rem;color:#eaf0fb;line-height:1.6;margin-bottom:${hasPhotos?'10px':'0'}">${esc(log.notes)}</div>`:''}
+      ${log.notes?`<div style="font-size:.86rem;color:var(--text);line-height:1.6;margin-bottom:${hasPhotos?'10px':'0'}">${esc(log.notes)}</div>`:''}
       ${hasPhotos?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
         ${log.photos.slice(0,8).map(p => { const u = (p && (p.storageUrl || p.dataUrl || p.url)) || ''; return u ? `<img src="${esc(u)}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid rgba(110,145,210,.2)" onclick="window.open(this.src,'_blank')" />` : ''; }).join('')}
       </div>`:''}
@@ -21358,8 +21358,8 @@ function renderPortalCOs(cos, jobId) {
       </div>
       ${co.reason ? `<div style="font-size:.84rem;color:var(--muted);margin-top:6px">${esc(co.reason)}</div>` : ''}
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-        <div style="font-weight:700;color:#eaf0fb;margin-bottom:8px;font-size:.86rem">Sign to Approve</div>
-        <input id="portalCOSigName_${co.id}" placeholder="Type your full name" autocomplete="off" style="width:100%;max-width:460px;margin-bottom:10px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb" />
+        <div style="font-weight:700;color:var(--text);margin-bottom:8px;font-size:.86rem">Sign to Approve</div>
+        <input id="portalCOSigName_${co.id}" placeholder="Type your full name" autocomplete="off" style="width:100%;max-width:460px;margin-bottom:10px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text)" />
         <canvas id="portalCOSigCanvas_${co.id}" class="portal-sig-canvas"></canvas>
         <div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn" style="padding:6px 14px;font-size:.8rem" onclick="clearPortalCOSignature('${co.id}')">Clear</button>
@@ -21554,7 +21554,7 @@ function renderPortalLienWaiver(waiverId) {
       </div>
       <div style="margin-bottom:10px">
         <input id="portalLienSigName" placeholder="Type your full legal name"
-          style="width:100%;max-width:460px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.9rem" />
+          style="width:100%;max-width:460px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.9rem" />
       </div>
       <canvas id="portalLienSigCanvas" class="portal-sig-canvas" style="width:100%;max-width:460px;height:120px;border:1px solid var(--line);border-radius:8px;background:#fff;display:block;margin-bottom:10px"></canvas>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -21718,7 +21718,7 @@ function renderPortalSubAgreement(agreementId) {
       </div>
       <div style="margin-bottom:10px">
         <input id="portalSubAgreementSigName" placeholder="Type your full legal name"
-          style="width:100%;max-width:460px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.9rem" />
+          style="width:100%;max-width:460px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.9rem" />
       </div>
       <canvas id="portalSubAgreementSigCanvas" class="portal-sig-canvas" style="width:100%;max-width:460px;height:120px;border:1px solid var(--line);border-radius:8px;background:#fff;display:block;margin-bottom:10px"></canvas>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -21928,7 +21928,7 @@ function renderPortalProposal(prop, jobId) {
   const roomsHtml = data.rooms.map(room => {
     const catHtml = (room.catBlocks || []).map(c => {
       const priceHtml = (showCategoryPricing && !c.descriptionOnly)
-        ? ` <span style="float:right;color:#eaf0fb;font-weight:700">$${c.price.toFixed(2)}</span>` : '';
+        ? ` <span style="float:right;color:var(--text);font-weight:700">$${c.price.toFixed(2)}</span>` : '';
       const scopeHtml = c.scopeNotes
         ? `<div style="font-size:.8rem;color:var(--muted);font-style:italic;white-space:pre-wrap;margin:2px 0 6px;padding-left:8px">${esc(c.scopeNotes)}</div>` : '';
       // Same independence as the internal document renderer: the item's
@@ -21953,7 +21953,7 @@ function renderPortalProposal(prop, jobId) {
       </div>`;
     }).join('');
     const directHtml = (room.directBlocks || []).map(d => {
-      const priceHtml = showCategoryPricing ? ` <span style="float:right;color:#eaf0fb;font-weight:700">$${d.price.toFixed(2)}</span>` : '';
+      const priceHtml = showCategoryPricing ? ` <span style="float:right;color:var(--text);font-weight:700">$${d.price.toFixed(2)}</span>` : '';
       const notesHtml = d.notes
         ? `<div style="font-size:.8rem;color:var(--muted);font-style:italic;white-space:pre-wrap;margin:2px 0 6px;padding-left:8px">${esc(d.notes)}</div>` : '';
       return `<div style="font-size:.86rem;color:var(--muted);padding-left:8px;margin-bottom:4px">
@@ -21963,13 +21963,13 @@ function renderPortalProposal(prop, jobId) {
     }).join('');
     if (!data.itemized) { // PROPOSAL_ROOM_SENTENCE_V1
       return `<div class="portal-prop-room">
-      <div style="font-weight:800;color:#eaf0fb;margin-bottom:4px">${esc(room.name)}</div>
+      <div style="font-weight:800;color:var(--text);margin-bottom:4px">${esc(room.name)}</div>
       <div style="font-size:.88rem;color:var(--muted);padding-left:8px;white-space:pre-wrap">${esc(proposalRoomSentence(room))}</div>
       ${proposalRoomHasBid(room) ? `<div style="font-size:.78rem;color:#fbbf24;padding-left:8px;margin:4px 0">⚠ Some pricing in this area is preliminary and may be adjusted once final vendor bids are in.</div>` : ''}
     </div>`;
     }
     return `<div class="portal-prop-room">
-      <div style="font-weight:800;color:#eaf0fb;margin-bottom:4px">${esc(room.name)}</div>
+      <div style="font-weight:800;color:var(--text);margin-bottom:4px">${esc(room.name)}</div>
       ${catHtml}${directHtml}
     </div>`;
   }).join('');
@@ -21977,14 +21977,14 @@ function renderPortalProposal(prop, jobId) {
   const paymentRows = getPaymentScheduleRows(data.paymentSchedule, data.grandTotal);
   const paymentHtml = paymentRows.length ? `
     <div style="margin-top:16px">
-      <div style="font-weight:800;color:#eaf0fb;margin-bottom:6px;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em">Payment Schedule</div>
+      <div style="font-weight:800;color:var(--text);margin-bottom:6px;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em">Payment Schedule</div>
       ${paymentRows.map(r => `<div style="display:flex;justify-content:space-between;font-size:.86rem;padding:4px 0;color:var(--muted)">
-        <span>${esc(r.label)} (${r.pct}%)</span><span style="color:#eaf0fb;font-weight:700">$${r.amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
+        <span>${esc(r.label)} (${r.pct}%)</span><span style="color:var(--text);font-weight:700">$${r.amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
       </div>`).join('')}
     </div>` : '';
 
   const termsHtml = `<div id="portalTermsBody" style="display:none;margin-top:12px;font-size:.78rem;color:var(--muted);line-height:1.6">
-    ${TERMS_AND_CONDITIONS.map(([title, text]) => `<div style="margin-bottom:10px"><strong style="color:#eaf0fb">${title}</strong><br>${text}</div>`).join('')}
+    ${TERMS_AND_CONDITIONS.map(([title, text]) => `<div style="margin-bottom:10px"><strong style="color:var(--text)">${title}</strong><br>${text}</div>`).join('')}
   </div>
   <span class="portal-terms-toggle" onclick="const t=document.getElementById('portalTermsBody'); t.style.display = t.style.display==='none'?'block':'none';">View full Terms &amp; Conditions</span>`;
 
@@ -21994,14 +21994,14 @@ function renderPortalProposal(prop, jobId) {
       ${roomsHtml}
       ${_portalSubAgreementMode ? '' : `
       <div class="portal-prop-total">
-        <span style="font-weight:800;color:#eaf0fb">Total Project Investment</span>
+        <span style="font-weight:800;color:var(--text)">Total Project Investment</span>
         <span style="font-weight:900;font-size:1.2rem;color:#fbbf24">$${data.grandTotal.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
       </div>
       ${paymentHtml}
       ${termsHtml}
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line)">
-        <div style="font-weight:700;color:#eaf0fb;margin-bottom:8px">Sign to Approve</div>
-        <input id="portalSigName" placeholder="Type your full name" autocomplete="off" style="width:100%;max-width:460px;margin-bottom:10px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb" />
+        <div style="font-weight:700;color:var(--text);margin-bottom:8px">Sign to Approve</div>
+        <input id="portalSigName" placeholder="Type your full name" autocomplete="off" style="width:100%;max-width:460px;margin-bottom:10px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text)" />
         <canvas id="portalSigCanvas" class="portal-sig-canvas"></canvas>
         <div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn" style="padding:6px 14px;font-size:.8rem" onclick="clearPortalSignature()">Clear</button>
@@ -22016,7 +22016,7 @@ function renderPortalProposal(prop, jobId) {
       ${roomsHtml}
       ${_portalSubAgreementMode ? '' : `
       <div class="portal-prop-total">
-        <span style="font-weight:800;color:#eaf0fb">Total Project Investment</span>
+        <span style="font-weight:800;color:var(--text)">Total Project Investment</span>
         <span style="font-weight:900;font-size:1.2rem;color:#fbbf24">$${data.grandTotal.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
       </div>
       ${paymentHtml}
@@ -22531,11 +22531,11 @@ They can view their project status, schedule, daily updates, and invoices — no
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,5,14,.85);z-index:999999;display:flex;align-items:center;justify-content:center;padding:20px';
   overlay.innerHTML = `
-    <div style="background:rgba(6,14,28,.99);border:1px solid var(--amber-border);border-radius:18px;padding:28px;max-width:520px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.6)">
+    <div style="background:var(--modal-bg);border:1px solid var(--amber-border);border-radius:18px;padding:28px;max-width:520px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.6)">
       <div style="font-size:1.8rem;margin-bottom:12px">🔗</div>
-      <div style="font-size:1.1rem;font-weight:800;color:#eaf0fb;margin-bottom:6px">Customer Portal Link Ready</div>
+      <div style="font-size:1.1rem;font-weight:800;color:var(--text);margin-bottom:6px">Customer Portal Link Ready</div>
       <div style="font-size:.84rem;color:var(--muted);margin-bottom:16px">Send this link to your customer. They can view their project — no login needed.</div>
-      <div style="background:rgba(8,18,36,.8);border:1px solid var(--amber-border);border-radius:10px;padding:12px 14px;margin-bottom:16px;word-break:break-all;font-size:.78rem;color:var(--amber);font-family:monospace">${esc(url)}</div>
+      <div style="background:var(--surface2);border:1px solid var(--amber-border);border-radius:10px;padding:12px 14px;margin-bottom:16px;word-break:break-all;font-size:.78rem;color:var(--amber);font-family:monospace">${esc(url)}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button onclick="navigator.clipboard.writeText('${url.replace(/'/g,"\\'")}').then(()=>{this.textContent='✓ Copied!';setTimeout(()=>this.textContent='📋 Copy Link',2000)})" class="btn-amber" style="flex:1">📋 Copy Link</button>
         <a href="mailto:?subject=Your Project Portal&body=View your project here: ${encodeURIComponent(url)}" class="btn" style="flex:1;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px">✉️ Email Link</a>
@@ -23012,7 +23012,7 @@ async function loadTimeOffRequests() {
       <div style="background:rgba(8,18,36,.6);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:8px">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
           <div>
-            <div style="font-weight:700;color:#eaf0fb;font-size:.88rem">${esc(r.requestedByName||r.requestedBy)} — ${esc(r.type)}</div>
+            <div style="font-weight:700;color:var(--text);font-size:.88rem">${esc(r.requestedByName||r.requestedBy)} — ${esc(r.type)}</div>
             <div style="font-size:.78rem;color:var(--muted);margin-top:2px">${r.startDate}${r.endDate !== r.startDate ? ' → ' + r.endDate : ''}${r.note ? ' · ' + esc(r.note) : ''}</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -23391,7 +23391,7 @@ function renderPipelineReport(el) {
           return `<div style="margin-bottom:14px">
             <div style="display:flex;justify-content:space-between;margin-bottom:5px">
               <span style="font-size:.84rem;font-weight:700;color:${s.color}">${s.name}</span>
-              <span style="font-size:.82rem;color:#eaf0fb">${s.count} job${s.count!==1?'s':''} · <strong>$${Math.round(s.value).toLocaleString()}</strong></span>
+              <span style="font-size:.82rem;color:var(--text)">${s.count} job${s.count!==1?'s':''} · <strong>$${Math.round(s.value).toLocaleString()}</strong></span>
             </div>
             <div style="height:8px;background:rgba(110,145,210,.1);border-radius:4px;overflow:hidden">
               <div style="height:100%;width:${pct}%;background:${s.color};border-radius:4px;transition:width .4s"></div>
@@ -23497,7 +23497,7 @@ function renderEOSContent(el) {
             <td style="padding:8px 4px;text-align:center;font-size:.85rem">${goal.toLocaleString()}</td>
             <td style="padding:8px 4px;text-align:center">
               ${canEdit
-                ? `<input type="number" id="metricVal_${m.id}" value="${thisWeekVal !== undefined ? thisWeekVal : ''}" style="width:80px;text-align:center;padding:3px 6px;border-radius:6px;border:1px solid ${indicator}66;background:${indicator}15;color:#eaf0fb" onchange="saveMetricValue('${m.id}',this.value)" />`
+                ? `<input type="number" id="metricVal_${m.id}" value="${thisWeekVal !== undefined ? thisWeekVal : ''}" style="width:80px;text-align:center;padding:3px 6px;border-radius:6px;border:1px solid ${indicator}66;background:${indicator}15;color:var(--text)" onchange="saveMetricValue('${m.id}',this.value)" />`
                 : `<span style="display:inline-block;padding:2px 10px;border-radius:6px;background:${indicator}22;color:${indicator};font-weight:800">${thisWeekVal !== undefined ? thisWeekVal : '—'}</span>`}
             </td>
             <td style="padding:8px 4px;text-align:right">${canEdit ? `<button class="btn btn-danger" style="padding:3px 8px;font-size:.7rem" onclick="deleteMetric('${m.id}')">✕</button>` : ''}</td>
@@ -23528,7 +23528,7 @@ function renderEOSContent(el) {
     <div class="kt-card" style="margin-bottom:16px">
       <div class="kt-card-head"><h3>🪨 Rocks — This Quarter's Priorities</h3>${canEdit ? `<button class="btn-amber" style="padding:4px 12px;font-size:.78rem" onclick="toggleAddRockForm()">+ Add Rock</button>` : ''}</div>
       <div class="kt-card-body">
-        <div id="addRockForm" style="display:none;margin-bottom:14px;padding:12px;background:rgba(8,18,36,.5);border-radius:8px">
+        <div id="addRockForm" style="display:none;margin-bottom:14px;padding:12px;background:var(--surface2);border-radius:8px">
           <input id="newRockTitle" placeholder="Rock title (e.g. 'Land 3 anchor retainer clients')" style="width:100%;margin-bottom:6px;padding:6px 8px;box-sizing:border-box" />
           <div style="display:flex;gap:6px">
             <input id="newRockOwner" placeholder="Owner name" style="flex:1;padding:6px 8px" />
@@ -23546,7 +23546,7 @@ function renderEOSContent(el) {
     <div class="kt-card" style="margin-bottom:16px">
       <div class="kt-card-head"><h3>📊 Scorecard — Week of ${weekKey}</h3>${canEdit ? `<button class="btn-amber" style="padding:4px 12px;font-size:.78rem" onclick="toggleAddMetricForm()">+ Add Metric</button>` : ''}</div>
       <div class="kt-card-body">
-        <div id="addMetricForm" style="display:none;margin-bottom:14px;padding:12px;background:rgba(8,18,36,.5);border-radius:8px">
+        <div id="addMetricForm" style="display:none;margin-bottom:14px;padding:12px;background:var(--surface2);border-radius:8px">
           <input id="newMetricName" placeholder="Metric name (e.g. 'New leads this week')" style="width:100%;margin-bottom:6px;padding:6px 8px;box-sizing:border-box" />
           <div style="display:flex;gap:6px">
             <input id="newMetricOwner" placeholder="Owner name" style="flex:1;padding:6px 8px" />
@@ -23568,7 +23568,7 @@ function renderEOSContent(el) {
     <div class="kt-card">
       <div class="kt-card-head"><h3>🧩 Issues List</h3>${canEdit ? `<button class="btn-amber" style="padding:4px 12px;font-size:.78rem" onclick="toggleAddIssueForm()">+ Add Issue</button>` : ''}</div>
       <div class="kt-card-body">
-        <div id="addIssueForm" style="display:none;margin-bottom:14px;padding:12px;background:rgba(8,18,36,.5);border-radius:8px">
+        <div id="addIssueForm" style="display:none;margin-bottom:14px;padding:12px;background:var(--surface2);border-radius:8px">
           <input id="newIssueTitle" placeholder="Issue" style="width:100%;margin-bottom:6px;padding:6px 8px;box-sizing:border-box" />
           <input id="newIssueRaisedBy" placeholder="Raised by" style="width:100%;padding:6px 8px;box-sizing:border-box" />
           <div style="margin-top:8px;display:flex;gap:6px">
@@ -24259,7 +24259,7 @@ function renderPOs() {
           </div>
         </div>
         <div style="text-align:right;flex-shrink:0">
-          <div style="font-size:1.2rem;font-weight:900;color:#eaf0fb">$${(po.total||0).toLocaleString()}</div>
+          <div style="font-size:1.2rem;font-weight:900;color:var(--text)">$${(po.total||0).toLocaleString()}</div>
           ${po.notes?`<div style="font-size:.74rem;color:var(--muted);max-width:160px;text-align:right">${esc(po.notes.slice(0,50))}${po.notes.length>50?'…':''}</div>`:''}
         </div>
       </div>
@@ -24472,7 +24472,7 @@ Write a professional, friendly 3-4 sentence daily update for the homeowner. Be s
         <button onclick="copyAISummary('${logId}')" class="btn" style="margin-left:auto;font-size:.72rem;padding:2px 8px">📋 Copy</button>
         <button onclick="document.getElementById('aiSummaryContainer_${logId}').innerHTML=''" class="btn" style="font-size:.72rem;padding:2px 8px">✕</button>
       </div>
-      <div id="aiSummaryText_${logId}" style="font-size:.88rem;color:#eaf0fb;line-height:1.7;margin-top:6px">${esc(summary)}</div>
+      <div id="aiSummaryText_${logId}" style="font-size:.88rem;color:var(--text);line-height:1.7;margin-top:6px">${esc(summary)}</div>
       <div style="font-size:.72rem;color:rgba(139,92,246,.5);margin-top:8px">Send this to your client via text or email</div>
     </div>`;
   } catch(e) {
@@ -27225,8 +27225,8 @@ function showUndoToast(label) {
   document.getElementById('undoToast')?.remove();
   const toast = document.createElement('div');
   toast.id = 'undoToast';
-  toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0d1f35;border:1px solid var(--amber-border);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:999999;font-size:.86rem';
-  toast.innerHTML = `<span style="color:#eaf0fb">${esc(label)} deleted.</span>
+  toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--modal-bg);border:1px solid var(--amber-border);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:999999;font-size:.86rem';
+  toast.innerHTML = `<span style="color:var(--text)">${esc(label)} deleted.</span>
     <button onclick="performUndo()" style="background:var(--amber);border:none;color:#fff;font-weight:800;padding:6px 14px;border-radius:8px;cursor:pointer;font-size:.84rem">↩ Undo</button>
     <button onclick="document.getElementById('undoToast')?.remove()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:0 2px">✕</button>`;
   document.body.appendChild(toast);
@@ -29541,8 +29541,8 @@ function rcCheckNewReceiptTodos(todos) {
   const toast = document.createElement('div');
   toast.id = 'rcAlertToast';
   toast.setAttribute('role', 'alert');
-  toast.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);z-index:99999;background:#0d1f35;border:2px solid #f59e0b;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.4)';
-  toast.innerHTML = `<span style="color:#eaf0fb;font-size:.88rem"><strong style="color:#f59e0b">🧾 New receipt</strong> ${esc(t.text)}${fresh.length > 1 ? ` <em>(+${fresh.length - 1} more)</em>` : ''}</span>
+  toast.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);z-index:99999;background:var(--modal-bg);border:2px solid #f59e0b;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.4)';
+  toast.innerHTML = `<span style="color:var(--text);font-size:.88rem"><strong style="color:#f59e0b">🧾 New receipt</strong> ${esc(t.text)}${fresh.length > 1 ? ` <em>(+${fresh.length - 1} more)</em>` : ''}</span>
     ${t.jobId ? `<button onclick="document.getElementById('rcAlertToast')?.remove();openJobDetail('${t.jobId}');setTimeout(()=>{const b=document.querySelector('#jobDetailModal .con-subtab[onclick*=&quot;receipts&quot;]');if(b)b.click();},400)" style="background:#f59e0b;border:none;color:#111;font-weight:800;padding:6px 12px;border-radius:8px;cursor:pointer;white-space:nowrap">Open</button>` : ''}
     <button onclick="document.getElementById('rcAlertToast')?.remove()" aria-label="Dismiss" style="background:none;border:none;color:#9aa6bd;cursor:pointer;font-size:1.1rem">✕</button>`;
   document.body.appendChild(toast);
@@ -29986,7 +29986,7 @@ function filterEstItemCatalogSearch() {
     const priceStr = hasMat ? '$' + Number(m.materials.unitCost||0).toFixed(2) : (hasLab ? '$' + Number(m.labor.unitCost||0).toFixed(2) : '');
     return `<div onclick="selectEstItemCatalogResult(${i})" class="est-catalog-result-row" style="padding:10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px">
       <div style="min-width:0">
-        <div style="font-size:.84rem;font-weight:600;color:#eaf0fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.short || m.name)}</div>
+        <div style="font-size:.84rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.short || m.name)}</div>
         <div style="font-size:.7rem;color:var(--amber)">${esc(m.trade)}${hasMat&&hasLab?' · materials + labor':hasLab?' · labor':' · materials'}</div>
       </div>
       <div style="font-size:.82rem;color:var(--muted);white-space:nowrap;flex-shrink:0">${priceStr}</div>
@@ -34676,7 +34676,7 @@ function wizardSelectTrade(trade) {
         'style="border:1px solid rgba(217,119,6,.25);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer;display:flex;align-items:center;gap:12px;background:rgba(217,119,6,.04)" ' +
         'onmouseover="this.style.borderColor=\'rgba(217,119,6,.5)\'" onmouseout="this.style.borderColor=\'rgba(217,119,6,.25)\'">' +
         '<div style="font-size:1.6rem;flex-shrink:0">' + b.icon + '</div>' +
-        '<div><div style="font-weight:800;font-size:.9rem;color:#eaf0fb">' + esc(b.name) + '</div>' +
+        '<div><div style="font-weight:800;font-size:.9rem;color:var(--text)">' + esc(b.name) + '</div>' +
         '<div style="font-size:.74rem;color:var(--muted);margin-top:2px">' + esc(b.desc) + '</div></div></div>'
       ).join('') +
       '<div style="font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:14px 0 8px">📦 All ' + _wizardCurrentItems.length + ' items</div>'
@@ -34716,7 +34716,7 @@ function wizardRenderBundleTasks(trade, bundles) {
       'onmouseover="this.style.borderColor=\'rgba(217,119,6,.4)\';this.style.background=\'rgba(217,119,6,.05)\'" ' +
       'onmouseout="this.style.borderColor=\'rgba(110,145,210,.15)\';this.style.background=\'\'">' +
       '<div style="font-size:2rem;flex-shrink:0">' + b.icon + '</div>' +
-      '<div><div style="font-weight:800;font-size:.95rem;color:#eaf0fb">' + esc(b.name) + '</div>' +
+      '<div><div style="font-weight:800;font-size:.95rem;color:var(--text)">' + esc(b.name) + '</div>' +
       '<div style="font-size:.76rem;color:var(--muted);margin-top:2px">' + esc(b.desc) + '</div>' +
       '<div style="font-size:.72rem;color:var(--amber);margin-top:4px">' +
       Object.values(b.tiers).map(t => t.label).join(' · ') + '</div></div></div>'
@@ -34772,11 +34772,11 @@ function wizardRenderShapeSelect() {
   itemListEl.innerHTML =
     '<div style="text-align:center;margin-bottom:16px">' +
     '<div style="font-size:1.8rem">' + _wizardBundle.icon + '</div>' +
-    '<div style="font-weight:800;font-size:1rem;color:#eaf0fb;margin-top:6px">' + esc(_wizardBundle.name) + '</div>' +
+    '<div style="font-weight:800;font-size:1rem;color:var(--text);margin-top:6px">' + esc(_wizardBundle.name) + '</div>' +
     '<div style="font-size:.78rem;color:var(--muted);margin-top:2px">' + esc(_wizardBundle.desc) + '</div></div>' +
     '<div style="font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:10px">Round or Oblong?</div>' +
-    '<div onclick="wizardSelectShape(\'round\')" style="border:2px solid rgba(217,119,6,.25);border-radius:14px;padding:16px;margin-bottom:10px;cursor:pointer;text-align:center;font-weight:800;color:#eaf0fb">⭕ Round</div>' +
-    '<div onclick="wizardSelectShape(\'oblong\')" style="border:2px solid rgba(217,119,6,.25);border-radius:14px;padding:16px;margin-bottom:10px;cursor:pointer;text-align:center;font-weight:800;color:#eaf0fb">⬭ Oblong (Elongated)</div>' +
+    '<div onclick="wizardSelectShape(\'round\')" style="border:2px solid rgba(217,119,6,.25);border-radius:14px;padding:16px;margin-bottom:10px;cursor:pointer;text-align:center;font-weight:800;color:var(--text)">⭕ Round</div>' +
+    '<div onclick="wizardSelectShape(\'oblong\')" style="border:2px solid rgba(217,119,6,.25);border-radius:14px;padding:16px;margin-bottom:10px;cursor:pointer;text-align:center;font-weight:800;color:var(--text)">⬭ Oblong (Elongated)</div>' +
     '<button onclick="wizardSelectTrade(_wizardTrade)" ' +
     'style="background:none;border:none;color:var(--muted);font-size:.8rem;cursor:pointer;margin-top:6px">← Back to bundles</button>' +
     ((CATALOG_DATA[_wizardTrade] || []).length > 1
@@ -34835,7 +34835,7 @@ function wizardRenderTierSelect() {
   itemListEl.innerHTML =
     '<div style="text-align:center;margin-bottom:16px">' +
     '<div style="font-size:1.8rem">' + _wizardBundle.icon + '</div>' +
-    '<div style="font-weight:800;font-size:1rem;color:#eaf0fb;margin-top:6px">' + esc(_wizardBundle.name) + '</div>' +
+    '<div style="font-weight:800;font-size:1rem;color:var(--text);margin-top:6px">' + esc(_wizardBundle.name) + '</div>' +
     '<div style="font-size:.78rem;color:var(--muted);margin-top:2px">' + esc(_wizardBundle.desc) + '</div></div>' +
     '<div style="font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:10px">' +
     (allSamePrice ? 'Select option:' : 'Select grade / tier:') + '</div>' +
@@ -34848,7 +34848,7 @@ function wizardRenderTierSelect() {
         'onmouseover="this.style.borderColor=\'' + color + '\'" ' +
         'onmouseout="this.style.borderColor=\'' + color + '22\'">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-        '<div style="font-weight:800;font-size:.95rem;color:#eaf0fb">' + emoji + tier.label + '</div>' +
+        '<div style="font-weight:800;font-size:.95rem;color:var(--text)">' + emoji + tier.label + '</div>' +
         '<div style="font-weight:900;color:' + color + ';font-size:1rem">$' + total.toFixed(0) + '</div></div>' +
         '<div style="font-size:.76rem;color:var(--muted);margin-bottom:8px">' + esc(tier.priceRange) + '</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:6px">' +
@@ -34916,13 +34916,13 @@ function wizardRenderQtySelect() {
 
   const qtyStepHtml = areaInfo
     ? '<div style="background:rgba(110,145,210,.06);border:1px solid rgba(110,145,210,.15);border-radius:14px;padding:16px;margin-bottom:16px">' +
-      '<div style="font-weight:700;font-size:.88rem;color:#eaf0fb;margin-bottom:12px">How many <span style="color:var(--amber)">' + (areaInfo.unit === 'sqft' ? 'square feet' : areaInfo.unit === 'hr' ? 'hours' : 'linear feet') + '</span> for <span style="color:var(--amber)">' + esc(_wizardBundle.name) + '</span>?</div>' +
+      '<div style="font-weight:700;font-size:.88rem;color:var(--text);margin-bottom:12px">How many <span style="color:var(--amber)">' + (areaInfo.unit === 'sqft' ? 'square feet' : areaInfo.unit === 'hr' ? 'hours' : 'linear feet') + '</span> for <span style="color:var(--amber)">' + esc(_wizardBundle.name) + '</span>?</div>' +
       '<input type="number" id="wizAreaQtyInput" min="0" step="any" placeholder="e.g. ' + areaInfo.baselineQty + '" ' +
       'oninput="wizUpdateAreaQty(this.value,' + areaInfo.baselineQty + ')" ' +
       'style="font-size:1.3rem;font-weight:800;text-align:center;padding:12px;border-radius:10px;border:2px solid var(--amber-border);background:var(--input-bg);color:var(--text);width:100%" />' +
       '<div style="text-align:center;font-size:.76rem;color:var(--muted);margin-top:8px">Pricing below is baselined on ' + areaInfo.baselineQty + ' ' + areaInfo.unit + ' — entering your real measurement scales it automatically</div></div>'
     : '<div style="background:rgba(110,145,210,.06);border:1px solid rgba(110,145,210,.15);border-radius:14px;padding:16px;margin-bottom:16px">' +
-      '<div style="font-weight:700;font-size:.88rem;color:#eaf0fb;margin-bottom:12px">How many <span style="color:var(--amber)">' + esc(_wizardBundle.name) + '</span> to add?</div>' +
+      '<div style="font-weight:700;font-size:.88rem;color:var(--text);margin-bottom:12px">How many <span style="color:var(--amber)">' + esc(_wizardBundle.name) + '</span> to add?</div>' +
       '<div style="display:flex;align-items:center;gap:16px;justify-content:center">' +
       '<button onclick="wizChangeBundleQty(-1)" style="width:44px;height:44px;border-radius:10px;border:2px solid var(--amber-border);background:transparent;color:var(--amber);font-size:1.4rem;cursor:pointer;line-height:1">−</button>' +
       '<div id="wizBundleQtyDisplay" style="font-size:2rem;font-weight:900;color:var(--amber);min-width:48px;text-align:center">1</div>' +
@@ -34933,7 +34933,7 @@ function wizardRenderQtySelect() {
     '<div style="background:rgba(217,119,6,.07);border:1px solid rgba(217,119,6,.2);border-radius:14px;padding:16px;margin-bottom:16px">' +
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">' +
     '<div style="font-size:1.5rem">' + _wizardBundle.icon + '</div>' +
-    '<div><div style="font-weight:800;color:#eaf0fb">' + esc(_wizardBundle.name) + '</div>' +
+    '<div><div style="font-weight:800;color:var(--text)">' + esc(_wizardBundle.name) + '</div>' +
     '<div style="font-size:.8rem;color:' + color + ';font-weight:700">' + emojiPrefix + tier.label + ' · ' + esc(tier.priceRange) + '</div></div></div>' +
     tier.lines.map(l =>
       '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:.8rem">' +
@@ -34941,7 +34941,7 @@ function wizardRenderQtySelect() {
       '<span style="color:var(--muted)">$' + (l.qty * l.unitPrice).toFixed(2) + '</span></div>'
     ).join('') +
     '<div style="display:flex;justify-content:space-between;margin-top:8px;font-weight:900;font-size:.95rem">' +
-    '<span style="color:#eaf0fb">Bundle Total</span><span style="color:var(--amber)" id="wizBundleTotalDisplay">$' + baseTotal.toFixed(2) + '</span></div></div>' +
+    '<span style="color:var(--text)">Bundle Total</span><span style="color:var(--amber)" id="wizBundleTotalDisplay">$' + baseTotal.toFixed(2) + '</span></div></div>' +
     qtyStepHtml +
     '<button onclick="wizardRenderTierSelect()" style="background:none;border:none;color:var(--muted);font-size:.8rem;cursor:pointer">← Back to tier select</button>' +
     wizardCustomItemCardHtml();
@@ -35080,7 +35080,7 @@ function wizardSelectTradeFallback(trade) {
   const itemListEl = document.getElementById('wizardItemList');
   if (itemListEl) {
     itemListEl.innerHTML =
-      '<div style="display:flex;gap:0;background:rgba(8,18,36,.8);border:1px solid rgba(110,145,210,.15);border-radius:10px;overflow:hidden;margin-bottom:12px">' +
+      '<div style="display:flex;gap:0;background:var(--surface2);border:1px solid rgba(110,145,210,.15);border-radius:10px;overflow:hidden;margin-bottom:12px">' +
       '<button id="wizTabTemplates" onclick="wizShowTab(\'templates\')" style="flex:1;padding:8px;border:none;cursor:pointer;font-size:.8rem;font-weight:700;background:linear-gradient(135deg,var(--amber),var(--amber2));color:#fff">⚡ Templates</button>' +
       '<button id="wizTabItems" onclick="wizShowTab(\'items\')" style="flex:1;padding:8px;border:none;cursor:pointer;font-size:.8rem;font-weight:600;background:transparent;color:var(--muted)">📦 Catalog Items</button>' +
       '</div><div id="wizPanelTemplates"></div><div id="wizPanelItems" style="display:none"></div>';
@@ -35164,7 +35164,7 @@ function wizRenderTemplates(templates, trade) {
         onmouseout="this.style.borderColor='rgba(110,145,210,.15)';this.style.background=''">
         <div style="display:flex;justify-content:space-between;align-items:flex-start">
           <div>
-            <div style="font-weight:800;font-size:.9rem;color:#eaf0fb">${esc(t.name)}</div>
+            <div style="font-weight:800;font-size:.9rem;color:var(--text)">${esc(t.name)}</div>
             <div style="font-size:.74rem;color:var(--muted);margin-top:3px">${lineCount} line${lineCount!==1?'s':''} · ${esc(t.description||'')}</div>
           </div>
           <div style="font-weight:900;color:var(--amber);font-size:.95rem">$${total.toFixed(2)}</div>
@@ -35204,21 +35204,21 @@ function wizSelectTemplate(templateId) {
     const lines = t.lines || [];
     const linesHtml = lines.map(l =>
       `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(110,145,210,.07);font-size:.82rem">
-        <div style="color:#eaf0fb">${esc(l.desc||'')} × <span id="lineQty_${l.id||Math.random().toString(36).slice(2)}" class="tmpl-scaled-qty">${l.qty||1}</span></div>
+        <div style="color:var(--text)">${esc(l.desc||'')} × <span id="lineQty_${l.id||Math.random().toString(36).slice(2)}" class="tmpl-scaled-qty">${l.qty||1}</span></div>
         <div style="color:var(--amber)">$<span class="tmpl-scaled-price">${((l.qty||1)*(l.unitPrice||0)).toFixed(2)}</span></div>
       </div>`
     ).join('');
 
     overlay.innerHTML = `
-      <div style="background:rgba(6,14,28,.99);border:1px solid rgba(217,119,6,.35);border-radius:18px;padding:26px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto">
+      <div style="background:var(--modal-bg);border:1px solid rgba(217,119,6,.35);border-radius:18px;padding:26px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-          <div style="font-size:1rem;font-weight:800;color:#eaf0fb">${esc(t.name)}</div>
+          <div style="font-size:1rem;font-weight:800;color:var(--text)">${esc(t.name)}</div>
           <button onclick="document.getElementById('wizTemplateOverlay').remove()" style="background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer">✕</button>
         </div>
         <div style="font-size:.78rem;color:var(--muted);margin-bottom:14px">${esc(t.description||'')}</div>
 
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.2);border-radius:10px;padding:12px">
-          <div style="font-size:.82rem;font-weight:700;color:#eaf0fb">Quantity:</div>
+          <div style="font-size:.82rem;font-weight:700;color:var(--text)">Quantity:</div>
           <button onclick="wizChangeQty(-1)" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--amber-border);background:transparent;color:var(--amber);font-size:1.2rem;cursor:pointer;line-height:1">−</button>
           <div id="wizTmplQty" style="font-size:1.4rem;font-weight:900;color:var(--amber);min-width:32px;text-align:center">1</div>
           <button onclick="wizChangeQty(1)" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--amber-border);background:transparent;color:var(--amber);font-size:1.2rem;cursor:pointer;line-height:1">＋</button>
@@ -35227,7 +35227,7 @@ function wizSelectTemplate(templateId) {
 
         <div style="margin-bottom:16px">
           <div style="font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px">Notes for this batch (optional)</div>
-          <textarea id="wizTmplNotes" placeholder="e.g. Guest bathroom — applies to every line added below" style="width:100%;box-sizing:border-box;min-height:52px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:#eaf0fb;font-size:.84rem;font-family:inherit;resize:vertical"></textarea>
+          <textarea id="wizTmplNotes" placeholder="e.g. Guest bathroom — applies to every line added below" style="width:100%;box-sizing:border-box;min-height:52px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text);font-size:.84rem;font-family:inherit;resize:vertical"></textarea>
           <div style="font-size:.68rem;color:var(--muted);margin-top:4px">Added to every line below — saves editing each one individually afterward.</div>
         </div>
 
@@ -35322,18 +35322,18 @@ function wizOpenCreateTemplate(trade) {
   overlay.id = 'wizCreateTemplateOverlay';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,5,14,.8);z-index:999999;display:flex;align-items:center;justify-content:center;padding:20px';
   overlay.innerHTML = `
-    <div style="background:rgba(6,14,28,.99);border:1px solid rgba(217,119,6,.35);border-radius:18px;padding:26px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto">
+    <div style="background:var(--modal-bg);border:1px solid rgba(217,119,6,.35);border-radius:18px;padding:26px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <div style="font-size:1rem;font-weight:800;color:#eaf0fb">Create Template — ${esc(trade)}</div>
+        <div style="font-size:1rem;font-weight:800;color:var(--text)">Create Template — ${esc(trade)}</div>
         <button onclick="document.getElementById('wizCreateTemplateOverlay').remove()" style="background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer">✕</button>
       </div>
       <div style="margin-bottom:12px">
         <label style="font-size:.78rem;color:var(--muted);display:block;margin-bottom:4px">Template Name *</label>
-        <input id="tmplName" placeholder="e.g. Kitchen Faucet Replacement" style="width:100%;padding:10px;background:rgba(8,19,37,.8);border:1px solid rgba(217,119,6,.3);border-radius:8px;color:#eaf0fb;font-size:.88rem;box-sizing:border-box" />
+        <input id="tmplName" placeholder="e.g. Kitchen Faucet Replacement" style="width:100%;padding:10px;background:var(--input-bg);border:1px solid rgba(217,119,6,.3);border-radius:8px;color:var(--text);font-size:.88rem;box-sizing:border-box" />
       </div>
       <div style="margin-bottom:16px">
         <label style="font-size:.78rem;color:var(--muted);display:block;margin-bottom:4px">Description</label>
-        <input id="tmplDesc" placeholder="e.g. Standard kitchen faucet swap with supply lines and shutoffs" style="width:100%;padding:10px;background:rgba(8,19,37,.8);border:1px solid rgba(217,119,6,.3);border-radius:8px;color:#eaf0fb;font-size:.88rem;box-sizing:border-box" />
+        <input id="tmplDesc" placeholder="e.g. Standard kitchen faucet swap with supply lines and shutoffs" style="width:100%;padding:10px;background:var(--input-bg);border:1px solid rgba(217,119,6,.3);border-radius:8px;color:var(--text);font-size:.88rem;box-sizing:border-box" />
       </div>
       <div style="font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Line Items</div>
       <div id="tmplLines"></div>
@@ -35358,10 +35358,10 @@ function wizAddTemplateLine() {
   div.id = id;
   div.style.cssText = 'display:grid;grid-template-columns:2fr 60px 80px 80px 24px;gap:6px;align-items:center;margin-bottom:8px';
   div.innerHTML = `
-    <input placeholder="Description" style="padding:8px;background:rgba(8,19,37,.8);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:#eaf0fb;font-size:.8rem" data-field="desc" />
-    <input type="number" placeholder="Qty" value="1" min="0.1" step="0.1" style="padding:8px;background:rgba(8,19,37,.8);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:#eaf0fb;font-size:.8rem;text-align:center" data-field="qty" />
-    <input type="number" placeholder="Cost $" min="0" step="0.01" style="padding:8px;background:rgba(8,19,37,.8);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:#eaf0fb;font-size:.8rem" data-field="unitCost" />
-    <input type="number" placeholder="Price $" min="0" step="0.01" style="padding:8px;background:rgba(8,19,37,.8);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:#eaf0fb;font-size:.8rem" data-field="unitPrice" />
+    <input placeholder="Description" style="padding:8px;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text);font-size:.8rem" data-field="desc" />
+    <input type="number" placeholder="Qty" value="1" min="0.1" step="0.1" style="padding:8px;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text);font-size:.8rem;text-align:center" data-field="qty" />
+    <input type="number" placeholder="Cost $" min="0" step="0.01" style="padding:8px;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text);font-size:.8rem" data-field="unitCost" />
+    <input type="number" placeholder="Price $" min="0" step="0.01" style="padding:8px;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text);font-size:.8rem" data-field="unitPrice" />
     <button onclick="this.closest('div').remove()" style="background:none;border:none;color:#f87171;font-size:1rem;cursor:pointer;padding:0">✕</button>
   `;
   container.appendChild(div);
@@ -35525,7 +35525,7 @@ function updateWizardBreadcrumb() {
   el.innerHTML = crumbs.map((c, i) =>
     i < crumbs.length - 1
       ? `<span onclick="wizardGoStep(${i})">${c.label}</span> ›`
-      : `<span style="color:#eaf0fb;cursor:default">${c.label}</span>`
+      : `<span style="color:var(--text);cursor:default">${c.label}</span>`
   ).join(' ');
 }
 
@@ -38255,7 +38255,7 @@ function wizardCustomItemCardHtml() {
     'onmouseout="this.style.borderColor=\'rgba(110,145,210,.35)\'">' +
     '<div style="display:flex;align-items:center;gap:10px">' +
     '<div style="font-size:1.4rem">✏️</div>' +
-    '<div><div style="font-weight:800;font-size:.95rem;color:#eaf0fb">Custom / One-off Item</div>' +
+    '<div><div style="font-weight:800;font-size:.95rem;color:var(--text)">Custom / One-off Item</div>' +
     '<div style="font-size:.76rem;color:var(--muted);margin-top:2px">Not in the catalog? Add your own — per hour, per job, per sqft, flat fee, anything.</div></div>' +
     '</div></div>';
 }
@@ -38580,7 +38580,7 @@ async function renderDetailWeather(el, lat, lng) {
       dailyHtml += '<div style="text-align:center;font-size:.75rem">' +
         '<div style="color:var(--muted)">' + days[d.getDay()] + '</div>' +
         '<div style="font-size:1rem">' + wmoIcon(daily.weathercode[i]) + '</div>' +
-        '<div style="font-weight:700;color:#eaf0fb">' + Math.round(daily.temperature_2m_max[i]) + '°</div>' +
+        '<div style="font-weight:700;color:var(--text)">' + Math.round(daily.temperature_2m_max[i]) + '°</div>' +
         '<div style="color:var(--muted)">' + Math.round(daily.temperature_2m_min[i]) + '°</div>' +
         '</div>';
     });
@@ -38588,7 +38588,7 @@ async function renderDetailWeather(el, lat, lng) {
     el.innerHTML =
       '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">' +
       '<div style="font-size:2.5rem">' + wmoIcon(cur.weathercode) + '</div>' +
-      '<div><div style="font-size:1.6rem;font-weight:900;color:#eaf0fb">' + Math.round(cur.temperature_2m) + '°F</div>' +
+      '<div><div style="font-size:1.6rem;font-weight:900;color:var(--text)">' + Math.round(cur.temperature_2m) + '°F</div>' +
       '<div style="font-size:.8rem;color:var(--muted)">' + wmoLabel(cur.weathercode) + ' · Wind ' + Math.round(cur.windspeed_10m) + ' mph</div></div></div>' +
       '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">' + dailyHtml + '</div>';
   } catch(e) {
@@ -38612,7 +38612,7 @@ function renderActivityItems(feedEl, items) {
     <div class="activity-item">
       <div class="activity-icon" style="background:${item.iconBg}">${item.icon}</div>
       <div style="flex:1;min-width:0">
-        <div style="font-size:.83rem;color:#eaf0fb;line-height:1.4">${esc(item.text)}</div>
+        <div style="font-size:.83rem;color:var(--text);line-height:1.4">${esc(item.text)}</div>
         <div class="activity-meta">${esc(item.sub)}</div>
       </div>
     </div>`).join('');
@@ -40267,8 +40267,8 @@ function qbShowPaidToast(list) {
   const t = document.createElement('div');
   t.id = 'qbPaidToast';
   t.setAttribute('role', 'status');
-  t.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);z-index:99999;background:#0d1f35;border:2px solid #1dbb87;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.4)';
-  t.innerHTML = `<span style="color:#eaf0fb;font-size:.88rem"><strong style="color:#1dbb87">💵 Paid in QuickBooks</strong> ${list.length === 1 ? esc((list[0].number ? list[0].number + ' · ' : '') + list[0].jobName) : list.length + ' invoices'} — $${total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} recorded</span>
+  t.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);z-index:99999;background:var(--modal-bg);border:2px solid #1dbb87;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.4)';
+  t.innerHTML = `<span style="color:var(--text);font-size:.88rem"><strong style="color:#1dbb87">💵 Paid in QuickBooks</strong> ${list.length === 1 ? esc((list[0].number ? list[0].number + ' · ' : '') + list[0].jobName) : list.length + ' invoices'} — $${total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} recorded</span>
     <button onclick="document.getElementById('qbPaidToast')?.remove()" aria-label="Dismiss" style="background:none;border:none;color:#9aa6bd;cursor:pointer;font-size:1.1rem">✕</button>`;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 15000);
@@ -40282,8 +40282,8 @@ function qbShowImportedToast(list) {
   const t = document.createElement('div');
   t.id = 'qbImportToast';
   t.setAttribute('role', 'status');
-  t.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top) + 70px);left:50%;transform:translateX(-50%);z-index:99999;background:#0d1f35;border:2px solid #60a5fa;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.4)';
-  t.innerHTML = `<span style="color:#eaf0fb;font-size:.88rem"><strong style="color:#60a5fa">📗 From QuickBooks</strong> ${list.length === 1 ? esc((list[0].number ? '#' + list[0].number + ' → ' : '') + list[0].jobName) : list.length + ' invoices'} added to ${list.length === 1 ? 'the job' : 'their jobs'}</span>
+  t.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top) + 70px);left:50%;transform:translateX(-50%);z-index:99999;background:var(--modal-bg);border:2px solid #60a5fa;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.4)';
+  t.innerHTML = `<span style="color:var(--text);font-size:.88rem"><strong style="color:#60a5fa">📗 From QuickBooks</strong> ${list.length === 1 ? esc((list[0].number ? '#' + list[0].number + ' → ' : '') + list[0].jobName) : list.length + ' invoices'} added to ${list.length === 1 ? 'the job' : 'their jobs'}</span>
     <button onclick="document.getElementById('qbImportToast')?.remove()" aria-label="Dismiss" style="background:none;border:none;color:#9aa6bd;cursor:pointer;font-size:1.1rem">✕</button>`;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 15000);
@@ -40782,7 +40782,7 @@ window.openXactImport = openXactImport;
 function xactModal(inner) {
   let m = document.getElementById('xactModal');
   if (!m) { m = document.createElement('div'); m.id = 'xactModal'; m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px'; document.body.appendChild(m); }
-  m.innerHTML = `<div style="background:#0d1f35;border:1px solid var(--line);border-radius:14px;max-width:1100px;width:100%;max-height:92vh;display:flex;flex-direction:column;color:#eaf0fb">${inner}</div>`;
+  m.innerHTML = `<div style="background:var(--modal-bg);border:1px solid var(--line);border-radius:14px;max-width:1100px;width:100%;max-height:92vh;display:flex;flex-direction:column;color:var(--text)">${inner}</div>`;
 }
 function xactClose() { document.getElementById('xactModal')?.remove(); _xact = null; }
 window.xactClose = xactClose;
@@ -40791,7 +40791,7 @@ function xactPreview() {
   const match = x.pdfTotal ? Math.abs(x.pdfTotal - x.items.reduce((a, i) => a + i.rcv, 0)) < 1 : null;
   const rooms = [...new Set(x.items.map(i => i.room))];
   const td = 'padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.06);font-size:.8rem;vertical-align:top';
-  const typeSel = (i, k) => `<select onchange="_xact.items[${k}].type=this.value;xactPreview()" style="font-size:.76rem;padding:3px;background:#081325;color:#eaf0fb;border:1px solid var(--line);border-radius:6px">${[['Materials', 'Materials'], ['Labor', 'Labor (hours)'], ['Other', 'Labor by area'], ['Subcontractor', 'Subcontractor']].map(([v, l]) => `<option value="${v}" ${i.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const typeSel = (i, k) => `<select onchange="_xact.items[${k}].type=this.value;xactPreview()" style="font-size:.76rem;padding:3px;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px">${[['Materials', 'Materials'], ['Labor', 'Labor (hours)'], ['Other', 'Labor by area'], ['Subcontractor', 'Subcontractor']].map(([v, l]) => `<option value="${v}" ${i.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   xactModal(`
     <div style="padding:16px 20px;border-bottom:1px solid var(--line)">
       <div style="font-weight:900;font-size:1.1rem">📥 Import Xactimate estimate</div>
