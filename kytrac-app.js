@@ -75,6 +75,7 @@ const JTXD_BUDGET_V2 = {
   crews: 3, workdaysPerMonth: 21,
 };
 const GO_NO_GO_FLOOR = 0.05;
+const MAT_CUSHION_PCT = 0.05; // MAT_MARKUP_SPLIT_V1: overrun cushion kept in Checking, as a share of materials cost
 // SUPERVISION_V1 (Travis 12/9/26): Shane's $100K + 9% payroll tax ($109K/yr) is
 // carried by every job like Jason's commission was: a % of labor billed taken
 // before the Pool. 6.1% covers $109K when the 3 teams bill all 747 crew-days of
@@ -25729,7 +25730,15 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   const marketing = v2 ? crewDays * _bpd.marketing : jtxdActual * JTXD_LOCKED_RATES.marketing;
   const rem1 = jtxdActual - overhead - marketing;
   const flex = rem1 * JTXD_LOCKED_RATES.flex;
-  const rem2 = rem1 - flex;
+  // MAT_MARKUP_SPLIT_V1 (Travis 12/16/26, "use the 5% and 5%"): the materials
+  // markup (after its card fee) keeps a cushion of 5% of materials cost in
+  // Checking for overruns; the rest counts as profit, taxed like the rest.
+  // Go/No-Go floor stays 5%. JTXD (pricing v2) only.
+  const _matCostForSplit = (materialsCost > 0) ? materialsCost : materialsPrice / 1.20;
+  const _matNetMarkup = (materialsPrice - _matCostForSplit) - (revenue > 0 ? processingFees * (1 - laborBilled / revenue) : 0);
+  const materialsCushion = v2 ? Math.max(0, Math.min(_matNetMarkup, _matCostForSplit * MAT_CUSHION_PCT)) : 0;
+  const markupToProfit = v2 ? Math.max(0, _matNetMarkup - materialsCushion) : 0;
+  const rem2 = rem1 - flex + markupToProfit;
   const taxes = rem2 * JTXD_LOCKED_RATES.taxes;
   const retainedEarnings = rem2 - taxes;
 
@@ -25755,7 +25764,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   const materialsCostReal = (materialsCost > 0) // LIVE_PL_V1: real cost may exceed price (overrun eats Checking)
     ? materialsCost : materialsPrice / (1 + (v2 ? 0.20 : JTXD_LOCKED_RATES.materialsMarkupPct));
   const materialsMarkup = materialsPrice - materialsCostReal;
-  const checking = materialsMarkup + flex - feeMaterialsShare; // STRIPE_FEES_V3: materials' share of card fees
+  const checking = materialsMarkup + flex - feeMaterialsShare - markupToProfit; // STRIPE_FEES_V3; MAT_MARKUP_SPLIT_V1: only the cushion stays
   const overheadNet = overhead; // OVERHEAD_PROTECT_V1: all of Overhead goes to bills
   const jasonTotal = jasonCommission + superintendentPay + consultantPay;
   const laborShare = revenue > 0 ? laborBilled / revenue : 0;
@@ -25773,7 +25782,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
     reOfRevenuePct, goNoGo,
     ownerW2, ownerDraw, employerPayrollTax, savings, materialsCostReal, materialsMarkup,
     checking, overheadNet, jasonTotal, laborShare,
-    pricingV2: v2, crewDays, feeIncome, feePrice, goNoGoFloor: GO_NO_GO_FLOOR, supervisionPay,
+    pricingV2: v2, crewDays, feeIncome, feePrice, goNoGoFloor: GO_NO_GO_FLOOR, supervisionPay, materialsCushion, markupToProfit,
     shaneFromTeams: v2 ? realLaborCost * shaneShareForJob(job).pct : 0, shaneTeam: v2 ? shaneShareForJob(job).team : '',
     overheadPerCrewDay: v2 ? _bpd.overhead : null, marketingPerCrewDay: v2 ? _bpd.marketing : null,
   };
@@ -26061,12 +26070,13 @@ function buildJobMarginRowsV2(tm) {
     ['Overhead', tm.overhead, m0(bpd.overhead) + ' per crew-day: Jason, Travis, Julia, payroll tax, lease, utilities, phone, insurance (' + m0(bpd.overheadMonthly) + '/mo)', 'minus', 'up'],
     ['Marketing', tm.marketing, m0(bpd.marketing) + ' per crew-day: Alicia + sponsorship (' + m0(bpd.marketingMonthly) + '/mo)', 'minus', 'up'],
     ['Flex → stays in Regular Checking', tm.flex, pct(R.flex) + ' of what\'s left; overrun money', 'minus'],
-    ['Taxes', tm.taxes, pct(R.taxes) + ' of what\'s left after Flex', 'minus'],
+    ['+ Materials markup to profit', tm.markupToProfit || 0, 'Markup after its card fee, minus a ' + p(MAT_CUSHION_PCT) + '-of-materials overrun cushion (' + fhMoney(tm.materialsCushion || 0) + ') that stays in Checking', 'plus', 'up'],
+    ['Taxes', tm.taxes, pct(R.taxes) + ' of what\'s left after Flex + markup to profit', 'minus'],
     ['Retained Earnings (real profit)', tm.retainedEarnings, 'Go/No-Go = Retained Earnings ÷ total price (floor ' + p(GO_NO_GO_FLOOR) + ')', 'total hl', 'up'],
     ['Go / No-Go', 'T:' + tm.goNoGo + ' · ' + p(tm.reOfRevenuePct), '', 'indent', 'up'],
 
     ['Where it lands', null, '', 'sec'],
-    ['Regular Checking (markup + Flex)', tm.checking, 'Materials markup + Flex − card fee on materials', 'total', 'up'],
+    ['Regular Checking (cushion + Flex)', tm.checking, p(MAT_CUSHION_PCT) + ' of materials cost (overrun cushion) + Flex', 'total', 'up'],
     ['Retained Earnings account', tm.retainedEarnings, 'Profit — move it to Retained Earnings', 'total hl', 'up'],
 
     ['Timeline', null, '', 'sec'],
@@ -26131,7 +26141,7 @@ function buildJobMarginBuckets(tm) {
     ['Overhead account', 'Salaries (Jason, Travis, Julia), lease, bills', tm.overheadNet, '#2f8f9d'],
     ['Marketing account', 'Alicia + sponsorship', tm.marketing, '#d0498a'],
     ['Taxes account', '', tm.taxes, '#6b7280'],
-    ['Regular Checking', 'Markup ' + fhMoney(tm.materialsMarkup) + ' + Flex ' + fhMoney(tm.flex) + ' − materials card fee ' + fhMoney(tm.feeMaterialsShare || 0), tm.checking, '#1dbb87'],
+    ['Regular Checking', 'Overrun cushion ' + fhMoney(tm.materialsCushion || 0) + ' + Flex ' + fhMoney(tm.flex), tm.checking, '#1dbb87'],
     ['Retained Earnings', 'Real profit', tm.retainedEarnings, '#0f766e'],
   ];
   return [
@@ -29287,7 +29297,7 @@ function jsModel(d) {
     ['Materials real cost', E.materialsCostReal, A.materialsCostReal, 'down', 'row', 'Actual: receipts + materials purchases + vendor bills'],
     ['Materials markup (billed − real cost)', E.materialsMarkup, A.materialsMarkup, 'up', 'row'],
     ['Card fee on materials (Stripe)', E.feeMaterialsShare || 0, A.feeMaterialsShare || 0, 'down', 'row'],
-    ['To Checking (markup + Flex − card fee on materials)', E.checking, A.checking, 'up', 'total'],
+    ['To Checking (overrun cushion + Flex)', E.checking, A.checking, 'up', 'total'],
     ['Jason total pay (sales + superintendent + consultant)', E.jasonTotal, A.jasonTotal, '', 'row'],
     ['Every dollar accounted for (should be $0)', jsBucketsCheck(E), jsBucketsCheck(A), '', 'row'],
   ];
