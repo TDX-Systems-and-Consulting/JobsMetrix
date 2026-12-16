@@ -19637,7 +19637,7 @@ window.vendorKind = vendorKind;
 function subVendors() { return (allVendors || []).filter(v => vendorKind(v) === 'Subcontractor' && v.status !== 'Inactive').sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))); }
 function fillEstSubVendorSelect(selectedId) {
   const sel = document.getElementById('estItemSubVendor'); if (!sel) return;
-  if (!window._vendorsLive && !window._vendorsLoading) { window._vendorsLoading = true; loadVendors(); }
+  if (!window._vendorsLive && !window._vendorsLoading && typeof currentCompanyId !== 'undefined' && currentCompanyId) { window._vendorsLoading = true; try { loadVendors(); } catch (e) { window._vendorsLoading = false; } }
   const opts = subVendors().map(v => `<option value="${esc(v.id)}"${v.id === selectedId ? ' selected' : ''}>${esc(v.name || '')}${v.trade && v.trade !== 'Other' ? ' — ' + esc(v.trade) : ''}${v.phone ? ' · ' + esc(v.phone) : ''}</option>`).join('');
   sel.innerHTML = `<option value="">— Pick the subcontractor —</option>${opts}<option value="__new">＋ Add a new subcontractor…</option>`;
   if (selectedId && !subVendors().some(v => v.id === selectedId)) sel.value = '';
