@@ -241,7 +241,13 @@ function jobStreet(job) {
   if (!addr) return '';
   const beforeComma = addr.includes(',') ? addr.split(',')[0].trim() : addr;
   const m = beforeComma.match(/^(.*?\b(?:St|Street|Ave|Avenue|Dr|Drive|Ct|Court|Ln|Lane|Rd|Road|Blvd|Boulevard|Way|Pl|Place|Cir|Circle|Pkwy|Parkway|Ter|Terrace|Trl|Trail|Loop|Hwy|Highway)\.?)\b/i);
-  return m ? m[1] : beforeComma;
+  let street = m ? m[1] : beforeComma;
+  // UNIT_V1 (Travis 12/16/26, 4-plex at 4984 Mardel): keep the unit so two jobs at
+  // one building never look the same — "4984 Mardel Ave Unit 2", "… Upstairs".
+  const UNIT_RE = /^[\s,\-]*((?:unit|apt\.?|apartment|suite|ste\.?|upstairs|downstairs|upper|lower|ground\s*floor|(?:1st|2nd|3rd|4th|first|second|third|top|main)\s*floor|garden\s*level|basement|front|rear|bldg\.?|building)\b(?:\s*(?:unit|#)?\s*(?:\d{1,4}[A-Za-z]?|[A-Za-z])(?=\s|,|$))?|#\s*[\w-]{1,5})/i;
+  if (m) { const u = beforeComma.slice(m[1].length).match(UNIT_RE); if (u) street += ' ' + u[1].trim(); }
+  if (job && job.unit && !street.toLowerCase().includes(String(job.unit).toLowerCase())) street += ' ' + String(job.unit).trim();
+  return street;
 }
 // Job number + street (+ a custom name when it isn't just the job number).
 function jobLabelParts(job) {
@@ -250,7 +256,8 @@ function jobLabelParts(job) {
   const custom = String((job && job.name) || '').replace(num, '').replace(/^[\s\u2014\u2013:\-\u00b7]+/, '').trim();
   const street = jobStreet(job);
   // "707 Karon Dr" as the name + "707 Karon Drive" as the address = same place, show it once
-  const sameHouse = custom && street && custom.split(/\s+/)[0] === street.split(/\s+/)[0];
+  // UNIT_V1: same house number but a different unit ("4984 Mardel Ave · Upstairs") still shows
+  const sameHouse = custom && street && (custom.toLowerCase() === street.toLowerCase() || street.toLowerCase().startsWith(custom.toLowerCase()));
   return [street, sameHouse ? '' : custom].filter(Boolean).join(' \u00b7 ');
 }
 // JOBNUM_STREET_V1 (Travis 10/17/26): every job number is shown with its
@@ -909,13 +916,7 @@ function renderJobsBoard() {
       // when there's no comma at all), THEN run the street-suffix
       // heuristic on THAT piece too, to also drop any city text still
       // glued onto the street.
-      const streetOnly = (() => {
-        const addr = (job.address || '').trim();
-        if (!addr) return '';
-        const beforeComma = addr.includes(',') ? addr.split(',')[0].trim() : addr;
-        const suffixMatch = beforeComma.match(/^(.*?\b(?:St|Street|Ave|Avenue|Dr|Drive|Ct|Court|Ln|Lane|Rd|Road|Blvd|Boulevard|Way|Pl|Place|Cir|Circle|Pkwy|Parkway|Ter|Terrace|Trl|Trail|Loop|Hwy|Highway)\.?)\b/i);
-        return suffixMatch ? suffixMatch[1] : beforeComma;
-      })();
+      const streetOnly = jobStreet(job); // UNIT_V1: one rule everywhere (keeps the unit)
       card.innerHTML = `
         <div class="kt-job-num" style="color:${col.color}">${esc(jobNumSt(job)||job.name||'')}</div>
         ${statusBadge}
