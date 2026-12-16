@@ -36568,9 +36568,16 @@ function rwExterior() {
       q('weed', 'Weed killer?', 'How many jugs?', c => [M('Landscaping Spectracide Weed and Grass Killer 128 oz. Ready-to-Use Sprayer', c.weedQ)]),
       amt('mailbox', 'Mailbox / house numbers?', 'Mailbox / house numbers')
     ]},
-    { id: 'extWindows', label: 'Windows', gate: 'Exterior windows or screens?', steps: [
+    { id: 'extWindows', label: 'Windows', gate: 'Windows — replace, repair, glass, balancers or screens?', steps: [
       q('extWindow', 'Replace windows?', 'How many windows?', c => [A('Window (enter cost per window on the estimate)', 0), L('Labor to install Window', c.extWindowQ)]),
-      q('extScreens', 'Window screens?', 'How many screens?', c => [M('Window Screen Frame Kit', c.extScreensQ), S('Window Screen Material', c.extScreensQ)])
+      // WINDOW_REPAIR_V1 (Travis 12/16/26): repair options, not just replace
+      amt('winBalance', 'Window balancers (sash won\'t stay up / spring balances)?', 'Window sash balancers (materials + labor)'),
+      amt('winGlass', 'Glass replacement (broken, cracked or foggy glass)?', 'Window glass / insulated glass unit replacement (materials + labor)'),
+      amt('winHardware', 'Window hardware (locks, cranks, operators, tilt latches)?', 'Window hardware repair (materials + labor)'),
+      amt('winGlaze', 'Re-glaze or re-caulk windows?', 'Window glazing / caulking'),
+      q('extScreens', 'New window screens (frame + screen)?', 'How many screens?', c => [M('Window Screen Frame Kit', c.extScreensQ), S('Window Screen Material', c.extScreensQ)]),
+      amt('winRescreen', 'Re-screen existing screens (new mesh, keep frame)?', 'Re-screen window screens (materials + labor)'),
+      amt('patioScreen', 'Patio / sliding screen door?', 'Patio sliding screen door (materials + labor)')
     ]}
   ];
 }
