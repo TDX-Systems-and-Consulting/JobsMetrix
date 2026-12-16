@@ -83,6 +83,11 @@ Turn in every receipt the same day.
 ### Estimates
 - Open the job → 📋 Estimate tab. Smart Add picks catalog items by room / trade. Job Standards lines (dumpster, trash-out, cleaning, Job Setup & Protection, Permit Coordination, permit, design fee) are added automatically on JTXD estimates.
 - A proposal can't be sent while the job is under the 5% Go/No-Go line or is missing a standard line; the estimate shows what to fix.
+### Subcontractors on an estimate
+- Contractors = our own crews (paid from labor). Outside trades we hire for a job (plumber, electrician, HVAC, countertops...) are Vendors with Type "Subcontractor".
+- On the estimate, add the line with Cost Type "Subcontractor", then pick the sub in "Which subcontractor?" (or "＋ Add a new subcontractor…"). Enter their quote as the Unit Cost; the markup is added like materials.
+- When the customer signs, the office gets a to-do to call that sub, with their phone, the scope and the budget.
+- Pay a subcontractor with a Vendor bill on that vendor. Crew (Contractor) Payments in Financials are only for our own crews.
 ### Receipts (office)
 - Each receipt on a job has: Log as materials, Mark reconciled, Not for this job → company expense, and (Travis and the Office Manager only) ↪ Wrong job? Move to another job.
 ### Subcontractor payments

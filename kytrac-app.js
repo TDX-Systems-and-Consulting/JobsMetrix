@@ -3688,7 +3688,7 @@ function paintJobMoney(job, b) {
   put('fbarCostComplete', ready ? fmt(totalCost) : wait, undefined,
     ready ? `Materials ${fmt(tm.materialsCostReal)} + labor ${fmt(tm.realLaborCost)}${info.subFromEstimate ? ' (60% of labor billed — no sub amounts entered yet)' : ''}` : '');
   put('fbarSpentToDate', ready ? fmt(spent) : wait, '#f59e0b',
-    ready ? `Vendor bills paid ${fmt(info.billsPaid || 0)} + receipts & materials purchases ${fmt(info.expenses || 0)} + sub payments ${fmt(info.subPaymentsTotal || 0)}${info.hourlyLabor ? ' + hourly labor ' + fmt(info.hourlyLabor) : ''}` : '');
+    ready ? `Vendor bills paid ${fmt(info.billsPaid || 0)} + receipts & materials purchases ${fmt(info.expenses || 0)} + crew payments ${fmt(info.subPaymentsTotal || 0)}${info.hourlyLabor ? ' + hourly labor ' + fmt(info.hourlyLabor) : ''}` : '');
   put('fbarLeftToSpend', ready ? fmt(left) : wait, undefined, ready ? 'Total Job Cost minus Spent to Date' : '');
   const profit = ready ? tm.retainedEarnings : null;
   const pct = ready ? tm.reOfRevenuePct * 100 : null;
@@ -13933,15 +13933,15 @@ async function cashSinceStart(job, start) {
   const after = d => d && d >= start;
   if (inv) inv.forEach(d => { const x = d.data(); const a = Number(x.amtPaid) || 0; receivedAll += a; if (after(_cashDay(x.paidDate))) received += a; });
   if (cos) cos.forEach(d => { const c = d.data(); if (c.invoiceId) return; const a = Number(c.amtPaid) || 0; receivedAll += a; if (after(_cashDay(c.paidDate))) received += a; });
-  const parts = { 'Receipts & expenses': 0, 'Sub payments paid': 0, 'Vendor bills paid': 0 };
-  const partsAll = { 'Receipts & expenses': 0, 'Sub payments paid': 0, 'Vendor bills paid': 0 };   // JOB_TRUE_V1: start to finish
+  const parts = { 'Receipts & expenses': 0, 'Crew pay paid': 0, 'Vendor bills paid': 0 };
+  const partsAll = { 'Receipts & expenses': 0, 'Crew pay paid': 0, 'Vendor bills paid': 0 };   // JOB_TRUE_V1: start to finish
   const logged = new Set();
   if (exp) exp.forEach(d => { const x = d.data(); if (x.receiptId) logged.add(x.receiptId); partsAll['Receipts & expenses'] += Number(x.amount) || 0; if (after(_cashDay(x.date) || _cashDay(x.createdAt))) parts['Receipts & expenses'] += Number(x.amount) || 0; });
   if (rcpt) rcpt.forEach(d => { const r = d.data(); if (logged.has(d.id) || r.expenseId) return; partsAll['Receipts & expenses'] += Number(r.amount) || 0; if (after(_cashDay(r.date) || _cashDay(r.createdAt))) parts['Receipts & expenses'] += Number(r.amount) || 0; });
   // Cash basis: an "Agreed" sub payment is owed, not spent. It counts the day it's marked Paid.
   // The payment's own date is the day the money went out (Riverwood's were marked Paid
   // weeks after the bank sent them); fall back to the day it was marked Paid.
-  if (pays) pays.forEach(d => { const p = d.data(); if (p.status !== 'Paid') return; partsAll['Sub payments paid'] += Number(p.amount) || 0; if (after(_cashDay(p.date) || _cashDay(p.paidDate) || _cashDay(p.updatedAt))) parts['Sub payments paid'] += Number(p.amount) || 0; });
+  if (pays) pays.forEach(d => { const p = d.data(); if (p.status !== 'Paid') return; partsAll['Crew pay paid'] += Number(p.amount) || 0; if (after(_cashDay(p.date) || _cashDay(p.paidDate) || _cashDay(p.updatedAt))) parts['Crew pay paid'] += Number(p.amount) || 0; });
   try {
     const vSnap = await coll('vendors').get();
     await Promise.all(vSnap.docs.map(v => v.ref.collection('bills').where('jobId', '==', job.id).get().then(b => b.forEach(d => {
@@ -19407,8 +19407,10 @@ function loadVendors() {
   coll('vendors').orderBy('name').onSnapshot(snap => {
     allVendors = [];
     snap.forEach(doc => allVendors.push({ id: doc.id, ...doc.data() }));
+    window._vendorsLive = true;
     renderVendors();
     updateVendorBadge();
+    if (document.getElementById('estItemSubWrap')?.style.display === '') fillEstSubVendorSelect(document.getElementById('estItemSubVendor')?.value); // SUBS_AS_VENDORS_V1
   }, () => {});
 }
 
@@ -19474,6 +19476,7 @@ function renderVendors() {
         <div style="flex:1;min-width:0">
           <div style="font-weight:800;font-size:.95rem;color:var(--text)">${esc(v.name||'')}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
+            <span class="vendor-trade-badge" style="${vendorKind(v)==='Subcontractor'?'background:rgba(168,85,247,.15);color:#a855f7;border-color:rgba(168,85,247,.35)':''}">${esc(vendorKind(v))}</span>
             <span class="vendor-trade-badge">${esc(v.trade||'')}</span>
             <span style="font-size:.7rem;font-weight:700;color:${sColor}">${v.status||'Active'}</span>
           </div>
@@ -19618,6 +19621,43 @@ function switchVendorTab(tab, btn) {
   }
 }
 
+// ── SUBS_AS_VENDORS_V1 (Travis 12/16/26) ──
+// Contractors = our own crews. Vendors have a Type: Subcontractor (outside
+// trade we hire for a job), Supplier, Permits & City, Other. Vendors saved
+// before this have no Type; it is guessed until someone saves one.
+function vendorKind(v) {
+  if (!v) return 'Other';
+  if (v.kind) return v.kind;
+  const n = String(v.name || '').toLowerCase(), t = String(v.trade || '');
+  if (/\b(city|village|county|permit|township)\b/.test(n)) return 'Permits & City';
+  if (t === 'Supplier' || /lowe'?s|home depot|menards|amazon|sherwin|lumber|supply|supplies|wayfair|harbor freight|carpet one|ready ?mix|rental|far below|floor ?(and|&) ?decor|prosource|ferguson|abc supply/.test(n)) return 'Supplier';
+  return 'Subcontractor';
+}
+window.vendorKind = vendorKind;
+function subVendors() { return (allVendors || []).filter(v => vendorKind(v) === 'Subcontractor' && v.status !== 'Inactive').sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))); }
+function fillEstSubVendorSelect(selectedId) {
+  const sel = document.getElementById('estItemSubVendor'); if (!sel) return;
+  if (!window._vendorsLive && !window._vendorsLoading) { window._vendorsLoading = true; loadVendors(); }
+  const opts = subVendors().map(v => `<option value="${esc(v.id)}"${v.id === selectedId ? ' selected' : ''}>${esc(v.name || '')}${v.trade && v.trade !== 'Other' ? ' — ' + esc(v.trade) : ''}${v.phone ? ' · ' + esc(v.phone) : ''}</option>`).join('');
+  sel.innerHTML = `<option value="">— Pick the subcontractor —</option>${opts}<option value="__new">＋ Add a new subcontractor…</option>`;
+  if (selectedId && !subVendors().some(v => v.id === selectedId)) sel.value = '';
+}
+function syncEstSubWrap(selectedId) {
+  const wrap = document.getElementById('estItemSubWrap'); if (!wrap) return;
+  const isSub = document.getElementById('estItemCostType')?.value === 'Subcontractor';
+  wrap.style.display = isSub ? '' : 'none';
+  if (isSub) fillEstSubVendorSelect(selectedId != null ? selectedId : document.getElementById('estItemSubVendor')?.value);
+}
+function estSubVendorChange(sel) {
+  if (sel.value !== '__new') return;
+  sel.value = '';
+  window._vendorKindPreset = 'Subcontractor';
+  window._afterVendorSave = id => { fillEstSubVendorSelect(id); };
+  openVendorModal();
+  const vm = document.getElementById('vendorModal'); if (vm) vm.style.zIndex = 10060;
+}
+Object.assign(window, { estSubVendorChange, syncEstSubWrap });
+
 // ── Vendor CRUD ──
 function openVendorModal(id) {
   const v = id ? allVendors.find(x => x.id === id) : null;
@@ -19630,6 +19670,7 @@ function openVendorModal(id) {
   setVal('vendorInsExp', v?.insExp); setVal('vendorAddress', v?.address);
   setVal('vendorNotes', v?.notes); setVal('vendorRate', v?.rate);
   document.getElementById('vendorTrade').value = v?.trade || 'General Labor';
+  { const k = document.getElementById('vendorKind'); if (k) { k.value = v ? vendorKind(v) : (window._vendorKindPreset || 'Subcontractor'); } window._vendorKindPreset = null; }
   document.getElementById('vendorStatus').value = v?.status || 'Active';
   document.getElementById('vendorPayTerms').value = v?.payTerms || 'Net 30';
   document.getElementById('deleteVendorBtn').style.display = v ? 'inline-flex' : 'none';
@@ -19643,6 +19684,7 @@ function saveVendor() {
   const id = document.getElementById('vendorId')?.value;
   const data = {
     name, trade: document.getElementById('vendorTrade')?.value,
+    kind: document.getElementById('vendorKind')?.value || 'Subcontractor',
     status: document.getElementById('vendorStatus')?.value,
     contact: document.getElementById('vendorContact')?.value.trim() || '',
     phone: document.getElementById('vendorPhone')?.value.trim() || '',
@@ -19659,7 +19701,11 @@ function saveVendor() {
   const col = coll('vendors');
   const promise = id ? col.doc(id).update(data)
     : col.add({ ...data, companyId: currentCompanyId, createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdBy: conCurrentUser?.email||'' });
-  promise.then(() => kClose('vendorModal')).catch(e => alert('Error: ' + e.message));
+  promise.then(ref => {
+    kClose('vendorModal');
+    const cb = window._afterVendorSave; window._afterVendorSave = null;
+    if (cb) { const newId = id || (ref && ref.id); if (newId && !allVendors.some(x => x.id === newId)) allVendors.push({ id: newId, ...data }); cb(newId); }
+  }).catch(e => alert('Error: ' + e.message));
 }
 
 function deleteVendor() {
@@ -23310,7 +23356,7 @@ function drawJobsPnL(el) {
           <div>Materials billed / labor billed: <strong>${pnlMoney(tm.materialsPrice)} / ${pnlMoney(tm.laborPrice)}</strong></div>
           <div>Receipts / materials purchases: <strong>${pnlMoney(info.expenses)}</strong>${info.receiptsUnlogged ? ` <span class="muted">(incl. ${pnlMoney(info.receiptsUnlogged)} not yet logged)</span>` : ''}</div>
           <div>Vendor bills paid: <strong>${pnlMoney(info.billsPaid)}</strong></div>
-          <div>Sub payments entered: <strong>${pnlMoney(info.subPaymentsTotal)}</strong></div>
+          <div>Crew (contractor) payments entered: <strong>${pnlMoney(info.subPaymentsTotal)}</strong></div>
           <div>Sub agreed amounts: <strong>${info.subFromEstimate ? 'none — using 60% of labor' : pnlMoney(info.subCommitted)}</strong></div>
           ${info.hourlyLabor ? `<div>Hourly labor: <strong>${pnlMoney(info.hourlyLabor)}</strong></div>` : ''}
           ${isCoreTenant() ? '' : `<div>Jason (6+2+2): <strong>${pnlMoney(tm.jasonTotal)}</strong></div>`}
@@ -30105,6 +30151,7 @@ function openAddEstItemModal(itemId, groupId, subgroupId, subSubgroupId) {
         setVal('estItemQty', draft.qty);
         setVal('estItemUnit', draft.unit);
         document.getElementById('estItemCostType').value = draft.costType || 'Labor';
+        syncEstSubWrap('');
         setVal('estItemUnitCost', draft.unitCost);
         setVal('estItemMarkup', draft.markup);
         setVal('estItemUnitPrice', draft.unitPrice);
@@ -30124,6 +30171,7 @@ function openAddEstItemModal(itemId, groupId, subgroupId, subSubgroupId) {
     setVal('estItemQty', item?.qty || 1);
     setVal('estItemUnit', item?.unit || 'ea');
     document.getElementById('estItemCostType').value = item?.costType || 'Labor';
+    syncEstSubWrap(item?.subVendorId || '');
     setVal('estItemUnitCost', item?.unitCost || '');
     setVal('estItemMarkup', markup);
     setVal('estItemNotes', item?.notes || '');
@@ -30233,6 +30281,7 @@ function onEstItemCostTypeChange() {
   if (markupEl) {
     markupEl.value = getDefaultMarkupForCostType(costType);
   }
+  syncEstSubWrap();
   calcEstItemPreview();
 }
 window.onEstItemCostTypeChange = onEstItemCostTypeChange;
@@ -30333,6 +30382,9 @@ function saveEstItem() {
     unitCost,
     markup,
     unitPrice,
+    // SUBS_AS_VENDORS_V1: which subcontractor this line is for
+    subVendorId: (document.getElementById('estItemCostType')?.value === 'Subcontractor' && document.getElementById('estItemSubVendor')?.value) || '',
+    subVendorName: (document.getElementById('estItemCostType')?.value === 'Subcontractor' && (allVendors.find(v => v.id === document.getElementById('estItemSubVendor')?.value) || {}).name) || '',
     phase: document.getElementById('estItemPhase')?.value || '',
     notes: document.getElementById('estItemNotes')?.value.trim() || '',
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()

@@ -2576,8 +2576,56 @@ exports.proposalAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'X
     const before = change.before.exists ? change.before.data() : {};
     const after = change.after.data();
     if (after.status !== 'approved' || before.status === 'approved') return null;
+    try { await proposalSubCallTodos(companyId, jobId, change.after.ref); } catch (e) { console.error('sub call todos', e.message); }
     return proposalDepositInvoice(companyId, jobId, proposalId, change.after.ref, after, false);
   });
+// SUBS_AS_VENDORS_V1 (Travis 12/16/26): when the customer signs, the office
+// gets one to-do per subcontractor on the estimate — who to call, their phone,
+// the scope lines and what we budgeted — so the sub gets booked.
+async function proposalSubCallTodos(companyId, jobId, propRef) {
+  const db = admin.firestore();
+  const claimed = await db.runTransaction(async tx => {
+    const s = await tx.get(propRef); const d = s.data() || {};
+    if (d.subCallTodosAt) return false;
+    tx.update(propRef, { subCallTodosAt: Date.now() }); return true;
+  });
+  if (!claimed) return;
+  const jobRef = db.collection('companies').doc(companyId).collection('jobs').doc(jobId);
+  const job = (await jobRef.get()).data() || {};
+  const items = [];
+  const walk = async ref => {
+    const [it, sg] = await Promise.all([ref.collection('items').get(), ref.collection('subgroups').get()]);
+    it.forEach(d => items.push(d.data()));
+    for (const d of sg.docs) await walk(d.ref);
+  };
+  for (const g of (await jobRef.collection('estimateGroups').get()).docs) await walk(g.ref);
+  const subs = items.filter(i => i.costType === 'Subcontractor' && (Number(i.qty) || 0) !== 0);
+  if (!subs.length) return;
+  const byVendor = {};
+  subs.forEach(i => { const k = i.subVendorId || ''; (byVendor[k] = byVendor[k] || []).push(i); });
+  const street = String(job.address || '').split(',')[0];
+  const jobLabel = (job.jobNumber || '') + (street ? ' · ' + street : '');
+  const money = n => '$' + (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const today = new Date().toISOString().split('T')[0];
+  for (const [vid, lines] of Object.entries(byVendor)) {
+    let v = {};
+    if (vid) { const vs = await db.collection('companies').doc(companyId).collection('vendors').doc(vid).get(); v = vs.exists ? vs.data() : {}; }
+    const name = v.name || lines[0].subVendorName || '';
+    const cost = lines.reduce((t, i) => t + (Number(i.qty) || 1) * (Number(i.unitCost) || 0), 0);
+    const scope = lines.map(i => i.desc).filter(Boolean).slice(0, 4).join('; ');
+    const text = name
+      ? `📞 Call ${name}${v.phone ? ' (' + v.phone + ')' : ''} to book them for ${jobLabel} — ${scope}. Budgeted ${money(cost)}.`
+      : `📞 Pick and call a subcontractor for ${jobLabel} — ${scope}. Budgeted ${money(cost)}. (No sub was chosen on the estimate.)`;
+    await db.collection('companies').doc(companyId).collection('todos').add({
+      text, priority: 'high', dueDate: today, jobId, jobName: job.name || jobLabel, assignee: '', assigneeName: '',
+      hat: 'office', done: false, companyId, createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdBy: 'customer-portal', source: 'sub_call', subVendorId: vid || '', subVendorPhone: v.phone || '',
+    });
+  }
+  await jobRef.collection('logs').add({ date: today, type: 'todo_created', userName: 'Proposal signed (auto)', companyId, jobId,
+    notes: `Customer signed — ${Object.keys(byVendor).length} call-the-sub to-do${Object.keys(byVendor).length === 1 ? '' : 's'} created for the office.`,
+    createdAt: admin.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+}
 // Callable (Owner / Office Manager): run the same thing for a proposal signed
 // before the automation existed, or one that failed.
 exports.proposalDepositInvoiceNow = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'GMAIL_SERVICE_ACCOUNT_KEY', 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'], timeoutSeconds: 120 }).https.onCall(async (data, context) => {
