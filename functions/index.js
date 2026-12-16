@@ -6272,7 +6272,29 @@ exports.jobriAsk = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSe
   const crew = /field technician|team lead/i.test(role);
   const cat = Array.isArray(data && data.catalog) ? data.catalog.slice(0, 30).map(c => ({ name: String(c.name || '').slice(0, 140), trade: String(c.trade || '').slice(0, 40), unit: String(c.unit || '').slice(0, 12), price: crew ? null : (typeof c.price === 'number' ? c.price : null), labor: !!c.laborIncluded, includes: String(c.includes || '').slice(0, 160) })) : [];
   const catText = cat.length ? cat.map(c => `- ${c.name} (${c.trade}${c.unit ? ', per ' + c.unit : ''}${c.price != null ? ', customer price $' + c.price.toFixed(2) + (c.labor ? ' incl. install labor' : '') : ''}${c.includes ? '; includes: ' + c.includes : ''})`).join('\n') : '(no matching catalog items)';
-  const system = `You are JOBRI, the built-in helper inside JobsMetrix, the app JTXD Contracting uses to run its jobs. You help people learn how to do things in the app.
+  // JOBRI_TENANT_V1 (Travis 12/16/26): licensed companies (NWI...) get their own
+  // company name and their own people in "Who to ask", and JOBRI is told which
+  // JTXD-only features they don't have.
+  let companyLabel = 'JTXD Contracting', tenantNote = '';
+  if (companyId !== JTXD_COMPANY_ID) {
+    try {
+      const cs = await db.collection('companies').doc(companyId).get();
+      const cd = cs.exists ? cs.data() : {};
+      companyLabel = cd.name || cd.companyName || 'your company';
+      const ts = await db.collection('companies').doc(companyId).collection('team').get();
+      const who = r => ts.docs.map(d => d.data()).filter(m => m.active !== false && !m.platformAdmin && r.test(String(m.role || ''))).map(m => m.name || m.email).filter(Boolean);
+      const own = who(/owner|full access/i), office = who(/office/i), pm = who(/project manager|superintendent/i);
+      tenantNote = `
+
+THIS COMPANY: ${companyLabel}. The guide was written for JTXD Contracting; for this company these overrides win:
+- Never mention JTXD, Julia, Travis, Jason, Shane or Kyle. Use these people instead. Office: ${office.join(', ') || 'the office'}. Owner: ${own.join(', ') || 'the owner'}.${pm.length ? ' Project manager: ' + pm.join(', ') + '.' : ''}
+- Who to ask: app use, accounts, receipts, time corrections, pay questions → the office (${office[0] || 'the office'}). Job questions on site → your team lead${pm.length ? ' or ' + pm[0] : ''}. Anything else → ${own[0] || 'the owner'}.
+- This company does NOT have: Quick Capture / Inbox, Maintenance, Senior Care, ScopeWalk, Job Standards lines or the Go/No-Go line, the Owner Portal, Financial Snapshot, in-app Messages, or tiered bundles. If asked about one, say it isn't turned on for ${companyLabel} and to ask the owner.
+- Estimates use this company's own Cost Catalog in Smart Add. Xactimate import is available on the Estimate tab.
+- Company purchase rules in the guide (who may buy outside a job) are JTXD's: for this company, say to ask the office.`;
+    } catch (e) { console.warn('jobri tenant', e.message); companyLabel = 'your company'; }
+  }
+  const system = `You are JOBRI, the built-in helper inside JobsMetrix, the app ${companyLabel} uses to run its jobs. You help people learn how to do things in the app.
 
 Rules:
 - Answer ONLY from the guide below. Never invent a button, screen, menu item or feature. If the guide doesn't cover it, say you're not sure and tell them who to ask (from "Who to ask").
@@ -6285,7 +6307,7 @@ Rules:
 - Be friendly and encouraging, like a helpful teammate.
 
 GUIDE:
-${JOBRI_GUIDE}
+${JOBRI_GUIDE}${tenantNote}
 
 CATALOG MATCHES (from the company cost catalog, for this question):
 ${catText}`;
