@@ -31374,8 +31374,8 @@ window.logProposalEvent = logProposalEvent;
 
 let _pendingProposalEmail = null;
 
-// STD_LINES_V1: hard Go/No-Go — no proposal goes out on a NO GO job or with a
-// standard line missing.
+// STD_LINES_V1: hard Go/No-Go — no proposal goes out on a NO GO job (or one never given
+// its standard lines). Lines removed on purpose do not block it (STD_ONCE_V1).
 async function sendProposalViaEmail(btn) {
   try {
     const probs = await stdProblems(conCurrentJobId);
@@ -41375,19 +41375,32 @@ async function ensureStdLines(jobId, opts) {
   if (!isJTXDCompany()) return { skipped: 'not JTXD' };
   const job = conJobs.find(j => j.id === jobId); if (!job) return { skipped: 'no job' };
   if (!opts.force && !STD_UNSIGNED.includes(job.status || '')) return { skipped: 'signed' };
-  const gRef = await stdGroupRef(jobId, true);
+  // STD_ONCE_V1 (Travis 12/16/26): standard lines are added ONCE per job. If someone
+  // removes one (no permit needed, etc.) it stays removed; "Add back" in the Job
+  // Standards panel is the only way it returns. Jobs seeded before this fix count
+  // as seeded if they already have the Job Standards group.
+  const existing = await stdGroupRef(jobId, false);
+  const seeded = !!job.stdSeeded || !!existing;
+  if (seeded && !opts.only) {
+    if (!job.stdSeeded) { job.stdSeeded = true; coll('jobs').doc(jobId).update({ stdSeeded: true }).catch(() => {}); }
+    if (existing) await stdUpdatePermit(jobId, existing);
+    return { added: 0, seeded: true };
+  }
+  const gRef = existing || await stdGroupRef(jobId, true);
   const itSnap = await gRef.collection('items').get();
   const have = {}; itSnap.forEach(d => { const x = d.data(); if (x.stdKey) have[x.stdKey] = { ref: d.ref, ...x }; });
   const defs = stdLineDefs(job);
   let added = 0, order = itSnap.size;
   for (const d of defs) {
     if (have[d.key]) continue;
+    if (opts.only && !opts.only.includes(d.key)) continue;
     await gRef.collection('items').add({ desc: d.desc, qty: d.qty, unit: d.unit, costType: d.costType, unitCost: d.unitCost, markup: d.markup, unitPrice: d.unitPrice,
       isFee: !!d.isFee, stdKey: d.key, std: true, notes: '', order: order++, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
     added++;
   }
   // Design fee removed if the customer is exempt (Slag LLC, Dyer).
   if (have.design && stdDesignExempt(job) && !have.design.stdWaived) await have.design.ref.update({ qty: 0, stdWaived: true, notes: 'No design fee for this customer' });
+  if (!job.stdSeeded) { job.stdSeeded = true; await coll('jobs').doc(jobId).update({ stdSeeded: true }).catch(() => {}); }
   await stdUpdatePermit(jobId, gRef);
   return { added };
 }
@@ -41415,7 +41428,9 @@ async function stdProblems(jobId) {
   const gRef = await stdGroupRef(jobId, false);
   const have = {};
   if (gRef) (await gRef.collection('items').get()).forEach(d => { const x = d.data(); if (x.stdKey) have[x.stdKey] = x; });
-  stdLineDefs(job).forEach(d => { if (!have[d.key]) out.push('Missing: ' + d.desc); });
+  // STD_ONCE_V1: a removed standard line is a choice, not a problem. Only a job that was
+  // never given its standard lines is blocked.
+  if (!gRef && !job.stdSeeded) stdLineDefs(job).forEach(d => { if (!have[d.key]) out.push('Missing: ' + d.desc); });
   _jmEstCache[jobId] = null;
   const b = await getJobMarginBoth(jobId, true);
   if (b && b.tmE.goNoGo !== 'GO') {
@@ -41452,8 +41467,26 @@ async function stdAfterRender(jobId) {
       <select onchange="stdSetClean('base',this.value)" style="padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--input-bg);color:var(--text)">${Object.keys(KOALA_BASE).map(b => opt(b, cl.base || '3bd/1ba')).join('')}</select>
       ${Object.keys(KOALA_ADD).map(num).join('')}
       <span class="small muted">Koala cost ${fhMoney(stdCleanCost(cl))}</span></div>
+    <div id="stdRemoved" class="small" style="margin-top:6px"></div>
     <div id="stdCheckOut" class="small" style="margin-top:6px"></div></div>`;
+  stdShowRemoved(jobId).catch(() => {});
 }
+// STD_ONCE_V1: list standard lines taken off this job, each with "Add back".
+async function stdShowRemoved(jobId) {
+  const el = document.getElementById('stdRemoved'); if (!el) return;
+  const job = conJobs.find(j => j.id === jobId); if (!job) return;
+  const gRef = await stdGroupRef(jobId, false);
+  const have = {};
+  if (gRef) (await gRef.collection('items').get()).forEach(d => { const x = d.data(); if (x.stdKey) have[x.stdKey] = 1; });
+  const gone = stdLineDefs(job).filter(d => !have[d.key]);
+  el.innerHTML = gone.length ? 'Removed from this job: ' + gone.map(d => `${esc(d.desc)} <button class="btn" style="padding:1px 8px;font-size:.72rem" onclick="stdAddBack('${d.key}',this)">+ Add back</button>`).join(' &nbsp; ') : '';
+}
+async function stdAddBack(key, btn) {
+  if (btn) btn.disabled = true;
+  try { await ensureStdLines(conCurrentJobId, { only: [key], force: true }); loadEstimate(conCurrentJobId); }
+  catch (e) { alert('Could not add it back: ' + e.message); if (btn) btn.disabled = false; }
+}
+window.stdAddBack = stdAddBack;
 async function stdSetClean(k, v) {
   const job = conJobs.find(j => j.id === conCurrentJobId); if (!job) return;
   const cl = Object.assign({}, job.stdClean || {}); cl[k] = k === 'base' ? v : Math.max(0, Number(v) || 0);
