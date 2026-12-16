@@ -19630,7 +19630,7 @@ function vendorKind(v) {
   if (v.kind) return v.kind;
   const n = String(v.name || '').toLowerCase(), t = String(v.trade || '');
   if (/\b(city|village|county|permit|township)\b/.test(n)) return 'Permits & City';
-  if (t === 'Supplier' || /lowe'?s|home depot|menards|amazon|sherwin|lumber|supply|supplies|wayfair|harbor freight|carpet one|ready ?mix|rental|far below|floor ?(and|&) ?decor|prosource|ferguson|abc supply/.test(n)) return 'Supplier';
+  if (t === 'Supplier' || /lowe'?s|home depot|menards|amazon|sherwin|lumber|supply|supplies|wayfair|harbor freight|carpet one|ready ?mix|rental|far below|floor ?(and|&) ?decor|prosource|ferguson|abc supply|hardware|true value|metals|^fuel\b/.test(n)) return 'Supplier';
   return 'Subcontractor';
 }
 window.vendorKind = vendorKind;
