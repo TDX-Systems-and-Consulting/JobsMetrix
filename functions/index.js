@@ -6909,3 +6909,65 @@ exports.quickCaptureFile = functions.runWith({ timeoutSeconds: 60 }).https.onCal
 
 // MAINT_V1 (12/15/26): Maintenance section (service call authorizations + master service agreements)
 Object.assign(exports, require('./maint'));
+
+// HIPSHOT_PRICES_V1 (12/19/26): public, read-only pricing summary for the
+// KYTALYST Hipshot builder (kytalyst.com/hipshot.html). Reads JTXD's own
+// estimates with the Admin SDK and returns ONLY aggregated customer prices
+// (kitchen/bath package totals, installed $/sf rates) — no job names,
+// addresses, costs or margins. The company is fixed here on purpose: this
+// endpoint must never accept a company id, or it would expose other
+// tenants' pricing. Cached in Firestore for 24h. No rules change needed.
+const HIPSHOT_COMPANY_ID = 'mtOiSAzppjVbxKdHRJBH';   // JTXD Contracting
+const HIPSHOT_TTL_MS = 24 * 3600e3;
+const HIPSHOT_ORIGINS = ['https://kytalyst.com', 'https://www.kytalyst.com'];
+let hipshotMem = null;
+async function hipshotCompute(db) {
+  const { summarize } = require('./hipshot-prices');
+  const co = db.collection('companies').doc(HIPSHOT_COMPANY_ID);
+  const jobSnap = await co.collection('jobs').get();
+  const jobDocs = jobSnap.docs.filter(d => !d.data().archived);
+  const readJob = async jobDoc => {
+    const groupsSnap = await jobDoc.ref.collection('estimateGroups').get();
+    const groups = await Promise.all(groupsSnap.docs.map(async g => {
+      const gd = g.data();
+      const [direct, subs] = await Promise.all([g.ref.collection('items').get(), g.ref.collection('subgroups').get()]);
+      const items = direct.docs.map(d => d.data());
+      const subItems = await Promise.all(subs.docs.map(s => s.ref.collection('items').get()));
+      subItems.forEach(snap => snap.docs.forEach(d => items.push(d.data())));
+      return { name: gd.name || '', stdGroup: !!gd.stdGroup, items };
+    }));
+    return { groups };
+  };
+  const jobs = [];
+  for (let i = 0; i < jobDocs.length; i += 10) {   // 10 jobs at a time
+    jobs.push(...await Promise.all(jobDocs.slice(i, i + 10).map(readJob)));
+  }
+  return summarize(jobs);
+}
+exports.hipshotPrices = functions.runWith({ timeoutSeconds: 120, memory: '512MB', maxInstances: 3 }).https.onRequest(async (req, res) => {
+  const origin = req.get('Origin') || '';
+  if (HIPSHOT_ORIGINS.includes(origin)) res.set('Access-Control-Allow-Origin', origin);
+  res.set('Vary', 'Origin');
+  res.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  if (req.method === 'OPTIONS') return res.status(204).send('');
+  if (req.method !== 'GET') return res.status(405).send('GET only');
+  res.set('Cache-Control', 'public, max-age=3600');
+  const db = admin.firestore();
+  const cacheRef = db.collection('companies').doc(HIPSHOT_COMPANY_ID).collection('settings').doc('hipshotPricesCache');
+  try {
+    const now = Date.now();
+    if (hipshotMem && now - hipshotMem.at < HIPSHOT_TTL_MS) return res.status(200).json(hipshotMem.data);
+    const cached = await cacheRef.get();
+    if (cached.exists && now - (cached.data().at || 0) < HIPSHOT_TTL_MS) {
+      hipshotMem = { at: cached.data().at, data: cached.data().data };
+      return res.status(200).json(hipshotMem.data);
+    }
+    const data = await hipshotCompute(db);
+    hipshotMem = { at: now, data };
+    await cacheRef.set({ at: now, data }).catch(e => console.warn('hipshot cache write', e.message));
+    return res.status(200).json(data);
+  } catch (e) {
+    console.error('hipshotPrices failed:', e.message);
+    return res.status(500).json({ error: 'Pricing unavailable' });
+  }
+});
