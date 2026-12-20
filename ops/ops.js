@@ -268,7 +268,7 @@ function renderToday() {
   const others = allTeamMembers.filter(m => m.email).map(m => `<option value="${esc(m.email)}"${(m.email || '').toLowerCase() === (conCurrentUser.email || '').toLowerCase() ? ' selected' : ''}>${esc(m.name || m.email)}</option>`).join('');
   page.innerHTML = `
     <div style="max-width:1200px;margin:0 auto">
-      <div style="font-size:1.4rem;font-weight:900;margin:6px 0 2px">Good ${now.getHours() < 12 ? 'morning' : now.getHours() < 17 ? 'afternoon' : 'evening'}, ${esc((myName() || '').split(' ')[0])} 💗</div>
+      <div style="font-size:1.4rem;font-weight:900;margin:6px 0 2px">Good ${now.getHours() < 12 ? 'morning' : now.getHours() < 17 ? 'afternoon' : 'evening'}, ${esc((myName() || '').split(' ')[0])}</div>
       <div class="muted small" style="margin-bottom:14px">${now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} · ${list.length} open to-do${list.length === 1 ? '' : 's'}</div>
       <div class="grid2">
         <div>

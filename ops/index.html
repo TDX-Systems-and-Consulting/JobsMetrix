@@ -20,6 +20,8 @@
     background: rgba(35,21,58,.85); position: sticky; top: 0; z-index: 10; backdrop-filter: blur(8px); }
   .logo { font-weight: 900; font-size: 1.15rem; letter-spacing: .02em;
     background: linear-gradient(90deg, var(--purple), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .mark { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, var(--purple), var(--pink)); color: #fff; font-weight: 900; font-size: .78rem; letter-spacing: .04em; }
   .who { margin-left: auto; font-size: .8rem; color: var(--muted); text-align: right; }
   nav { display: flex; gap: 6px; padding: 10px 18px; flex-wrap: wrap; }
   .kt-nav-item { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card);
@@ -54,12 +56,12 @@
 </head>
 <body>
   <header>
-    <div class="logo">💜 OpsMetrix</div>
+    <div class="brand"><span class="mark">OM</span><span class="logo">OpsMetrix</span></div>
     <div class="small muted">the office, synced with JobsMetrix</div>
     <div class="who" id="who"></div>
   </header>
   <div id="signin" class="kt-card" style="display:none">
-    <div class="logo" style="font-size:1.6rem;margin-bottom:8px">💜 OpsMetrix</div>
+    <div class="brand" style="justify-content:center;margin-bottom:10px"><span class="mark">OM</span><span class="logo" style="font-size:1.6rem">OpsMetrix</span></div>
     <div class="muted" style="margin-bottom:20px">Sign in with the same Google account you use for JobsMetrix.</div>
     <button class="btn-amber" style="padding:12px 24px;font-size:1rem" onclick="opsSignIn()">Sign in with Google</button>
     <div id="signinMsg" class="small" style="color:#fda4af;margin-top:14px"></div>
@@ -80,7 +82,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-functions-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-  <script src="ops.js?v=202612200830"></script>
+  <script src="ops.js?v=202612200840"></script>
   <script src="../bills.js?v=202612200830"></script>
 </body>
 </html>
