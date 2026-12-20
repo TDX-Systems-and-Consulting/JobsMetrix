@@ -163,6 +163,8 @@ function opsTab(key, btn) {
   if (btn) btn.classList.add('active');
   document.getElementById('ktPageToday').style.display = key === 'today' ? '' : 'none';
   document.getElementById('ktPageBills').style.display = key === 'bills' ? '' : 'none';
+  document.getElementById('ktPageJobMoney').style.display = key === 'jobmoney' ? '' : 'none';
+  if (key === 'jobmoney' && typeof renderJobMoney === 'function') renderJobMoney();
   if (key === 'bills' && typeof renderBillsToPay === 'function') renderBillsToPay();
   if (key === 'today') renderToday();
 }
