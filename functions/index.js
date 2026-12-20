@@ -1464,7 +1464,7 @@ async function syncInvoiceToQbo(companyId, jobId, invoiceId) {
 // the "Check QuickBooks for payments" button. No Intuit webhook setup
 // needed. Payments recorded here set qbLastSyncedAmtPaid too, so the
 // push in syncInvoiceToQbo never sends them back to QuickBooks twice.
-const QBO_PULL_EARLY_STATUSES = ['New Lead', 'Appointment Set', 'Building Estimate', 'Submitted', 'Awaiting Deposit'];
+const QBO_PULL_EARLY_STATUSES = ['New Lead', 'Appointment Set', 'Needs Estimate', 'Building Estimate', 'Submitted', 'Awaiting Deposit'];
 
 // QBO_INVOICE_IMPORT_V1 (2026-10-14). Travis makes most invoices directly
 // in QuickBooks, not in JOBSMETRIX, so the payment pull below (which only
@@ -4267,9 +4267,10 @@ async function runSLATriggers(db, companyId) {
     } catch(e) { console.warn('PlannerXD push failed:', e.message); }
   };
 
-  const createTodo = async (jobId, jobName, text, priority, assignees, slaKey, hat) => {
+  const createTodo = async (jobId, jobName, text, priority, assignees, slaKey, hat, extra) => {
     if (await slaExists(slaKey)) return;
     await todosRef.add({
+      ...(extra || {}),
       text,
       jobId,
       jobName,
@@ -4300,6 +4301,30 @@ async function runSLATriggers(db, companyId) {
 
     if (job.archived) continue;
     if (['Closed Completed', 'Closed Lost'].includes(status)) continue;
+
+    // NEEDS_ESTIMATE_V1 (Travis 12/20/26): a verbal yes needs its estimate
+    // started, then the proposal emailed. A fresh to-do every 48 hours until
+    // the job moves on (starting the estimate moves it to Building Estimate;
+    // emailing the proposal moves it to Submitted). The older reminder for the
+    // same job is closed when a new one is made or the job moves on.
+    const nagGroups = [
+      { status: 'Needs Estimate', group: `${jobId}_needs_est`, priority: 'med',
+        text: d => `Start the estimate: ${jobName} said yes ${d} days ago` },
+      { status: 'Building Estimate', group: `${jobId}_build_est`, priority: 'high',
+        text: d => `🚨 Finish and email the proposal: ${jobName} (estimate started ${d} days ago)` },
+    ];
+    for (const g of nagGroups) {
+      const days = status === g.status ? daysSince(job.statusDate) : null;
+      const win = days !== null && days >= 2 ? Math.floor(days / 2) : null;
+      const key = win !== null ? `${g.group}_w${win}` : null;
+      try {
+        const open = await todosRef.where('slaGroup', '==', g.group).where('done', '==', false).get();
+        for (const d of open.docs) {
+          if (d.data().slaKey !== key) await d.ref.update({ done: true, autoClosed: true, completedAt: admin.firestore.FieldValue.serverTimestamp(), completedBy: 'JOBSMETRIX (auto)' });
+        }
+      } catch (e) { console.warn('nag cleanup', e.message); }
+      if (key) await createTodo(jobId, jobName, g.text(days), g.priority, salesOwners, key, 'sales', { slaGroup: g.group, urgent: g.priority === 'high' });
+    }
 
     // Estimate SLA
     if (status === 'Submitted') {

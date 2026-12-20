@@ -824,7 +824,7 @@ function colTotalsHtml(jobs, color, colLabel) {
     paid += got;
     // A job past the proposal stage is sold: use its signed price, or its
     // estimate price when no contract price was ever entered.
-    const sold = !['New Lead', 'Appointment Set', 'Building Estimate', 'Submitted', 'Closed Lost'].includes(j.status);
+    const sold = !['New Lead', 'Appointment Set', 'Needs Estimate', 'Building Estimate', 'Submitted', 'Closed Lost'].includes(j.status);
     const signed = (Number(getJobValue(j)) || 0) || (sold ? (Number(j.estPrice) || 0) : 0);
     if (sold) soldCount++;
     if (signed > 0) {
@@ -848,7 +848,7 @@ function colTotalsHtml(jobs, color, colLabel) {
 // cut clutter (remembered on this device); everyone else sees the old
 // layout with the sections labeled.
 const JOB_BOARD_SECTIONS = [
-  { key: 'sales',   label: 'Sales',      color: '#f97316', statuses: ['New Lead', 'Appointment Set', 'Building Estimate', 'Submitted', 'Awaiting Deposit'] },
+  { key: 'sales',   label: 'Sales',      color: '#f97316', statuses: ['New Lead', 'Appointment Set', 'Needs Estimate', 'Building Estimate', 'Submitted', 'Awaiting Deposit'] },
   { key: 'ops',     label: 'Operations', color: '#3b82f6', statuses: ['To Be Scheduled', 'Permitting', 'Scheduled', 'In Progress', 'Customer Inspection', 'Inspection Pending'] },
   // JOB_SECTIONS_V2 (10/22/26): Complete – Awaiting Final Payment belongs to Finance
   { key: 'finance', label: 'Finance',    color: '#7c3aed', statuses: ['Complete', 'Closed Completed', 'Closed Lost'] },
@@ -1327,6 +1327,7 @@ const STATUS_MIGRATION_MAP = {
 const KYTRAC_STATUSES = [
   {name:'New Lead',           color:'#f97316', group:'estimates'},
   {name:'Appointment Set',    color:'#f97316', group:'estimates'},
+  {name:'Needs Estimate',     color:'#a3e635', group:'estimates'}, // NEEDS_ESTIMATE_V1: verbal yes, estimate not started
   {name:'Building Estimate',  color:'#d97706', group:'estimates'},
   {name:'Submitted',          color:'#d97706', group:'estimates'},
   {name:'Awaiting Deposit',   color:'#16a34a', group:'estimates'}, // DEPOSIT_COL_V1: signed, waiting on the deposit
@@ -1350,6 +1351,7 @@ const KYTRAC_STATUSES = [
 const KANBAN_COLUMNS = [
   {label:'New Lead',          color:'#f97316', statuses:['New Lead'],           dropStatus:'New Lead',          group:'estimates', hidden:false},
   {label:'Appointment Set',   color:'#f97316', statuses:['Appointment Set'],     dropStatus:'Appointment Set',   group:'estimates', hidden:false},
+  {label:'Needs Estimate',    color:'#a3e635', statuses:['Needs Estimate'],      dropStatus:'Needs Estimate',    group:'estimates', hidden:false}, // NEEDS_ESTIMATE_V1
   {label:'Building Estimate', color:'#d97706', statuses:['Building Estimate'],   dropStatus:'Building Estimate', group:'estimates', hidden:false},
   {label:'Submitted',         color:'#d97706', statuses:['Submitted'],           dropStatus:'Submitted',         group:'estimates', hidden:false},
   // DEPOSIT_COL_V1 (Travis 10/22/26): proposal signed, deposit not in yet.
@@ -1374,7 +1376,7 @@ const KANBAN_COLUMNS = [
 // populate it going forward.
 const PIPELINE_BUCKETS = {
   estimates: ['New Lead', 'Appointment Set'],
-  bidding:   ['Building Estimate', 'Submitted', 'Awaiting Deposit'],
+  bidding:   ['Needs Estimate', 'Building Estimate', 'Submitted', 'Awaiting Deposit'],
   approved:  [],
   scheduled: ['To Be Scheduled', 'Permitting', 'Scheduled'],
   inprogress:['In Progress', 'Customer Inspection', 'Inspection Pending'],
@@ -21214,7 +21216,7 @@ function renderPortalJob(job) {
   // Build visual status track
   // Show simplified customer-facing stages
   const customerStages = [
-    { label: 'Estimate', statuses: ['New Lead','Appointment Set','Building Estimate','Submitted','Awaiting Deposit'] },
+    { label: 'Estimate', statuses: ['New Lead','Appointment Set','Needs Estimate','Building Estimate','Submitted','Awaiting Deposit'] },
     { label: 'Scheduled', statuses: ['To Be Scheduled','Permitting','Scheduled'] },
     { label: 'In Progress', statuses: ['In Progress','Customer Inspection','Inspection Pending'] },
     { label: 'Complete', statuses: ['Complete','Closed Completed'] },
@@ -22387,7 +22389,7 @@ function submitPortalSignature(proposalId, jobId, action) {
         // dropped from KYTRAC_STATUSES/KANBAN_COLUMNS.
         // DEPOSIT_COL_V1: signing now lands on Signed – Awaiting Deposit;
         // the deposit being paid moves it on to To Be Scheduled.
-        const PORTAL_STATUS_ORDER = ['New Lead','Appointment Set','Building Estimate','Submitted','Awaiting Deposit'];
+        const PORTAL_STATUS_ORDER = ['New Lead','Appointment Set','Needs Estimate','Building Estimate','Submitted','Awaiting Deposit'];
         jobRef.get().then(snap => {
           if (!snap.exists) return;
           const curIdx = PORTAL_STATUS_ORDER.indexOf(snap.data().status);
@@ -40186,7 +40188,7 @@ window.saveJob = function (openEstimate) {
 // happen; Backlog = signed AND deposit received, the only work that
 // keeps crews busy.
 const PB_SIGNED = ['To Be Scheduled', 'Permitting', 'Scheduled', 'In Progress', 'Customer Inspection', 'Inspection Pending'];
-const PB_BIDS = ['Building Estimate', 'Submitted'];
+const PB_BIDS = ['Needs Estimate', 'Building Estimate', 'Submitted'];
 let _opPipe = null, _opPipeLoading = false;
 
 function opRenderPipeline(body) {
@@ -40674,7 +40676,7 @@ const ES_DICT = {
 // selections / specs / plans
 'Customer Selections':'Selecciones del cliente','Material & finish choices by room — track what the customer picked':'Materiales y acabados por cuarto: lo que eligió el cliente','Selection':'Selección','Design Files':'Archivos de diseño','Upload designs':'Subir diseños','Materials and finishes — pulled from the estimate, broken down by room':'Materiales y acabados del presupuesto, por cuarto','Plans & Blueprints':'Planos','Upload site plans, blueprints, and drawings for the crew':'Sube planos y dibujos para la cuadrilla',
 // statuses
-'New Lead':'Prospecto nuevo','Appointment Set':'Cita agendada','Building Estimate':'Haciendo presupuesto','Submitted':'Enviado','Signed – Awaiting Deposit':'Firmado – esperando anticipo','Awaiting Deposit':'Esperando anticipo','To Be Scheduled':'Por programar','Permitting':'Permisos','Scheduled':'Programado','In Progress':'En proceso','Customer Inspection':'Inspección del cliente','Occupancy Inspection':'Inspección de ocupación','Inspection Pending':'Inspección pendiente','Complete – Awaiting Final Payment':'Terminado – esperando pago final','Complete':'Terminado','Closed Completed':'Cerrado – terminado','Closed Lost':'Cerrado – perdido',
+'New Lead':'Prospecto nuevo','Appointment Set':'Cita agendada','Needs Estimate':'Falta presupuesto','Building Estimate':'Haciendo presupuesto','Submitted':'Enviado','Signed – Awaiting Deposit':'Firmado – esperando anticipo','Awaiting Deposit':'Esperando anticipo','To Be Scheduled':'Por programar','Permitting':'Permisos','Scheduled':'Programado','In Progress':'En proceso','Customer Inspection':'Inspección del cliente','Occupancy Inspection':'Inspección de ocupación','Inspection Pending':'Inspección pendiente','Complete – Awaiting Final Payment':'Terminado – esperando pago final','Complete':'Terminado','Closed Completed':'Cerrado – terminado','Closed Lost':'Cerrado – perdido',
 // trades
 'General Labor':'Trabajo general','Electrical':'Electricidad','Plumbing':'Plomería','Drywall':'Tablaroca','Flooring':'Pisos','Painting':'Pintura','Roofing':'Techos','Masonry':'Albañilería','Framing':'Estructura','Concrete':'Concreto','Insulation':'Aislamiento','Tile':'Azulejo','Cabinets':'Gabinetes','Windows & Doors':'Ventanas y puertas','Excavation':'Excavación','Supplier':'Proveedor',
 // misc
@@ -41434,7 +41436,7 @@ const STD_MAT_MARKUP = 20, STD_LAB_MARKUP = 17;
 const KOALA_BASE = { '1bd/1ba': 125, '2bd/1ba': 160, '3bd/1ba': 200, '4bd/1ba': 250 };
 const KOALA_ADD = { fullBath: ['Extra full bath', 50], halfBath: ['Extra half bath', 25], room: ['Extra bed/bonus/family room', 40], stairs: ['Stairwell', 40], basement: ['Basement', 60] };
 const STD_DESIGN_EXEMPT = /\bslag\b|\bdyer\b/i;
-const STD_UNSIGNED = ['Submitted', 'Estimating', 'New Lead', 'Building Estimate', 'Lead', 'Appointment Set', ''];
+const STD_UNSIGNED = ['Submitted', 'Estimating', 'New Lead', 'Needs Estimate', 'Building Estimate', 'Lead', 'Appointment Set', ''];
 
 function stdDesignExempt(job) {
   const s = [job && job.customerName, job && job.customer, job && job.company, job && job.name, job && job.clientName].filter(Boolean).join(' ');

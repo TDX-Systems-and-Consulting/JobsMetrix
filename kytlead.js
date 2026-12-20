@@ -27,6 +27,7 @@ const KL_STAGES = [
   { key: 'appt',        label: 'Lead · appointment set', color: '#a78bfa', col: 'new' },
   { key: 'hipshot',     label: 'Hipshot Sent',          color: '#f97316' },
   { key: 'closing',     label: 'Investor Closing',      color: '#fb923c' },
+  { key: 'verbal',      label: 'Verbal Yes · needs estimate', color: '#a3e635' }, // NEEDS_ESTIMATE_V1: yes comes before the estimate
   { key: 'scope',       label: 'Full Scope Walk',       color: '#f59e0b' },
   { key: 'walkthrough', label: 'Full Scope Walk',       color: '#f59e0b', col: 'scope' },
   { key: 'estimating',  label: 'Full Scope Walk · estimating', color: '#f59e0b', col: 'scope' },
@@ -43,8 +44,8 @@ const KL_STAGES = [
 const KL_COLUMNS = KL_STAGES.filter(s => !s.col);
 const klColOf = key => { const st = KL_STAGES.find(s => s.key === key); return st && st.col ? st.col : (st ? key : 'new'); };
 // Lead stage <-> job status, once the lead has a job (the estimate lives on the job)
-const KL_STAGE_TO_JOB = { scope: 'Building Estimate', walkthrough: 'Building Estimate', estimating: 'Building Estimate', sent: 'Submitted', followup: 'Submitted', verbal: 'Submitted', won: 'Awaiting Deposit', deposit: 'To Be Scheduled', lost: 'Closed Lost' };
-const KL_JOB_SALES = ['New Lead', 'Appointment Set', 'Building Estimate', 'Submitted', 'Awaiting Deposit'];
+const KL_STAGE_TO_JOB = { scope: 'Building Estimate', walkthrough: 'Building Estimate', estimating: 'Building Estimate', sent: 'Submitted', followup: 'Submitted', verbal: 'Needs Estimate', won: 'Awaiting Deposit', deposit: 'To Be Scheduled', lost: 'Closed Lost' };
+const KL_JOB_SALES = ['New Lead', 'Appointment Set', 'Needs Estimate', 'Building Estimate', 'Submitted', 'Awaiting Deposit'];
 const KL_OPEN = ['new', 'attempted', 'contacted', 'appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'verbal', 'won'];
 const KL_PARKED = ['deposit', 'complete', 'nurture', 'postponed', 'lost']; // board shows the last 90 days
 const KL_SOURCES = ['Referral', 'Investor', 'Repeat customer', 'Website', 'Facebook', 'Google', 'Nextdoor', 'Yard sign', 'Truck', 'Hipshot', 'Networking event', 'Other'];
@@ -101,6 +102,7 @@ function klStartListener() {
     klSyncFromJobs();
     klRender();
     klUpdateBadge();
+    klAutoJobsForVerbal(); // NEEDS_ESTIMATE_V1
   }, err => {
     const el = document.getElementById('klBody');
     if (el) el.innerHTML = `<div class="small muted" style="padding:20px">Could not load leads: ${esc(err.message)}</div>`;
@@ -112,6 +114,7 @@ function klStageFromJob(status, cur) {
   if (!status) return null;
   if (status === 'Closed Lost') return 'lost';
   if (['New Lead', 'Appointment Set'].includes(status)) return null; // lead decides (hipshot, closing…)
+  if (status === 'Needs Estimate') return 'verbal'; // NEEDS_ESTIMATE_V1
   if (status === 'Building Estimate') return ['scope', 'walkthrough', 'estimating'].includes(cur) ? cur : 'scope';
   if (status === 'Submitted') return ['sent', 'followup', 'verbal'].includes(cur) ? cur : 'sent';
   if (status === 'Awaiting Deposit') return 'won';
@@ -307,6 +310,7 @@ async function klSetStage(id, stage) {
     return;
   }
   // Full Scope Walk and later need a job: that's where the estimate and proposal live.
+  if (!l.jobId && stage === 'verbal') return klConvert(id, 'verbal', true); // NEEDS_ESTIMATE_V1: verbal yes makes the job and its number
   if (!l.jobId && KL_STAGE_TO_JOB[stage] && stage !== 'lost') {
     if (!confirm(`${l.name} is moving to ${klStage(stage).label}. The estimate and proposal live on a job, so I'll create the job in JobsMetrix now (it stays here in Leads until the deposit is paid). OK?`)) return;
     return klConvert(id, stage, true);
@@ -619,7 +623,7 @@ async function klSendEmail(id) {
 }
 window.klSendEmail = klSendEmail;
 
-async function klConvert(id, toStage, confirmed) {
+async function klConvert(id, toStage, confirmed, silent) {
   const l = _klLeads.find(x => x.id === id);
   if (!l || l.jobId) return;
   toStage = toStage || 'scope';
@@ -647,11 +651,37 @@ async function klConvert(id, toStage, confirmed) {
         uploadedAt: firebase.firestore.FieldValue.serverTimestamp(), uploadedDate: new Date().toISOString().split('T')[0], uploadedBy: klMe(), uploadedByName: klName(klMe()) }));
       await b.commit().catch(e => console.warn('lead photos to job', e.message));
     }
+    if (silent) return ref.id;
     kClose('klLeadModal');
     setTimeout(() => openJobDetail(ref.id), 400);
-  } catch (e) { alert('Could not create the job: ' + e.message); }
+  } catch (e) { if (silent) { console.warn('auto job for lead', id, e.message); return null; } alert('Could not create the job: ' + e.message); }
 }
 window.klConvert = klConvert;
+
+// NEEDS_ESTIMATE_V1: any lead already at Verbal Yes without a job gets its
+// job (and job number) automatically. Claimed with a transaction so two open
+// screens never create two jobs for the same lead.
+let _klAutoJobBusy = false;
+async function klAutoJobsForVerbal() {
+  if (_klAutoJobBusy || typeof conDb === 'undefined') return;
+  const need = _klLeads.filter(l => l.stage === 'verbal' && !l.jobId && !l.isActivityLog && !l.autoJobAt);
+  if (!need.length) return;
+  _klAutoJobBusy = true;
+  try {
+    for (const l of need) {
+      const ref = coll('leads').doc(l.id);
+      const claimed = await conDb.runTransaction(async tx => {
+        const d = await tx.get(ref);
+        const x = d.data() || {};
+        if (x.jobId || x.autoJobAt || x.stage !== 'verbal') return false;
+        tx.update(ref, { autoJobAt: Date.now() });
+        return true;
+      }).catch(() => false);
+      if (claimed) { l.autoJobAt = Date.now(); await klConvert(l.id, 'verbal', true, true); }
+    }
+  } finally { _klAutoJobBusy = false; }
+}
+window.klAutoJobsForVerbal = klAutoJobsForVerbal;
 
 async function klDelete(id) {
   if (!confirm('Delete this lead permanently? Use Lost instead if the deal just didn\'t happen — that keeps your close rate honest.')) return;
