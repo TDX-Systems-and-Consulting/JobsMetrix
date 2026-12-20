@@ -123,6 +123,10 @@ conAuth.onAuthStateChanged(async user => {
   if (!user) { showSignIn(); return; }
   conCurrentUser = user;
   const email = (user.email || '').toLowerCase();
+  // OPS_THEMES_V1: the office manager login keeps purple/pink; everyone else gets the JobsMetrix blue.
+  const theme = email === 'officemanager@7pillarsgroup.org' ? 'purple' : 'blue';
+  if (theme === 'blue') document.documentElement.setAttribute('data-ops-theme', 'blue'); else document.documentElement.removeAttribute('data-ops-theme');
+  try { localStorage.setItem('opsTheme', theme); } catch (e) {}
   try {
     try { await conFunctions.httpsCallable('syncMyClaims')(); await user.getIdToken(true); } catch (e) {}
     const co = await resolveCompany(email);

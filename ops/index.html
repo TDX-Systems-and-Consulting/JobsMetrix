@@ -5,12 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>OpsMetrix</title>
 <meta name="theme-color" content="#2a1640">
+<script>try{var t=localStorage.getItem("opsTheme");if(t==="blue")document.documentElement.setAttribute("data-ops-theme","blue");}catch(e){}</script>
 <style>
   :root {
     --bg: #170d26; --card: #23153a; --card2: #2c1b48; --line: #45306a;
     --text: #fbf3ff; --muted: #c4b0e0; --amber: #f472b6; --purple: #a855f7; --pink: #ec4899;
     --modal-bg: #23153a; --input-bg: #1c1030;
   }
+  /* OPS_THEMES_V1: purple/pink for the office manager login, JobsMetrix blue for everyone else */
+  html[data-ops-theme="blue"] {
+    --bg: #050e1c; --card: rgba(12,26,50,.95); --card2: rgba(17,34,65,.9); --line: rgba(110,145,210,.18);
+    --text: #eaf0fb; --muted: #7a8fab; --amber: #d97706; --purple: #d97706; --pink: #b45309;
+    --modal-bg: rgba(6,14,28,.99); --input-bg: rgba(7,17,33,.95);
+  }
+  html[data-ops-theme="blue"] body { background: radial-gradient(1200px 600px at 10% -10%, #0e2347 0%, var(--bg) 55%); }
+  html[data-ops-theme="blue"] header { background: rgba(10,22,45,.95); }
+  html[data-ops-theme="blue"] a { color: #4d8dff; }
+  html[data-ops-theme="blue"] .pill { background: rgba(77,141,255,.18); color: #bcd3ff; }
+  html[data-ops-theme="blue"] .logo { background: none; color: var(--text); }
   * { box-sizing: border-box; }
   body { margin: 0; background: radial-gradient(1200px 600px at 10% -10%, #3b1d5e 0%, var(--bg) 55%); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; min-height: 100vh; }
@@ -82,7 +94,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-functions-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-  <script src="ops.js?v=202612200840"></script>
+  <script src="ops.js?v=202612200850"></script>
   <script src="../bills.js?v=202612200830"></script>
 </body>
 </html>
