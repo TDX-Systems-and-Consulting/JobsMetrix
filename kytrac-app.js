@@ -758,6 +758,22 @@ function autoCloseFullyPaidJobs() {
 }
 window.autoCloseFullyPaidJobs = autoCloseFullyPaidJobs;
 
+// SUB_PAY_FROM_SUBS_CHECKING_V1 (Travis 12/19/26): JTXD pays subs from
+// Subcontractors Checking, never straight from Regular Checking. Every
+// pay-the-sub to-do spells out the two steps.
+function subPayStepLines(amount) {
+  if (!isJTXDCompany()) return [];
+  const a = (Number(amount) || 0) > 0
+    ? '$' + (Number(amount)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : 'the sub amount';
+  return [
+    `1. Move ${a} from Regular Checking to Subcontractors Checking`,
+    '2. Pay the sub from Subcontractors Checking',
+    '3. Mark the sub payment Paid on the job\'s Financials tab',
+  ];
+}
+window.subPayStepLines = subPayStepLines;
+
 // FINAL_SUB_TODO_V1 (Travis 12/11/26): when the final payment comes in and the
 // job moves to Closed Completed, put "Pay the final subcontractor payment" on
 // the office's to-do list -- one per unpaid sub payment on the job, or one
@@ -778,7 +794,7 @@ async function finalSubPayTodo(j) {
     const texts = unpaid.length
       ? unpaid.map(p => `Pay final subcontractor payment: ${p.subName || 'subcontractor'} — $${(Number(p.amount) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${p.desc ? ' (' + p.desc + ')' : ''} — ${label} (customer paid in full)`)
       : [`Pay final subcontractor payment — ${label}. Customer paid in full; no sub amount is entered on this job, so confirm the amount with the team lead, pay it, and record it under Subs.`];
-    await Promise.all(texts.map(text => coll('todos').add({ ...base, text })));
+    await Promise.all(texts.map((text, i) => coll('todos').add({ ...base, text, details: subPayStepLines(unpaid.length ? unpaid[i].amount : 0) })));
     await ref.collection('logs').add({ date: new Date().toISOString().split('T')[0], type: 'todo', userName: 'JOBSMETRIX (auto)', companyId: currentCompanyId || null,
       notes: `Final subcontractor payment to-do created (${texts.length}) — customer paid in full`, createdAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {});
   } catch (e) { console.warn('final sub to-do:', e.message); }
@@ -14303,6 +14319,7 @@ async function commitMarkPaid(jobId, invId, total) {
           const amtStr = (p.amount || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
           todoWrites.push(coll('todos').add({
             text: `Pay ${p.subName || 'subcontractor'} — $${amtStr}${p.desc ? ' (' + p.desc + ')' : ''} — ${jobLabel}`,
+            details: subPayStepLines(p.amount),
             priority: 'high',
             dueDate: '',
             jobId,
