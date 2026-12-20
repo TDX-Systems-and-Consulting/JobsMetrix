@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OpsMetrix</title>
+<meta name="theme-color" content="#2a1640">
+<style>
+  :root {
+    --bg: #170d26; --card: #23153a; --card2: #2c1b48; --line: #45306a;
+    --text: #fbf3ff; --muted: #c4b0e0; --amber: #f472b6; --purple: #a855f7; --pink: #ec4899;
+    --modal-bg: #23153a; --input-bg: #1c1030;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 10% -10%, #3b1d5e 0%, var(--bg) 55%); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; min-height: 100vh; }
+  a { color: #f9a8d4; }
+  .muted, .small.muted { color: var(--muted); } .small { font-size: .82rem; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line);
+    background: rgba(35,21,58,.85); position: sticky; top: 0; z-index: 10; backdrop-filter: blur(8px); }
+  .logo { font-weight: 900; font-size: 1.15rem; letter-spacing: .02em;
+    background: linear-gradient(90deg, var(--purple), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .who { margin-left: auto; font-size: .8rem; color: var(--muted); text-align: right; }
+  nav { display: flex; gap: 6px; padding: 10px 18px; flex-wrap: wrap; }
+  .kt-nav-item { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card);
+    color: var(--text); padding: 8px 14px; border-radius: 999px; font-size: .9rem; font-weight: 700; cursor: pointer; }
+  .kt-nav-item.active { background: linear-gradient(90deg, var(--purple), var(--pink)); border-color: transparent; color: #fff; }
+  main { padding: 6px 18px 40px; }
+  .kt-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .kt-card-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 6px; }
+  .kt-card-head h3 { margin: 0; font-size: 1rem; }
+  .kt-stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .kt-stat-val { font-size: 1.35rem; font-weight: 900; } .kt-stat-label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 4px; }
+  .kt-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  .kt-table th { text-align: left; color: var(--muted); font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .kt-table td { padding: 10px; border-bottom: 1px solid rgba(69,48,106,.5); vertical-align: top; }
+  .btn { border: 1px solid var(--line); background: var(--card2); color: var(--text); border-radius: 10px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+  .btn.primary, .btn-amber { border: 0; background: linear-gradient(90deg, var(--purple), var(--pink)); color: #fff; border-radius: 10px; font-weight: 800; cursor: pointer; }
+  .btn-amber:disabled, .btn:disabled { opacity: .6; cursor: default; }
+  input, select, textarea { font: inherit; }
+  .field { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--input-bg); color: var(--text); }
+  .todo { display: flex; gap: 12px; padding: 12px 16px; border-bottom: 1px solid rgba(69,48,106,.5); }
+  .todo:last-child { border-bottom: 0; }
+  .todo input[type=checkbox], .chk input { width: 22px; height: 22px; accent-color: var(--pink); flex: 0 0 auto; margin-top: 2px; }
+  .todo .t { font-weight: 700; } .todo .d { font-size: .8rem; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .todo.urgent { box-shadow: inset 4px 0 0 var(--pink); }
+  .chk { display: flex; gap: 10px; align-items: flex-start; padding: 8px 16px; font-size: .9rem; }
+  .chk.done span { text-decoration: line-through; color: var(--muted); }
+  .pill { font-size: .68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(168,85,247,.2); color: #e9d5ff; margin-left: 6px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } .kt-table { font-size: .78rem; } }
+  #signin { max-width: 420px; margin: 12vh auto; text-align: center; padding: 30px; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="logo">💜 OpsMetrix</div>
+    <div class="small muted">the office, synced with JobsMetrix</div>
+    <div class="who" id="who"></div>
+  </header>
+  <div id="signin" class="kt-card" style="display:none">
+    <div class="logo" style="font-size:1.6rem;margin-bottom:8px">💜 OpsMetrix</div>
+    <div class="muted" style="margin-bottom:20px">Sign in with the same Google account you use for JobsMetrix.</div>
+    <button class="btn-amber" style="padding:12px 24px;font-size:1rem" onclick="opsSignIn()">Sign in with Google</button>
+    <div id="signinMsg" class="small" style="color:#fda4af;margin-top:14px"></div>
+  </div>
+  <div id="app" style="display:none">
+    <nav>
+      <button class="kt-nav-item active" onclick="opsTab('today',this)">☀️ Today</button>
+      <button class="kt-nav-item" onclick="opsTab('bills',this)">💵 Bills to Pay</button>
+      <a class="kt-nav-item" href="/" target="_blank" rel="noopener" style="text-decoration:none">↗ JobsMetrix</a>
+    </nav>
+    <main>
+      <div id="ktPageToday"></div>
+      <div id="ktPageBills" style="display:none"></div>
+    </main>
+  </div>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-functions-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+  <script src="ops.js?v=202612200830"></script>
+  <script src="../bills.js?v=202612200830"></script>
+</body>
+</html>
