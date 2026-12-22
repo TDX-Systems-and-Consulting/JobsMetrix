@@ -6688,12 +6688,15 @@ async function qcFileToLead(db, cid, cap, capRef, leadId, ai, isNew) {
       stage: ai.hipshotHigh ? 'hipshot' : 'new', stageChangedAt: now, createdMs: now, createdBy: 'auto',
       hipLow: ai.hipshotLow || 0, hipHigh: ai.hipshotHigh || 0, hipSentDate: ai.hipshotHigh ? new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) : '',
       value: 0, notes: ai.summary || '', nextStep, nextDue: tomorrow, photoUrls: urls, videoUrls: vids, captureIds: [capRef.id],
+      files: (cap.files || []).filter(f => f && f.url).map(f => ({ name: f.name || 'File', url: f.url, type: f.type || '', size: Number(f.size) || 0 })).slice(0, 50),
       activity: [act], companyId: cid,
     });
   } else {
     const upd = { photoUrls: admin.firestore.FieldValue.arrayUnion(...urls), captureIds: admin.firestore.FieldValue.arrayUnion(capRef.id),
       activity: admin.firestore.FieldValue.arrayUnion(act), lastTouchMs: now, companyId: cid };
     if (!urls.length) delete upd.photoUrls;
+    const lf = (cap.files || []).filter(f => f && f.url).map(f => ({ name: f.name || 'File', url: f.url, type: f.type || '', size: Number(f.size) || 0 })).slice(0, 50);
+    if (lf.length) upd.files = admin.firestore.FieldValue.arrayUnion(...lf);
     if (vids.length) upd.videoUrls = admin.firestore.FieldValue.arrayUnion(...vids);
     const cur = (await ref.get()).data() || {};
     if (ai.hipshotHigh && !cur.hipHigh) Object.assign(upd, { hipLow: ai.hipshotLow || 0, hipHigh: ai.hipshotHigh, hipSentDate: new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) });
@@ -6735,6 +6738,21 @@ async function qcAddPhotosToJob(db, cid, cap, capId, jobId, job) {
     });
     await batch.commit();
   }
+  // QC_FILES_V1: attached documents go to the job's Documents with a sensible category.
+  const docFiles = (cap.files || []).filter(f => f && f.url);
+  if (docFiles.length) {
+    const cat = n => /inspect/i.test(n) ? 'Inspection' : /permit/i.test(n) ? 'Permit' : /invoice|bill/i.test(n) ? 'Invoice' : /contract|agreement/i.test(n) ? 'Contract' : /plan|drawing|blueprint/i.test(n) ? 'Plans & Drawings' : /insur|coi/i.test(n) ? 'Insurance' : /change order/i.test(n) ? 'Change Order' : 'Other';
+    const batch = db.batch();
+    docFiles.slice(0, 400).forEach(f => {
+      const ref = docs.doc(); ids.push(ref.id);
+      batch.set(ref, { name: String(f.name || 'Quick Capture file').slice(0, 200), type: String(f.type || 'application/octet-stream'), size: Number(f.size) || 0, storageUrl: f.url, dataUrl: null, pendingUpload: false,
+        jobId, jobName: job.name || job.address || '', category: cat(String(f.name || '')), notes: 'File from Quick Capture' + (cap.senderName ? ' by ' + cap.senderName : ''),
+        captureId: capId, storagePath: f.path || '', companyId: cid,
+        uploadedAt: admin.firestore.FieldValue.serverTimestamp(), uploadedDate: today,
+        uploadedBy: cap.senderEmail || '', uploadedByName: cap.senderName || cap.senderEmail || 'Quick Capture' });
+    });
+    await batch.commit();
+  }
   return ids;
 }
 async function qcFile(db, cid, cap, capRef, jobId, ai) {
@@ -6751,6 +6769,7 @@ async function qcFile(db, cid, cap, capRef, jobId, ai) {
     text: noteText.slice(0, 6000), category: ai.category || 'General', mentions: [],
     authorEmail: cap.senderEmail || '', authorName: who + ' (Quick Capture)',
     captureId: capRef.id, photoUrls: (cap.photoUrls || []).slice(0, 24), photoCount: (cap.photoUrls || []).length,
+    files: (cap.files || []).filter(f => f && f.url).map(f => ({ name: f.name || 'File', url: f.url })).slice(0, 50),
     createdAt: admin.firestore.FieldValue.serverTimestamp(), createdMs: now,
   });
   // QC_PHOTOS_V2: every photo also lands in the job's Photos section (company documents, category Photo).
@@ -6789,9 +6808,17 @@ async function qcProcess(cid, capId, cap) {
     try { const [buf] = await admin.storage().bucket().file(p).download();
       content.push({ type: 'image', source: { type: 'base64', media_type: /\.png$/i.test(p) ? 'image/png' : 'image/jpeg', data: buf.toString('base64') } }); } catch (e) { console.warn('qc photo', p, e.message); }
   }
+  // QC_FILES_V1: the AI reads up to 3 attached PDFs (an inspection report, a permit…).
+  const qcDocs = (cap.files || []).filter(f => f && f.path);
+  let pdfRead = 0;
+  for (const f of qcDocs) {
+    if (pdfRead >= 3 || !/pdf/i.test(String(f.type || '') + ' ' + String(f.name || '')) || Number(f.size) > 20 * 1024 * 1024) continue;
+    try { const [buf] = await admin.storage().bucket().file(f.path).download();
+      content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') }, title: String(f.name || 'Attached file').slice(0, 200) }); pdfRead++; } catch (e) { console.warn('qc file', f.path, e.message); }
+  }
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
   const vidCount = (cap.videos || []).length;
-  content.push({ type: 'text', text: `${vidCount ? `(They also sent ${vidCount} video(s) you can't see; they're filed with the photos.)\n` : ''}You file messages for JTXD Contracting, a home remodeling company. A team member (${cap.senderName || cap.senderEmail}, ${cap.senderRole || 'team member'}) sent ${content.length ? `the photo(s)/screenshot(s) above${(cap.photoPaths || []).length > content.length ? ` (the first ${content.length} of ${(cap.photoPaths || []).length})` : ''}` : 'no screenshots'} plus this note they spoke out loud:
+  content.push({ type: 'text', text: `${qcDocs.length ? `(They attached ${qcDocs.length} file(s): ${qcDocs.map(f => f.name).join(', ')}.${pdfRead ? ' The PDFs are above; use what they say.' : ''} The files are filed to the job's Documents.)\n` : ''}${vidCount ? `(They also sent ${vidCount} video(s) you can't see; they're filed with the photos.)\n` : ''}You file messages for JTXD Contracting, a home remodeling company. A team member (${cap.senderName || cap.senderEmail}, ${cap.senderRole || 'team member'}) sent ${content.length ? `the photo(s)/screenshot(s) above${(cap.photoPaths || []).length > content.length ? ` (the first ${content.length} of ${(cap.photoPaths || []).length})` : ''}` : 'no screenshots'} plus this note they spoke out loud:
 "${String(cap.transcript || '').slice(0, 3000) || '(no spoken note)'}"
 ${cap.jobHint ? 'They said it is about job id: ' + cap.jobHint : ''}
 Today is ${today}.

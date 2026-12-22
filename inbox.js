@@ -61,6 +61,8 @@ async function renderQuickCapture() {
             <div style="font-weight:700;margin-bottom:6px">1. Photos, videos or screenshots <span class="small muted">(as many as you need, up to ${QC_MAX_PHOTOS})</span></div>
             <label class="btn" style="display:inline-block;cursor:pointer">📷 Add photos / videos
               <input type="file" accept="image/*,video/*" multiple style="display:none" onchange="qcAddFiles(this)"></label>
+            <label class="btn" style="display:inline-block;cursor:pointer;margin-left:6px">📎 Add files <span class="small muted">(PDF, Word, Excel)</span>
+              <input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.rtf,application/pdf" multiple style="display:none" onchange="qcAddDocs(this)"></label>
             <div id="qcThumbs" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
           </div>
           <div>
@@ -125,7 +127,20 @@ async function qcAddFiles(input) {
   if (msg) msg.textContent = bad ? `${bad} photo(s) couldn't be read and were skipped.` : '';
   qcRenderThumbs();
 }
-const qcCountText = (p, v) => [p ? `${p} photo${p === 1 ? '' : 's'}` : '', v ? `${v} video${v === 1 ? '' : 's'}` : ''].filter(Boolean).join(' + ') || 'Nothing';
+// QC_FILES_V1 (Travis 12/22/26): attach documents too (a failed inspection report,
+// a permit, a bid). They're filed to the job's Documents and the AI reads PDFs.
+const QC_MAX_DOC = 50 * 1024 * 1024;
+function qcAddDocs(input) {
+  const files = Array.from(input.files || []); input.value = '';
+  for (const f of files) {
+    if (f.size > QC_MAX_DOC) { alert(`"${f.name}" is over 50 MB.`); continue; }
+    const ext = ((f.name.match(/\.(\w+)$/) || [, 'pdf'])[1] || 'pdf').toLowerCase();
+    _qcFiles.push({ blob: f, doc: true, ext, type: f.type || (ext === 'pdf' ? 'application/pdf' : 'application/octet-stream'), name: f.name });
+  }
+  qcRenderThumbs();
+}
+window.qcAddDocs = qcAddDocs;
+const qcCountText = (p, v, d) => [p ? `${p} photo${p === 1 ? '' : 's'}` : '', v ? `${v} video${v === 1 ? '' : 's'}` : '', d ? `${d} file${d === 1 ? '' : 's'}` : ''].filter(Boolean).join(' + ') || 'Nothing';
 function qcClearFiles() { _qcFiles.forEach(f => f.url && URL.revokeObjectURL(f.url)); _qcFiles = []; qcRenderThumbs(); }
 window.qcClearFiles = qcClearFiles;
 window.qcAddFiles = qcAddFiles;
@@ -134,8 +149,8 @@ window.qcRemoveFile = qcRemoveFile;
 function qcRenderThumbs() {
   const el = document.getElementById('qcThumbs'); if (!el) return;
   const SHOW = 24, more = _qcFiles.length - SHOW;
-  el.innerHTML = (_qcFiles.length > 1 ? `<div class="small" style="width:100%;display:flex;justify-content:space-between;align-items:center"><b>${qcCountText(_qcFiles.filter(f => !f.video).length, _qcFiles.filter(f => f.video).length)} ready</b><button class="btn" style="padding:4px 10px" onclick="qcClearFiles()">Clear all</button></div>` : '') +
-  _qcFiles.slice(0, SHOW).map((f, i) => `<div style="position:relative">${f.video ? `<div title="${qcEsc(f.name)}" style="width:84px;height:120px;border-radius:8px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.7rem;text-align:center;padding:4px;overflow:hidden"><span style="font-size:1.6rem">🎬</span>${(f.blob.size / 1048576).toFixed(0)} MB</div>` : `<img src="${f.url}" alt="Photo ${i + 1}" style="width:84px;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`}
+  el.innerHTML = (_qcFiles.length > 1 ? `<div class="small" style="width:100%;display:flex;justify-content:space-between;align-items:center"><b>${qcCountText(_qcFiles.filter(f => !f.video && !f.doc).length, _qcFiles.filter(f => f.video).length, _qcFiles.filter(f => f.doc).length)} ready</b><button class="btn" style="padding:4px 10px" onclick="qcClearFiles()">Clear all</button></div>` : '') +
+  _qcFiles.slice(0, SHOW).map((f, i) => `<div style="position:relative">${f.doc ? `<div title="${qcEsc(f.name)}" style="width:84px;height:120px;border-radius:8px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.65rem;text-align:center;padding:4px;overflow:hidden;word-break:break-all"><span style="font-size:1.6rem">📄</span>${qcEsc(f.name.length > 28 ? f.name.slice(0, 25) + '…' : f.name)}</div>` : f.video ? `<div title="${qcEsc(f.name)}" style="width:84px;height:120px;border-radius:8px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.7rem;text-align:center;padding:4px;overflow:hidden"><span style="font-size:1.6rem">🎬</span>${(f.blob.size / 1048576).toFixed(0)} MB</div>` : `<img src="${f.url}" alt="Photo ${i + 1}" style="width:84px;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`}
     <button aria-label="Remove screenshot" onclick="qcRemoveFile(${i})" style="position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:none;background:#ef5350;color:#fff;cursor:pointer">✕</button></div>`).join('') +
   (more > 0 ? `<div style="width:84px;height:120px;border-radius:8px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-weight:700">+${more} more</div>` : '');
 }
@@ -166,7 +181,7 @@ async function qcSend() {
   if (_qcRec) _qcRec.stop();
   const text = (document.getElementById('qcText')?.value || '').trim();
   const msg = document.getElementById('qcMsg'), btn = document.getElementById('qcSendBtn');
-  if (!_qcFiles.length && !text) { alert('Add photos or say what it is about.'); return; }
+  if (!_qcFiles.length && !text) { alert('Add photos or files, or say what it is about.'); return; }
   if (!text && !confirm('Send without saying what it is about? The office may have to call you.')) return;
   if (_qcFiles.length && (typeof conStorage === 'undefined' || !conStorage)) { msg.textContent = 'Storage is still loading. Try again in a few seconds.'; return; }
   const aSel = document.getElementById('qcAssignee');
@@ -176,7 +191,7 @@ async function qcSend() {
   btn.disabled = true; btn.textContent = 'Sending…'; msg.textContent = '';
   try {
     const ref = qcColl().doc();
-    const photoPaths = [], photoUrls = [], videos = [];
+    const photoPaths = [], photoUrls = [], videos = [], docs = [];
     // Upload 4 at a time, keeping the original order. Videos are kept separate (the AI reads photos only).
     let done = 0, next = 0;
     const n = _qcFiles.length;
@@ -184,10 +199,11 @@ async function qcSend() {
       while (next < n) {
         const i = next++;
         const f = _qcFiles[i];
-        const path = `companies/${currentCompanyId}/jobs/${QC_DOC}/photos/${ref.id}_${String(i + 1).padStart(3, '0')}.${f.video ? f.ext : 'jpg'}`;
+        const path = `companies/${currentCompanyId}/jobs/${QC_DOC}/photos/${ref.id}_${String(i + 1).padStart(3, '0')}.${f.video || f.doc ? f.ext : 'jpg'}`;
         let url = null;
         for (let tries = 0; tries < 3 && !url; tries++) { try { url = await uploadToStorage(path, _qcFiles[i].blob); } catch (e) { if (tries === 2) throw new Error(`photo ${i + 1} would not upload (${e.message})`); await new Promise(r => setTimeout(r, 1500)); } }
-        if (f.video) videos.push({ i, url, path, type: f.type, name: f.name, size: f.blob.size });
+        if (f.doc) docs.push({ i, url, path, type: f.type, name: f.name, size: f.blob.size });
+        else if (f.video) videos.push({ i, url, path, type: f.type, name: f.name, size: f.blob.size });
         else { photoUrls[i] = url; photoPaths[i] = path; }
         done++; btn.textContent = `Uploading ${done} of ${n}…`;
       }
@@ -195,8 +211,9 @@ async function qcSend() {
     await Promise.all(Array.from({ length: Math.min(4, n) }, worker));
     for (let k = photoUrls.length - 1; k >= 0; k--) if (photoUrls[k] === undefined) { photoUrls.splice(k, 1); photoPaths.splice(k, 1); }
     videos.sort((a, b) => a.i - b.i).forEach(v => delete v.i);
+    docs.sort((a, b) => a.i - b.i).forEach(v => delete v.i);
     await ref.set({
-      transcript: text.slice(0, 4000), photoPaths, photoUrls, videos,
+      transcript: text.slice(0, 4000), photoPaths, photoUrls, videos, files: docs,
       jobHint: document.getElementById('qcJob')?.value || '',
       assigneeEmail, assigneeName,
       senderEmail: conCurrentUser?.email || '', senderName: (typeof myName === 'function' && myName()) || conCurrentUser?.email || '',
@@ -242,6 +259,7 @@ function qcRenderInbox() {
       </div>
       ${ai.summary ? `<div style="margin-top:6px">${qcEsc(ai.summary)}</div>` : ''}
       ${c.transcript ? `<div class="small muted" style="margin-top:6px;white-space:pre-wrap">🎙 "${qcEsc(c.transcript.length > 280 ? c.transcript.slice(0, 277) + '…' : c.transcript)}"</div>` : ''}
+      ${(c.files || []).length ? `<div class="small" style="margin-top:6px">📎 ${c.files.map(f => `<a href="${qcEsc(f.url)}" target="_blank" rel="noopener">${qcEsc(f.name || 'File')}</a>`).join(' · ')}</div>` : ''}
       ${(c.videos || []).length ? `<div class="small" style="margin-top:6px">🎬 ${c.videos.map((v, i) => `<a href="${qcEsc(v.url)}" target="_blank" rel="noopener">Video ${i + 1}</a>`).join(' · ')}</div>` : ''}
       ${(c.photoUrls || []).length ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${c.photoUrls.length > 12 ? `<div class="small muted" style="width:100%">📷 ${c.photoUrls.length} photos${c.status === 'filed' ? (c.filedTo === 'lead' ? ' · on the lead' : ' · in the job\'s Photos') : ''}</div>` : ''}${c.photoUrls.slice(0, 12).map((u, i) => `<a href="${qcEsc(u)}" target="_blank" rel="noopener"><img src="${qcEsc(u)}" alt="Screenshot ${i + 1}" style="width:56px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--line)"></a>`).join('')}</div>` : ''}
       ${ai.questions && ai.questions.length ? `<div class="small" style="margin-top:8px;color:#f59e0b">❓ Still needed: ${ai.questions.map(qcEsc).join(' · ')}</div>` : ''}

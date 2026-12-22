@@ -651,6 +651,15 @@ async function klConvert(id, toStage, confirmed, silent) {
         uploadedAt: firebase.firestore.FieldValue.serverTimestamp(), uploadedDate: new Date().toISOString().split('T')[0], uploadedBy: klMe(), uploadedByName: klName(klMe()) }));
       await b.commit().catch(e => console.warn('lead photos to job', e.message));
     }
+    // QC_FILES_V1: files attached to the lead (inspection reports, bids…) go to the job's Documents.
+    const lfiles = (l.files || []).filter(f => f && f.url);
+    if (lfiles.length) {
+      const b = conDb.batch();
+      lfiles.slice(0, 400).forEach(f => b.set(coll('documents').doc(), { name: f.name || 'File', type: f.type || 'application/octet-stream', size: Number(f.size) || 0, storageUrl: f.url, dataUrl: null, pendingUpload: false,
+        jobId: ref.id, jobName: jobNumber, category: 'Other', notes: 'From the lead', companyId: currentCompanyId,
+        uploadedAt: firebase.firestore.FieldValue.serverTimestamp(), uploadedDate: new Date().toISOString().split('T')[0], uploadedBy: klMe(), uploadedByName: klName(klMe()) }));
+      await b.commit().catch(e => console.warn('lead files to job', e.message));
+    }
     if (silent) return ref.id;
     kClose('klLeadModal');
     setTimeout(() => openJobDetail(ref.id), 400);

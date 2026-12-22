@@ -8528,8 +8528,11 @@ async function loadGlobalNotes() {
       </div>
       ${n.category ? `<div style="margin-bottom:6px"><span style="background:rgba(217,119,6,.15);color:#f59e0b;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700">${esc(n.category)}</span></div>` : ''}
       <div style="font-size:.88rem;color:var(--text);line-height:1.55;white-space:pre-wrap">${esc(n.text || '')}</div>
+      ${typeof ncAttachments === 'function' ? ncAttachments(n) : ''}
+      ${typeof ncSlot === 'function' ? ncSlot(n.jobId, n.id) : ''}
     </div>`;
   }).join('');
+  if (typeof ncCountJob === 'function') [...new Set(allNotes.map(n => n.jobId))].forEach(j => ncCountJob(j)); // NOTE_COMMENTS_V1
 
   // Mark all as read when page is viewed
   if (readRef && unread.length) {
@@ -8877,8 +8880,11 @@ function renderJobNotes(notes) {
       <div style="font-size:.9rem;color:var(--text);line-height:1.6;white-space:pre-wrap;word-break:break-word">${esc(n.text || '').replace(/(^|\s)(@[A-Za-z][\w'-]*)/g, '$1<span style="color:#f59e0b;font-weight:700">$2</span>')}</div>
       ${(n.mentions && n.mentions.length) ? `<div style="font-size:.72rem;color:#60a5fa;margin-top:6px">🔔 Tagged: ${n.mentions.map(m => esc(m.name || m.email)).join(', ')}</div>` : ''}
       ${n.category ? `<div style="margin-top:8px"><span style="background:rgba(217,119,6,.15);color:#f59e0b;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700">${esc(n.category)}</span></div>` : ''}
+      ${typeof ncAttachments === 'function' ? ncAttachments(n) : ''}
+      ${typeof ncSlot === 'function' ? ncSlot(conCurrentJobId, n.id) : ''}
     </div>`;
   }).join('');
+  if (typeof ncCountJob === 'function' && conCurrentJobId) ncCountJob(conCurrentJobId); // NOTE_COMMENTS_V1
 }
 
 // TODO_NOTE_V1 (Travis 12/2/26): the To Do page can add a job note too.
