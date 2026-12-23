@@ -20,11 +20,19 @@
 // 2026-09-14 after that incident -- do not change these without Travis's
 // explicit confirmation, the same way the 6%/5% correction was made.
 // ═══════════════════════════════════════════════════════════════════════
+function subLaborEstimate(laborBilled) {
+  return (Number(laborBilled) || 0) / (1 + JTXD_LOCKED_RATES.laborMarkupPct) * JTXD_LOCKED_RATES.realLaborCostPct;
+}
 const JTXD_LOCKED_RATES = {
   overhead: 0.18,   // of JTXD Pool (Labor Billed minus real subcontractor/labor cost)
   marketing: 0.06,  // of JTXD Pool
   flex: 0.05,       // of the remainder after Overhead + Marketing
   taxes: 0.275,     // of the remainder after Flex
+  // SUB_LABOR_PRE_MARKUP_V1 (Travis 12/23/26): "Total labor is with the markup.
+  // Subcontractor is 60%, not including the markup." Sub labor = 60% of
+  // (labor billed / 1.15). $5,000 labor billed -> $4,347.83 before markup -> $2,608.70.
+  // The whole 15% labor markup stays with JTXD. Use subLaborEstimate() everywhere.
+  laborMarkupPct: 0.15,
   realLaborCostPct: 0.60, // $180/$300 real subcontractor pay ratio, applied to LABOR BILLED ONLY (never Revenue/materials) -- corrected 2026-09-19 per Travis: subs are paid on billed-equivalent hours (Labor Billed / $300/hr) regardless of actual hours worked; the 0.77 efficiency factor exists ONLY to set the customer-facing days estimate and never touches what a sub is paid or what the company nets. See calcTrueMargin.
   jasonCommissionPct: 0.06, // Raised 4% -> 6% on 2026-10-09 per Travis (MARGIN_CALC_V2). Original note: // Locked 2026-09-25, SUPERSEDES the earlier 5% same-day lock: Jason's pay is now split three ways -- Sales commission (this rate, 4% of Labor Billed, same tier as realLaborCostPct, subtracted before the JTXD Pool), plus Superintendent and Consultant pay (both below), which come out of the Overhead allocation instead, since that role is ongoing field/advisory work across every job, not a per-sale event. Checked against real jobs before locking: at today's real 3-crew volume (~$135K/mo Labor Billed), 4/2/2 nets Jason $10,800/mo total, with the Overhead bucket still covering the real ~$2,800/mo overhead bill plus both new pieces with ~$548/mo to spare. Honest caveat: at only 2 crews running, Overhead runs about $568/mo short of covering everything -- this structure isn't fully self-sufficient in a slow month, same as every version tried tonight.
   superintendentPct: 0.02, // Locked 2026-09-25: Jason's ongoing acting-superintendent role, 2% of Labor Billed, before the Pool since 2026-11-16 (OVERHEAD_PROTECT_V1) (see calcTrueMargin) -- not an additional cut from Labor Billed before the Pool.
@@ -3707,7 +3715,7 @@ function paintJobMoney(job, b) {
   if (ready && !spent && job.actualCost > 0) spent = job.actualCost; // older imported jobs
   const left = ready ? Math.max(0, totalCost - spent) : null;
   put('fbarCostComplete', ready ? fmt(totalCost) : wait, undefined,
-    ready ? `Materials ${fmt(tm.materialsCostReal)} + labor ${fmt(tm.realLaborCost)}${info.subFromEstimate ? ' (60% of labor billed — no sub amounts entered yet)' : ''}` : '');
+    ready ? `Materials ${fmt(tm.materialsCostReal)} + labor ${fmt(tm.realLaborCost)}${info.subFromEstimate ? ' (60% of labor before the 15% markup — no sub amounts entered yet)' : ''}` : '');
   put('fbarSpentToDate', ready ? fmt(spent) : wait, '#f59e0b',
     ready ? `Vendor bills paid ${fmt(info.billsPaid || 0)} + receipts & materials purchases ${fmt(info.expenses || 0)} + crew payments ${fmt(info.subPaymentsTotal || 0)}${info.hourlyLabor ? ' + hourly labor ' + fmt(info.hourlyLabor) : ''}` : '');
   put('fbarLeftToSpend', ready ? fmt(left) : wait, undefined, ready ? 'Total Job Cost minus Spent to Date' : '');
@@ -3721,7 +3729,7 @@ function paintJobMoney(job, b) {
   // Job totals row (what used to live only on the Estimate tab)
   put('fbarLaborBilled', ready ? fmt(tm.laborPrice) : wait);
   put('fbarMaterialsBilled', ready ? fmt(tm.materialsPrice) : wait, undefined, ready ? `Real materials cost ${fmt(tm.materialsCostReal)} · markup ${fmt(tm.materialsMarkup)}` : '');
-  put('fbarSubLabor', ready ? fmt(tm.realLaborCost) : wait, undefined, ready ? (info.subFromEstimate ? '60% of labor billed — enter the agreed sub amounts on the Subs tab' : 'Agreed sub amounts' + (info.hourlyLabor ? ' + hourly labor' : '')) : '');
+  put('fbarSubLabor', ready ? fmt(tm.realLaborCost) : wait, undefined, ready ? (info.subFromEstimate ? '60% of labor before the 15% markup — enter the agreed sub amounts on the Subs tab' : 'Agreed sub amounts' + (info.hourlyLabor ? ' + hourly labor' : '')) : '');
   const subLbl = el('fbarSubLaborLabel'); if (subLbl) subLbl.textContent = ready && !info.subFromEstimate ? 'Sub Labor (agreed)' : 'Sub Labor (60% est.)';
   if (ready && tm.pricingV2) {   // PRICING_V2: Jason is overhead now
     const jl0 = el('fbarJasonPayLabel'); if (jl0) jl0.textContent = 'Overhead + Marketing';
@@ -25750,7 +25758,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // real negotiated subcontractor amount once one exists for this job.
   // LIVE_PL_V1: a caller can pass the real committed sub cost (Actual column).
   const realLaborCost = (preAggregated && preAggregated.realLaborCost != null)
-    ? preAggregated.realLaborCost : laborBilled * JTXD_LOCKED_RATES.realLaborCostPct;
+    ? preAggregated.realLaborCost : subLaborEstimate(laborBilled); // SUB_LABOR_PRE_MARKUP_V1
 
   // Jason's SALES commission -- locked 2026-09-25 (this specific piece was
   // 5% earlier the same day, corrected down to 4% once Superintendent and
@@ -26071,7 +26079,7 @@ async function getJobActualInputs(job, est, opts) {
   });
   const subsPay = Object.values(byKey).reduce((a, b) => a + b, 0);
   const subCommitted = Math.max(subsTab, subsPay);
-  const subEstimate = labPrice * JTXD_LOCKED_RATES.realLaborCostPct;
+  const subEstimate = subLaborEstimate(labPrice); // SUB_LABOR_PRE_MARKUP_V1
   Object.assign(info, { subCommitted, subPaid, subEstimate, subFromEstimate: !subCommitted, partnerPaid });
   if (partnerPaid) info.notes.push(`Jason (7 Pillars Contracting LLC): ${fhMoney(partnerPaid)} paid — counted as Jason's pay, not sub labor`);
   // SUBPAY_NOTE_V2: say where the agreed number comes from and how much is actually marked Paid
@@ -26135,7 +26143,7 @@ function buildJobMarginRowsV2(tm) {
     ['Labor billed', tm.laborPrice, 'Labor is ' + p(tm.laborShare) + ' of the price · ' + (tm.crewDays || 0).toFixed(1) + ' crew-days', ''],
 
     ['Off the top of labor billed', null, '', 'sec'],
-    ['Real labor cost (subs)', tm.realLaborCost, 'Estimate: ' + pct(R.realLaborCostPct) + ' of labor billed · Actual: agreed sub amounts', 'minus', 'down'],
+    ['Real labor cost (subs)', tm.realLaborCost, 'Estimate: ' + pct(R.realLaborCostPct) + ' of labor before the 15% markup · Actual: agreed sub amounts', 'minus', 'down'],
     ['  of which goes to Shane (from team pay)', tm.shaneFromTeams || 0, (tm.shaneTeam ? 'Team ' + ({kyle:'1 (Kyle) 8 hrs/wk',troy:'2 (Troy) 16 hrs/wk',gonzalo:'3 (Gonzalo) 8 hrs/wk'})[tm.shaneTeam] : 'Team not set on the job: average of the 3 teams') + ' — withheld from the team\'s pay as agreed, not an extra cost', 'indent'],
     ['  Team keeps', (tm.realLaborCost || 0) - (tm.shaneFromTeams || 0), 'Pay the team this; the rest goes to Shane\'s salary', 'indent'],
     ['Card fee on labor (Stripe)', tm.feeLaborShare || 0, pct(R.processingFeePct) + ' of labor billed', 'minus', 'down'],
@@ -26175,7 +26183,7 @@ function buildJobMarginRowsV1(tm) {
     ['Labor billed', tm.laborPrice, 'Labor is ' + p(tm.laborShare) + ' of the price', ''],
 
     ['Off the top of labor billed', null, '', 'sec'],
-    ['Real labor cost (subs)', tm.realLaborCost, 'Estimate: ' + pct(R.realLaborCostPct) + ' of labor billed · Actual: agreed sub amounts', 'minus', 'down'],
+    ['Real labor cost (subs)', tm.realLaborCost, 'Estimate: ' + pct(R.realLaborCostPct) + ' of labor before the 15% markup · Actual: agreed sub amounts', 'minus', 'down'],
     ['Jason, sales', tm.jasonCommission, pct(R.jasonCommissionPct) + ' of labor billed, before the Pool', 'minus'],
     ['Jason, superintendent', tm.superintendentPay, pct(R.superintendentPct) + ' of labor billed, before the Pool', 'minus'],
     ['Jason, consultant', tm.consultantPay, pct(R.consultantPct) + ' of labor billed, before the Pool', 'minus'],
@@ -26750,7 +26758,7 @@ async function computeRealJobCost(jobId) {
   // what a subcontractor is paid, and mixing them in drags this number
   // around based on a job's materials/labor mix instead of its real
   // labor cost.
-  return { materials, materialsSource, labor: billedLabor * JTXD_LOCKED_RATES.realLaborCostPct, source: 'PLACEHOLDER — 60% of Labor Billed, no real subcontractor cost logged yet' };
+  return { materials, materialsSource, labor: subLaborEstimate(billedLabor), source: 'PLACEHOLDER — 60% of labor before the 15% markup, no real subcontractor cost logged yet' };
 }
 
 // Delegates to computeLockedBucketSplit (the real formula locked
@@ -29350,7 +29358,7 @@ function jsModel(d) {
     ['Labor billed to customer', E.laborPrice, A.laborPrice, 'up', 'row'],
     ['Check: materials + labor − price (should be $0)', E.materialsPrice + E.laborPrice - E.revenue, A.materialsPrice + A.laborPrice - A.revenue, '', 'row'],
     ['MARGIN WATERFALL (locked formula)', null, null, '', 'sec'],
-    ['Subcontractor pay (real cost)', E.realLaborCost, A.realLaborCost, 'down', 'row', 'Plan: 60% of labor billed · Actual: agreed sub amounts' + (info.hourlyLabor ? ' + hourly labor' : '')],
+    ['Subcontractor pay (real cost)', E.realLaborCost, A.realLaborCost, 'down', 'row', 'Plan: 60% of labor before the 15% markup · Actual: agreed sub amounts' + (info.hourlyLabor ? ' + hourly labor' : '')],
     ['Jason sales commission (' + pct(R.jasonCommissionPct) + ' of labor)', E.jasonCommission, A.jasonCommission, 'down', 'row'],
     ['Jason superintendent (' + pct(R.superintendentPct) + ' of labor)', E.superintendentPay, A.superintendentPay, 'down', 'row'],
     ['Jason consultant (' + pct(R.consultantPct) + ' of labor)', E.consultantPay, A.consultantPay, 'down', 'row'],
