@@ -20,6 +20,11 @@
 // 2026-09-14 after that incident -- do not change these without Travis's
 // explicit confirmation, the same way the 6%/5% correction was made.
 // ═══════════════════════════════════════════════════════════════════════
+// LABOR_AT_COST_V1 (Travis 12/23/26): "all numbers should be cost not markup."
+// Hours, days and crew-days come from labor at cost (labor billed / 1.15).
+function laborAtCost(laborBilled) {
+  return (Number(laborBilled) || 0) / (1 + JTXD_LOCKED_RATES.laborMarkupPct);
+}
 function subLaborEstimate(laborBilled) {
   return (Number(laborBilled) || 0) / (1 + JTXD_LOCKED_RATES.laborMarkupPct) * JTXD_LOCKED_RATES.realLaborCostPct;
 }
@@ -3467,7 +3472,7 @@ async function computeJobLaborHours(jobId) {
       billed += b; billedDone += b * pct / 100;
     });
   }));
-  const crewHours = billed / R.billedPerCrewHour;
+  const crewHours = laborAtCost(billed) / R.billedPerCrewHour; // LABOR_AT_COST_V1
   const estHours = crewHours * R.crewSize;
   let actHours = 0, thisWeek = 0, lastWeek = 0;
   const now = new Date();
@@ -23326,7 +23331,7 @@ async function renderOnTrackReport(el) {
       <div style="font-weight:800">🎯 On Track — weekly labor check</div>
       <div style="font-size:.78rem;color:var(--muted)">🔴 ${counts.bad} review now · 🟠 ${counts.warn} investigate · 🟢 ${counts.ok + counts.good} on plan · ${counts.other} no data yet</div>
     </div>
-    <div style="font-size:.76rem;color:var(--muted);margin-bottom:12px">Budget = labor billed ÷ $${JTXD_LOCKED_RATES.billedPerCrewHour}/crew-hour × ${JTXD_LOCKED_RATES.crewSize} people. Projected = hours used ÷ % done. Up to 10% over is inside the overage set-aside. Click a job for its card.</div>
+    <div style="font-size:.76rem;color:var(--muted);margin-bottom:12px">Budget = labor at cost (before the 15% markup) ÷ $${JTXD_LOCKED_RATES.billedPerCrewHour}/crew-hour × ${JTXD_LOCKED_RATES.crewSize} people. Projected = hours used ÷ % done. Up to 10% over is inside the overage set-aside. Click a job for its card.</div>
     <div style="overflow-x:auto"><table class="kt-table" style="width:100%;font-size:.82rem">
       <thead><tr><th style="text-align:left">Job</th><th style="text-align:right">Budget</th><th style="text-align:right">Done</th><th style="text-align:right">Should have used</th><th style="text-align:right">Used</th><th style="text-align:right">Projected</th><th style="text-align:right">Status</th></tr></thead>
       <tbody>${body}</tbody></table></div>
@@ -25777,7 +25782,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // JTXD Pool (see realLaborCost above). Both converted to days at 8
   // hrs/day, the same workday length already used for crew burden calcs
   // elsewhere in the app (see getBurdenRate/crew size × days × 8 hrs).
-  const billedHours = laborBilled / 300;
+  const billedHours = laborAtCost(laborBilled) / JTXD_LOCKED_RATES.billedPerCrewHour; // LABOR_AT_COST_V1
   const efficiencyHours = billedHours / JTXD_LOCKED_RATES.laborEfficiency;
   const billedDays = billedHours / 8;
   const efficiencyDays = efficiencyHours / 8;
@@ -25805,7 +25810,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
 
   // PRICING_V2: overhead & marketing = the real monthly costs, per crew-day used.
   const _bpd = jtxdBudgetPerCrewDay();
-  const crewDays = laborBilled / JTXD_LOCKED_RATES.billedPerCrewHour / 8;
+  const crewDays = laborAtCost(laborBilled) / JTXD_LOCKED_RATES.billedPerCrewHour / 8; // LABOR_AT_COST_V1
   const overhead = v2 ? crewDays * _bpd.overhead : jtxdActual * JTXD_LOCKED_RATES.overhead;
 
   // (2026-09-25 to 2026-11-16 superintendent + consultant were paid out of
