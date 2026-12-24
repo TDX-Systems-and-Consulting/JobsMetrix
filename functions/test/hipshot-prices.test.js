@@ -75,9 +75,9 @@ test('stats over several jobs', () => {
 });
 
 // Made-up jobs: a full kitchen (14 lines), a full bath (20 lines) and installed flooring.
-const L = (n, cost) => Array.from({ length: n }, (_, i) => ({ desc: 'line ' + i, qty: 1, unitCost: cost, costType: 'Labor' }));
+const mkLines = (n, cost) => Array.from({ length: n }, (_, i) => ({ desc: 'line ' + i, qty: 1, unitCost: cost, costType: 'Labor' }));
 const fullJob = (k, b, f) => ({ groups: [
-  { name: 'Kitchen', items: L(14, k) }, { name: 'Bath', items: L(20, b) },
+  { name: 'Kitchen', items: mkLines(14, k) }, { name: 'Bath', items: mkLines(20, b) },
   { name: 'Living', items: [{ desc: 'LVP', unit: 'sqft', qty: 500, unitCost: f, costType: 'Materials' }, { desc: 'Install LVP flooring', unit: 'sqft', qty: 500, unitCost: 5, costType: 'Labor' }] }] });
 const three = [fullJob(700, 300, 1.8), fullJob(1000, 400, 2), fullJob(1300, 500, 2.4)];
 // 25 is a made-up test number. The real one is private.
@@ -93,7 +93,7 @@ test('repairs, copied estimates and labor-only floors do not count', () => {
   assert.deepStrictEqual(pr(three.slice(0, 2)), {});                                  // only 2 jobs
   assert.strictEqual(pr([three[0], three[0], three[0]]).kit, undefined);               // copies count once
   assert.strictEqual(pr([{ groups: three.flatMap(j => j.groups) }]).kit, undefined);    // 3 kitchens, 1 job
-  const repair = { groups: [{ name: 'Kitchen', items: L(4, 900) }, { name: 'Den', items: [{ desc: 'Install LVP', unit: 'sqft', unitCost: 1, costType: 'Labor' }] }] };
+  const repair = { groups: [{ name: 'Kitchen', items: mkLines(4, 900) }, { name: 'Den', items: [{ desc: 'Install LVP', unit: 'sqft', unitCost: 1, costType: 'Labor' }] }] };
   assert.deepStrictEqual(pr([...three, repair]), pr(three));
 });
 test('no private markup set means nothing is published', () => {
