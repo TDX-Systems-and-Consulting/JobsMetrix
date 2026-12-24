@@ -1,0 +1,18 @@
+# Private Hipshot test site for Travis. Preview address only; never touches jobsmetrix.com.
+name: Hipshot private test
+on:
+  push:
+    branches: [forge/hipshot-test]
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        id: d
+        with:
+          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_KYTRAC_72D91 }}'
+          channelId: hipshot-test
+          expires: 21d
+          projectId: kytrac-72d91
+      - run: echo "::notice title=TESTURL::${{ steps.d.outputs.details_url }}"
