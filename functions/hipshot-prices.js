@@ -50,6 +50,15 @@ const roomType = name => {
   return null;
 };
 
+// Full remodels only: a short estimate for a kitchen or bath is a repair, not a remodel.
+const MIN_LINES = { kitchen: 14, bath: 20 };
+// One value per job (its middle one), and copied estimates with the same total count once.
+function perJob(list) {
+  const jobs = new Map();
+  list.forEach(([job, v]) => jobs.set(job, (jobs.get(job) || []).concat(v)));
+  return [...new Set([...jobs.values()].map(v => Math.round(median(v))))];
+}
+
 // Public ranges: middle half of what JTXD charges, plus the cushion, rounded so it can't be worked backward.
 function publicRange(st, cushionPct, step) {
   if (!st || st.n < MIN_JOBS || !(st.median > 0)) return null;
@@ -64,9 +73,9 @@ function cleanCushion(v) { return typeof v === 'number' && Number.isFinite(v) &&
 function publicRanges(summary, cushionPct) {
   const c = cleanCushion(cushionPct), out = {};
   const add = (id, st, step) => { const x = c === null ? null : publicRange(st, c, step); if (x) out[id] = x; };
-  add('kit', summary.packages.kitchen, 500);
-  add('bath', summary.packages.bath, 250);
-  add('floor', summary.rates.floor, 0.25);      // per square foot of floor, installed
+  add('kit', summary.full.kitchen, 500);
+  add('bath', summary.full.bath, 250);
+  add('floor', summary.full.floor, 0.25);      // per square foot of floor, installed
   return { version: 2, area: 'St. Louis', updated: String(summary.generatedAt).slice(0, 10), prices: out };
 }
 
@@ -107,6 +116,7 @@ function summarize(jobs, opts) {
   const kitchens = [], baths = [], appliances = [];
   const rates = { floor: [], paint: [], base: [], dry: [] };
   let jobsWithLines = 0;
+  const fullKitchens = [], fullBaths = [], installedFloor = [];
   for (const job of jobs || []) {
     const groups = (job.groups || []).filter(g => !g.stdGroup);
     const all = groups.flatMap(g => g.items || []);
@@ -122,13 +132,18 @@ function summarize(jobs, opts) {
       if (t === 'kitchen') {
         const k = total - applTotal;
         if (k >= 2000) kitchens.push(k);
+        if (k >= 2000 && items.length >= MIN_LINES.kitchen) fullKitchens.push([job, k]);
         if (applTotal >= 500) appliances.push(applTotal);
       } else if (total >= 1000) {
         baths.push(total);
+        if (items.length >= MIN_LINES.bath) fullBaths.push([job, total]);
       }
     }
     const pick = (rx, not, unitTest) => all.filter(it => unitTest(it) && rx.test(text(it)) && !(not && not.test(text(it))));
-    const fr = jobRate(pick(RX.floor, RX.floorNot, isSqft)); if (fr) rates.floor.push(fr);
+    const floorLines = pick(RX.floor, RX.floorNot, isSqft);
+    const fr = jobRate(floorLines); if (fr) rates.floor.push(fr);
+    // Labor-only flooring is not an installed price, so it stays out of the public number.
+    if (fr && floorLines.some(it => kind(it) !== 'labor' && linePrice(it) > 0)) installedFloor.push(fr);
     const pr = jobRate(pick(RX.paint, RX.paintNot, isSqft)); if (pr) rates.paint.push(pr);
     const br = jobRate(pick(RX.base, null, isLf)); if (br) rates.base.push(br);
     const dr = jobRate(pick(RX.dry, null, isSqft)); if (dr) rates.dry.push(dr);
@@ -140,6 +155,7 @@ function summarize(jobs, opts) {
     generatedAt: opts.now || new Date().toISOString(),
     jobsScanned: (jobs || []).length,
     jobsWithLines,
+    full: { kitchen: stats(perJob(fullKitchens)), bath: stats(perJob(fullBaths)), floor: stats(installedFloor) },
     packages: {
       kitchen: stats(kitchens, 100),       // per kitchen, appliances removed
       bath: stats(baths, 100),             // per bathroom

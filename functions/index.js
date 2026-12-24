@@ -7018,7 +7018,7 @@ exports.hipshotPrices = functions.runWith({ timeoutSeconds: 120, memory: '512MB'
     const cfg = await db.collection('companies').doc(HIPSHOT_COMPANY_ID).collection('settings').doc('hipshotPricing').get();
     const data = publicRanges(summary, cfg.exists ? cfg.data().cushionPct : null);
     // Counts only, for the function log; never in the response.
-    console.log('hipshotPrices', JSON.stringify({ jobs: summary.jobsWithLines, kitchens: (summary.packages.kitchen || {}).n || 0, baths: (summary.packages.bath || {}).n || 0, floors: (summary.rates.floor || {}).n || 0, published: Object.keys(data.prices) }));
+    console.log('hipshotPrices', JSON.stringify({ jobs: summary.jobsWithLines, kitchens: (summary.full.kitchen || {}).n || 0, baths: (summary.full.bath || {}).n || 0, floors: (summary.full.floor || {}).n || 0, published: Object.keys(data.prices) }));
     hipshotMem = { at: now, data };
     if (!Object.keys(data.prices).length) { hipshotMem = null; res.set('Cache-Control', 'no-store'); return res.status(200).json(data); }
     await cacheRef.set({ at: now, data }).catch(e => console.warn('hipshot cache write', e.message));

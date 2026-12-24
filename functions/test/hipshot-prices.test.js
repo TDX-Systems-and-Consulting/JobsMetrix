@@ -74,20 +74,30 @@ test('stats over several jobs', () => {
   assert.deepStrictEqual([st.n, st.min, st.median, st.max], [4, 10, 25, 40]);
 });
 
+// Made-up jobs: a full kitchen (14 lines), a full bath (20 lines) and installed flooring.
+const L = (n, cost) => Array.from({ length: n }, (_, i) => ({ desc: 'line ' + i, qty: 1, unitCost: cost, costType: 'Labor' }));
+const fullJob = (k, b, f) => ({ groups: [
+  { name: 'Kitchen', items: L(14, k) }, { name: 'Bath', items: L(20, b) },
+  { name: 'Living', items: [{ desc: 'LVP', unit: 'sqft', qty: 500, unitCost: f, costType: 'Materials' }, { desc: 'Install LVP flooring', unit: 'sqft', qty: 500, unitCost: 5, costType: 'Labor' }] }] });
+const three = [fullJob(700, 300, 1.8), fullJob(1000, 400, 2), fullJob(1300, 500, 2.4)];
 // 25 is a made-up test number. The real one is private.
 test('public ranges: marked up, rounded, and nothing else is sent', () => {
-  const p = H.publicRanges(H.summarize([hilgardLike, hilgardLike, hilgardLike]), 25);
+  const p = H.publicRanges(H.summarize(three), 25);
   assert.deepStrictEqual(Object.keys(p).sort(), ['area', 'prices', 'updated', 'version']);
   assert.deepStrictEqual(Object.keys(p.prices).sort(), ['bath', 'floor', 'kit']);
   for (const k of Object.keys(p.prices)) assert.deepStrictEqual(Object.keys(p.prices[k]), ['low', 'high']);
-  assert.ok(p.prices.kit.low > 12000, 'even the low end is above our 12,000 cost');
-  assert.ok(p.prices.floor.low > 6.89, 'even the low end is above our 6.89 cost');
+  assert.ok(p.prices.floor.low > 7, 'low end is above the 7.00 middle cost');
 });
-test('fewer than 3 jobs is never published', () => {
-  assert.deepStrictEqual(H.publicRanges(H.summarize([hilgardLike, hilgardLike]), 25).prices, {});
+test('repairs, copied estimates and labor-only floors do not count', () => {
+  const pr = jobs => H.publicRanges(H.summarize(jobs), 25).prices;
+  assert.deepStrictEqual(pr(three.slice(0, 2)), {});                                  // only 2 jobs
+  assert.strictEqual(pr([three[0], three[0], three[0]]).kit, undefined);               // copies count once
+  assert.strictEqual(pr([{ groups: three.flatMap(j => j.groups) }]).kit, undefined);    // 3 kitchens, 1 job
+  const repair = { groups: [{ name: 'Kitchen', items: L(4, 900) }, { name: 'Den', items: [{ desc: 'Install LVP', unit: 'sqft', unitCost: 1, costType: 'Labor' }] }] };
+  assert.deepStrictEqual(pr([...three, repair]), pr(three));
 });
 test('no private markup set means nothing is published', () => {
-  const s = H.summarize([hilgardLike, hilgardLike, hilgardLike]);
+  const s = H.summarize(three);
   for (const bad of [undefined, null, '', '25', 0, -5, 500, NaN]) assert.deepStrictEqual(H.publicRanges(s, bad).prices, {});
   assert.ok(H.publicRanges(s, 40).prices.kit.low > H.publicRanges(s, 25).prices.kit.low);
 });
