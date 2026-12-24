@@ -6971,6 +6971,8 @@ Object.assign(exports, require('./maint'));
 const HIPSHOT_COMPANY_ID = 'mtOiSAzppjVbxKdHRJBH';   // JTXD Contracting
 const HIPSHOT_TTL_MS = 24 * 3600e3;
 const HIPSHOT_ORIGINS = ['https://kytalyst.com', 'https://www.kytalyst.com'];
+// Travis's private Hipshot test site (a Firebase preview address in this project).
+const HIPSHOT_TEST_ORIGIN = /^https:\/\/kytrac-72d91--hipshot-test-[a-z0-9]+\.web\.app$/;
 let hipshotMem = null;
 async function hipshotCompute(db) {
   const { summarize } = require('./hipshot-prices');
@@ -6997,7 +6999,7 @@ async function hipshotCompute(db) {
 }
 exports.hipshotPrices = functions.runWith({ timeoutSeconds: 120, memory: '512MB', maxInstances: 3 }).https.onRequest(async (req, res) => {
   const origin = req.get('Origin') || '';
-  if (HIPSHOT_ORIGINS.includes(origin)) res.set('Access-Control-Allow-Origin', origin);
+  if (HIPSHOT_ORIGINS.includes(origin) || HIPSHOT_TEST_ORIGIN.test(origin)) res.set('Access-Control-Allow-Origin', origin);
   res.set('Vary', 'Origin');
   res.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
   if (req.method === 'OPTIONS') return res.status(204).send('');
