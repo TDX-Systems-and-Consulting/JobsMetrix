@@ -11,7 +11,7 @@
   let PRICE_VERSION = DRAFT_VERSION;
   // Live pricing from JobsMetrix (JTXD Contracting's own estimates, customer price).
   const LIVE_URL = 'https://us-central1-kytrac-72d91.cloudfunctions.net/hipshotPrices';
-  // unit: each = × quantity · house = flat · sqft = $/house sq ft · floor = $/floor sq ft (85% of house) · roof = $/roof sq ft
+  // unit: each = × quantity · house = flat · sqft = $/house sq ft · floor = $/floor sq ft (starts at 85% of house) · roof = $/roof sq ft
   // Each level: [low, high, description]
   const AREAS = [
     { name: 'Kitchen', items: [
@@ -29,9 +29,9 @@
         M: [7000, 13000, 'New tub or shower surround, tile floor, vanity, fan'],
         F: [14000, 25000, 'Full gut, tiled shower, new layout, plumbing moves'] }] },
     { name: 'Interior', items: [
-      { id: 'floor', name: 'Flooring', unit: 'floor',
+      { id: 'floor', name: 'Flooring', unit: 'floor', qty: 'sq ft of floor', qtyNote: 'Starts at most of the house. Change it if you\'re only doing some rooms.', defaultQty: h => Math.round(h.sqft * 0.85),
         L: [3, 6, 'Carpet or refinish existing hardwood'],
-        M: [5.5, 8.5, 'LVP through most of the house'],
+        M: [5.5, 8.5, 'New LVP, installed'],
         F: [9, 15, 'Tile or new hardwood, subfloor repair'] },
       { id: 'paint', name: 'Interior paint', unit: 'sqft',
         L: [1, 1.75, 'Touch-up and a few rooms'],
@@ -113,7 +113,7 @@
   // Only Mid is a real JTXD price. Light and Full stay market estimates until Jason sets them.
   const sourceOf = (item, level) => item.source === 'jobsmetrix' && level === 'M' ? 'jobsmetrix' : 'market';
   const LEVELS = { N: 'None', L: 'Light', M: 'Mid', F: 'Full' };
-  const SOFT = { lowPct: 0.05, highPct: 0.08, lowMin: 1500, highMin: 2500 };
+  const SOFT = { lowPct: 0.05, highPct: 0.08, lowMin: 500, highMin: 1000 };
   const round500 = n => Math.round(n / 500) * 500;
   const cents = n => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -135,7 +135,7 @@
     if (level === 'F' && item.fullUnit) unit = item.fullUnit;
     if (level === 'L' && item.lightUnit) unit = item.lightUnit;
     const q = quantity(item, house, qty);
-    const m = unit === 'each' ? q : unit === 'sqft' ? house.sqft : unit === 'floor' ? house.sqft * 0.85
+    const m = unit === 'each' ? q : unit === 'sqft' ? house.sqft : unit === 'floor' ? q
       : unit === 'roof' ? (house.sqft / house.stories) * 1.3 : 1;
     return { low: cents(lo * m), high: cents(hi * m), qty: q };
   }

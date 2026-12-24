@@ -24,7 +24,7 @@
 .hb-levels button[data-l=N][aria-pressed=true]{background:var(--surface);border-color:var(--paper);color:var(--paper)}
 .hb-desc{grid-column:1/-1;font-size:12px;color:var(--muted);min-height:1em}.hb-desc:empty{display:none}
 .hb-src{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.02em;padding:2px 6px;border-radius:999px;border:1px solid var(--line);color:var(--muted);vertical-align:middle}.hb-src.live{color:#1f7a4d;border-color:#1f7a4d;background:rgba(31,122,77,.08)}
-.hb-qty{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}.hb-qty input{width:90px;padding:9px 10px}
+.hb-qty{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}.hb-qnote{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-2px}.hb-qty input{width:100px;padding:9px 10px}
 .hb-total{font-size:clamp(34px,6vw,52px);font-weight:650;letter-spacing:-2px;font-variant-numeric:tabular-nums;color:var(--copper-bright);line-height:1.15;margin:6px 0 2px;overflow-wrap:anywhere}
 .hb-sub{color:var(--muted);font-size:12px}
 .hb-hipshot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
@@ -54,7 +54,7 @@ body{padding-bottom:84px}
 @media(max-width:600px){.hb-card{padding:18px}.hb-table thead{display:none}.hb-table td.lv{display:none}}
 </style>
 </head><body>
-<div id="testGate" style="max-width:420px;margin:18vh auto 0;padding:24px;text-align:center"><h1 style="font-size:28px">Hipshot private test</h1><p id="testMsg" role="status" style="margin:12px 0 20px">Checking your sign-in…</p><button type="button" class="budget-btn" id="testIn" hidden>Sign in with Google</button></div>
+<div id="testGate" style="max-width:420px;margin:18vh auto 0;padding:24px;text-align:center"><h1 style="font-size:28px;letter-spacing:normal;line-height:1.2">Hipshot private test</h1><p id="testMsg" role="status" style="margin:12px 0 20px">Checking your sign-in…</p><button type="button" class="budget-btn" id="testIn" hidden>Sign in with Google</button></div>
 <script type="module" src="test-gate.js"></script>
 <div style="padding:10px 16px;text-align:center;background:#7a4a12;color:#fff;font-size:13px">Private test. Sign-ups you enter here save to your real Hipshot leads list.</div>
 <header class="topbar"><a class="brand" href="hipshot.html"><span class="brand-icon" aria-hidden="true">↗</span><span><span class="wordmark">KYTA<span>LYST</span></span><span class="tagline">Hipshot by JTXD</span></span></a><div class="nav-actions"><a class="daily-nav" id="hbMember" href="hipshot.html" hidden>Scan address</a><button id="themeToggleBtn" class="theme-toggle" onclick="toggleTheme()">☀ Light</button></div></header>
@@ -129,7 +129,7 @@ body{padding-bottom:84px}
 <div class="hb-bar"><div><div><span>Estimated range</span><strong id="hbBarTotal">$0</strong></div><a href="#hbResults">See breakdown ↓</a></div></div>
 <script src="kytalyst-config.js?v=accounts-1"></script>
 <script type="module" src="account.js?v=hipshot-3"></script>
-<script src="hipshot-builder.js?v=hipshot-5"></script>
+<script src="hipshot-builder.js?v=hipshot-6"></script>
 <script>
 {
 const B = HipshotBuilder;
@@ -147,7 +147,7 @@ try{applyTheme(localStorage.getItem('kytalyst-theme')||'dark');}catch(_){applyTh
 $('hbAreas').innerHTML = B.AREAS.map(a => `<div class="hb-area">${esc(a.name)}</div>` + a.items.map(it => `
   <div class="hb-item" data-id="${it.id}">
     <div class="hb-name">${esc(it.name)} <span class="hb-src" id="s-${it.id}"></span></div><div class="hb-range off" id="r-${it.id}">—</div>
-    ${it.qty ? `<label class="hb-qty">How many ${esc(it.qty)}? <input type="number" inputmode="numeric" min="0" id="q-${it.id}"></label>` : ''}
+    ${it.qty ? `<label class="hb-qty">How many ${esc(it.qty)}? <input type="number" inputmode="numeric" min="0" id="q-${it.id}"${it.qtyNote ? ` aria-describedby="n-${it.id}"` : ''}></label>${it.qtyNote ? `<div class="hb-qnote" id="n-${it.id}">${esc(it.qtyNote)}</div>` : ''}` : ''}
     <div class="hb-levels" role="group" aria-label="${esc(it.name)} scope">${Object.entries(B.LEVELS).map(([k,v]) => `<button type="button" data-l="${k}" aria-pressed="false">${v}</button>`).join('')}</div>
     <div class="hb-desc" id="d-${it.id}"></div>
   </div>`).join('')).join('');
@@ -161,6 +161,7 @@ function showSources(){
   $('hbVersion').textContent = any ? B.PRICE_VERSION + '. Only lines marked "JTXD pricing" come from JTXD Contracting jobs. Everything else is a St. Louis market estimate.' : 'St. Louis market estimates. JTXD pricing could not load.';
 }
 
+const qtyText = l => l.qty === null ? '' : l.id === 'floor' ? ` (${l.qty.toLocaleString('en-US')} sq ft)` : ` (${l.qty})`;
 function house(){ return { sqft:$('hbSqft').value, baths:$('hbBaths').value, stories:$('hbStories').value, year:$('hbYear').value }; }
 function render(){
   const e = B.estimate({ house:house(), levels:S.levels, qty:S.qty, contingency:$('hbCont').value });
@@ -182,7 +183,7 @@ function render(){
   gate(has);
   const EST = ' <span class="hb-src">Market estimate</span>';
   const row = (a,b,c,d,cls='') => `<tr class="${cls}"><td>${a}</td><td class="lv">${b}</td><td class="n">${c}</td><td class="n">${d}</td></tr>`;
-  $('hbRows').innerHTML = has ? e.lines.map(l => row(esc(l.name + (l.qty !== null ? ` (${l.qty})` : '')) + (l.source === 'jobsmetrix' ? ' <span class="hb-src live">JTXD pricing</span>' : EST), l.levelName, money(l.low), money(l.high))).join('')
+  $('hbRows').innerHTML = has ? e.lines.map(l => row(esc(l.name + qtyText(l)) + (l.source === 'jobsmetrix' ? ' <span class="hb-src live">JTXD pricing</span>' : EST), l.levelName, money(l.low), money(l.high))).join('')
     + row('Permits, dumpsters, setup and cleanup' + EST,'5–8%',money(e.soft.low),money(e.soft.high))
     + row('Contingency', Math.round(e.contingency*100)+'%', money(e.contingencyAmount.low), money(e.contingencyAmount.high))
     + row('Total (rounded)','',money(e.low),money(e.high),'sum') : '';
@@ -203,7 +204,7 @@ function load(){
 function summary(){
   const e = render(), a = $('hbAddr').value.trim();
   const out = [`Renovation budget range${a ? ' – ' + a : ''}`, `${Math.round(e.house.sqft)} sq ft · ${e.house.baths} ba${e.house.year ? ' · built ' + e.house.year : ''}`, ''];
-  e.lines.forEach(l => out.push(`${l.name}${l.qty !== null ? ' (' + l.qty + ')' : ''}: ${l.levelName} – ${money(l.low)} to ${money(l.high)} (${l.source === 'jobsmetrix' ? 'JTXD pricing' : 'market estimate'})`));
+  e.lines.forEach(l => out.push(`${l.name}${qtyText(l)}: ${l.levelName} – ${money(l.low)} to ${money(l.high)} (${l.source === 'jobsmetrix' ? 'JTXD pricing' : 'market estimate'})`));
   out.push(`Permits, dumpsters, setup and cleanup: ${money(e.soft.low)} to ${money(e.soft.high)} (market estimate)`, `Contingency: ${Math.round(e.contingency*100)}%`, '',
     `TOTAL: ${money(e.low)} – ${money(e.high)}`, `Hipshot: ${money(e.hipshot)}`, '', 'Budget range only, not a bid. Hipshot by JTXD Systems & Consulting · ' + e.priceVersion);
   return out.join('\n');
@@ -211,7 +212,7 @@ function summary(){
 
 $('hbAreas').addEventListener('click', ev => { const b = ev.target.closest('.hb-levels button'); if (!b) return; S.levels[b.closest('.hb-item').dataset.id] = b.dataset.l; render(); });
 $('hbAreas').addEventListener('input', ev => { if (ev.target.id && ev.target.id.startsWith('q-')) { S.qty[ev.target.id.slice(2)] = ev.target.value; render(); } });
-Object.values(FIELDS).forEach(id => $(id).addEventListener('input', () => { if (id === 'hbBaths') delete S.qty.bath; if (id === 'hbSqft') delete S.qty.win; render(); }));
+Object.values(FIELDS).forEach(id => $(id).addEventListener('input', () => { if (id === 'hbBaths') delete S.qty.bath; if (id === 'hbSqft') { delete S.qty.win; delete S.qty.floor; } render(); }));
 $('hbCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary()); $('hbMsg').textContent = 'Summary copied.'; } catch(_) { $('hbMsg').textContent = "Couldn't copy here. Select the breakdown and copy it."; } });
 $('hbReset').addEventListener('click', () => { S = { levels:{}, qty:{} }; $('hbAddr').value = ''; $('bidForm').hidden = false; $('bidForm').reset(); const bb = $('bidForm').querySelector('button'); bb.disabled = false; bb.textContent = 'Ask for a bid'; $('bdDone').hidden = true; render(); scrollTo({ top:0 }); });
 $('hbUse').addEventListener('click', () => {
