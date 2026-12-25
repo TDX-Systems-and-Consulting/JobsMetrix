@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Hipshot · JTXD</title>
+<style>
+:root{--bg:#0f1115;--panel:#181b22;--line:#2a2f3a;--text:#eef1f6;--muted:#9aa3b2;--accent:#3b82f6;--warn:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:18px 14px 150px}h1{font-size:26px;margin:0}p.sub{color:var(--muted);margin:4px 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.card h2{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.house{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.house label,.qty label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+input,select{font:inherit;background:#0b0d11;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:44px;width:100%}
+.row{padding:10px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}.rname{font-weight:600}.rdesc{color:var(--muted);font-size:13px;min-height:18px}
+.chips{display:flex;gap:6px;margin:6px 0}.chips button{flex:1;font:inherit;font-size:14px;border:1px solid var(--line);background:#0b0d11;color:var(--text);border-radius:9px;min-height:44px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}.chips button:disabled{opacity:.35;cursor:not-allowed}
+.qty{display:flex;gap:8px;align-items:end}.qty label{width:150px}.np{font-size:12px;color:var(--warn)}
+.total{position:fixed;left:0;right:0;bottom:0;background:#0b0d11f2;border-top:1px solid var(--line);padding:12px 14px}
+.total .in{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.big{font-size:24px;font-weight:700}.mid{color:var(--muted);font-size:14px}button.act{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td.n{text-align:right;white-space:nowrap}
+.warn{color:var(--warn);font-size:14px}#gate{max-width:420px;margin:18vh auto;text-align:center}
+@media (max-width:520px){.house{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div id="gate"><h1>Hipshot</h1><p class="sub" id="gateMsg">Checking your sign-in…</p><button class="act" id="signIn" hidden>Sign in with Google</button></div>
+<div class="wrap" id="app" hidden>
+  <h1>Hipshot</h1>
+  <p class="sub">Walk the property, tap the work each area needs, and get the range. Every price is JTXD's, from the <a href="prices.html" style="color:var(--accent)">Hipshot price sheet</a> in JobsMetrix.</p>
+  <div class="card"><h2>The house</h2>
+    <div class="house">
+      <label>Address<input id="addr" autocomplete="off" placeholder="Optional"></label>
+      <label>Sq ft<input id="sqft" inputmode="numeric" value="1400"></label>
+      <label>Baths<input id="baths" inputmode="decimal" value="1"></label>
+      <label>Stories<input id="stories" inputmode="numeric" value="1"></label>
+      <label>Year built<input id="year" inputmode="numeric" placeholder="Optional"></label>
+      <label>Contingency<select id="cont"><option value="0.1">10%</option><option value="0.15" selected>15%</option><option value="0.2">20%</option><option value="0.25">25%</option></select></label>
+    </div>
+  </div>
+  <div id="areas"></div>
+  <div class="card"><h2>Breakdown</h2><div id="breakdown" class="mid">Tap a level above to start.</div></div>
+</div>
+<div class="total" id="totalBar" hidden><div class="in"><div><div class="big" id="range">$0</div><div class="mid" id="hip">Hipshot: —</div></div>
+  <div style="display:flex;gap:8px"><button class="act" id="copy">Copy summary</button><button class="act" id="reset">Clear</button></div></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="core.js"></script>
+<script>
+firebase.initializeApp({ apiKey: 'AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ', authDomain: 'kytrac-72d91.firebaseapp.com', projectId: 'kytrac-72d91' });
+const db = firebase.firestore(), auth = firebase.auth(), CID = 'mtOiSAzppjVbxKdHRJBH';
+const H = HipshotCore, $ = id => document.getElementById(id);
+let sheet = {}; const levels = {}, qty = {};
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const usd = n => '$' + Math.round(n).toLocaleString();
+
+$('signIn').onclick = () => { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); auth.signInWithPopup(p).catch(e => $('gateMsg').textContent = 'Sign-in did not finish (' + (e.code || e.message) + ').'); };
+auth.onAuthStateChanged(async u => {
+  if (!u) { $('gateMsg').textContent = 'Sign in with your JobsMetrix Google account.'; $('signIn').hidden = false; return; }
+  // Live: the sheet updates here as soon as someone saves it.
+  db.collection('companies').doc(CID).collection('settings').doc('hipshotPricing').onSnapshot(s => {
+    sheet = (s.exists && s.data().sheet) || {};
+    $('gate').hidden = true; $('app').hidden = false; $('totalBar').hidden = false;
+    for (const id in levels) if (!H.priced(sheet, id, levels[id])) delete levels[id];
+    renderAreas(); update();
+  }, e => { $('gate').hidden = false; $('app').hidden = true; $('signIn').hidden = false;
+    $('gateMsg').textContent = e.code === 'permission-denied' ? 'This account isn\'t on the JTXD team in JobsMetrix.' : 'Could not load prices: ' + e.message; });
+});
+function house() { return { sqft: $('sqft').value, baths: $('baths').value, stories: $('stories').value, year: $('year').value }; }
+function renderAreas() {
+  const h = H.normalizeHouse(house());
+  let html = '';
+  for (const area of H.AREAS) {
+    html += '<div class="card"><h2>' + esc(area.name) + '</h2>';
+    for (const it of area.items) {
+      const cur = levels[it.id] || 'N', missing = ['L', 'M', 'F'].filter(lv => !H.priced(sheet, it.id, lv));
+      html += '<div class="row"><div class="rname">' + esc(it.name) + '</div><div class="chips" role="group" aria-label="' + esc(it.name) + ' level">'
+        + ['N', 'L', 'M', 'F'].map(lv => '<button type="button" data-id="' + it.id + '" data-lv="' + lv + '" aria-pressed="' + (cur === lv) + '"' + (lv !== 'N' && !H.priced(sheet, it.id, lv) ? ' disabled title="Not priced yet"' : '') + '>' + H.LEVELS[lv] + '</button>').join('')
+        + '</div><div class="rdesc">' + (cur !== 'N' ? esc(it.d[cur]) : '') + '</div>'
+        + (it.qty && cur !== 'N' ? '<div class="qty"><label>' + esc(it.qty) + '<input inputmode="numeric" data-q="' + it.id + '" value="' + esc(qty[it.id] != null ? qty[it.id] : H.quantity(it, h, {})) + '"></label></div>' : '')
+        + (missing.length ? '<div class="np">Not priced yet: ' + missing.map(lv => H.LEVELS[lv]).join(', ') + '</div>' : '')
+        + '</div>';
+    }
+    html += '</div>';
+  }
+  $('areas').innerHTML = html;
+}
+$('areas').addEventListener('click', e => {
+  const b = e.target.closest('button[data-lv]'); if (!b || b.disabled) return;
+  if (b.dataset.lv === 'N') delete levels[b.dataset.id]; else levels[b.dataset.id] = b.dataset.lv;
+  renderAreas(); update();
+});
+$('areas').addEventListener('input', e => { const t = e.target; if (t.dataset.q) { qty[t.dataset.q] = t.value; update(); } });
+['sqft', 'baths', 'stories', 'year', 'cont', 'addr'].forEach(id => $(id).addEventListener('input', () => { if (id !== 'addr' && id !== 'cont') renderAreas(); update(); }));
+let last = null;
+function update() {
+  const r = last = H.estimate(sheet, { house: house(), levels, qty, contingency: $('cont').value });
+  $('range').textContent = r.lines.length ? usd(r.low) + ' – ' + usd(r.high) : '$0';
+  $('hip').textContent = r.lines.length ? 'Hipshot: ' + usd(r.hipshot) + ' · ' + usd(r.perSqft.low) + '–' + usd(r.perSqft.high) + ' per sq ft' : 'Hipshot: —';
+  if (!r.lines.length) { $('breakdown').innerHTML = 'Tap a level above to start.'; return; }
+  let t = '<table>' + r.lines.map(l => '<tr><td>' + esc(l.name) + ' · ' + l.levelName + (l.qty != null ? ' × ' + l.qty : '') + '<div class="rdesc">' + esc(l.description) + '</div></td><td class="n">' + usd(l.low) + ' – ' + usd(l.high) + '</td></tr>').join('')
+    + '<tr><td>Permits, dumpster, cleanup</td><td class="n">' + usd(r.soft.low) + ' – ' + usd(r.soft.high) + '</td></tr>'
+    + '<tr><td>Contingency ' + Math.round(r.contingency * 100) + '%</td><td class="n">' + usd(r.contingencyAmount.low) + ' – ' + usd(r.contingencyAmount.high) + '</td></tr></table>';
+  if (r.ageWarning) t += '<p class="warn">Built before ' + (r.ageWarning === 'pre1950' ? '1950: expect knob-and-tube wiring, galvanized pipe, and lead paint.' : '1978: lead paint rules apply.') + '</p>';
+  $('breakdown').innerHTML = t;
+}
+$('copy').onclick = async () => {
+  const r = last; if (!r || !r.lines.length) return;
+  const txt = ['Hipshot' + ($('addr').value ? ': ' + $('addr').value : ''), r.house.sqft + ' sq ft · ' + r.house.baths + ' bath · ' + r.house.stories + ' story', '',
+    ...r.lines.map(l => '• ' + l.name + ' (' + l.levelName + (l.qty != null ? ', ' + l.qty : '') + '): ' + usd(l.low) + ' – ' + usd(l.high)),
+    '• Permits, dumpster, cleanup: ' + usd(r.soft.low) + ' – ' + usd(r.soft.high), '• Contingency ' + Math.round(r.contingency * 100) + '%', '',
+    'Range: ' + usd(r.low) + ' – ' + usd(r.high), 'Hipshot: ' + usd(r.hipshot), '', 'A ballpark from JTXD Contracting, not a bid. Final price after a walkthrough.'].join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copy').textContent = 'Copied'; } catch (_) { $('copy').textContent = 'Copy failed'; }
+  setTimeout(() => $('copy').textContent = 'Copy summary', 1500);
+};
+$('reset').onclick = () => { for (const k in levels) delete levels[k]; for (const k in qty) delete qty[k]; $('addr').value = ''; renderAreas(); update(); };
+</script>
+</body>
+</html>

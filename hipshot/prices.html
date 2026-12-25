@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Hipshot price sheet · JobsMetrix</title>
+<style>
+:root{--bg:#0f1115;--panel:#181b22;--line:#2a2f3a;--text:#eef1f6;--muted:#9aa3b2;--accent:#3b82f6;--ok:#22c55e;--warn:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 120px}h1{font-size:24px;margin:0 0 4px}p.sub{color:var(--muted);margin:0 0 16px}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button:disabled{opacity:.5;cursor:default}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0 18px}#status{color:var(--muted)}
+.area{margin:22px 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.item h3{margin:0 0 10px;font-size:17px}.lv{display:grid;grid-template-columns:70px 1fr;gap:6px 10px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.lv:first-of-type{border-top:0}.lvname{font-weight:600;padding-top:8px}.desc{color:var(--muted);font-size:13px}
+.inputs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0}.inputs label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+input{font:inherit;background:#0b0d11;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;width:120px;min-height:40px}
+input.src{width:min(520px,100%)}.unit{font-size:12px;color:var(--muted)}
+.sug{font-size:12px;color:var(--warn);margin-top:2px}.sug button{min-height:30px;padding:3px 8px;font-size:12px;margin-left:6px}
+.missing{color:#f87171;font-size:12px}.sticky{position:fixed;left:0;right:0;bottom:0;background:#0b0d11ee;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#gate{max-width:420px;margin:18vh auto;text-align:center}
+</style>
+</head>
+<body>
+<div id="gate"><h1>Hipshot price sheet</h1><p class="sub" id="gateMsg">Checking your sign-in…</p><button class="primary" id="signIn" hidden>Sign in with Google</button></div>
+<div class="wrap" id="app" hidden>
+  <h1>Hipshot price sheet</h1>
+  <p class="sub">Every Hipshot price comes from this sheet. Suggestions come from JTXD's own estimates and the JobsMetrix Cost Catalog. Change any number, then Save. A level left blank shows as "not priced yet" in Hipshot.</p>
+  <div class="bar"><button id="fillAll">Fill blanks with suggestions</button><a href="./" style="color:var(--accent)">Open Hipshot</a><span id="status" role="status" aria-live="polite"></span></div>
+  <div id="list"></div>
+</div>
+<div class="sticky" id="saveBar" hidden><span id="dirty" style="align-self:center;color:var(--muted)"></span><button class="primary" id="save">Save price sheet</button></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="hipshot-prices.js"></script>
+<script src="core.js"></script>
+<script>
+firebase.initializeApp({ apiKey: 'AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ', authDomain: 'kytrac-72d91.firebaseapp.com', projectId: 'kytrac-72d91' });
+const db = firebase.firestore(), auth = firebase.auth(), CID = 'mtOiSAzppjVbxKdHRJBH';
+const H = HipshotCore, $ = id => document.getElementById(id);
+const cfgRef = db.collection('companies').doc(CID).collection('settings').doc('hipshotPricing');
+let sheet = {}, sug = {}, dirty = false;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const money = v => v == null ? '' : (v >= 100 ? '$' + Math.round(v).toLocaleString() : '$' + Number(v).toFixed(2));
+
+$('signIn').onclick = () => { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); auth.signInWithPopup(p).catch(e => $('gateMsg').textContent = 'Sign-in did not finish (' + (e.code || e.message) + ').'); };
+auth.onAuthStateChanged(async u => {
+  if (!u) { $('gateMsg').textContent = 'Sign in with your JobsMetrix Google account.'; $('signIn').hidden = false; return; }
+  try {
+    const cfg = await cfgRef.get();   // rules: JTXD team members only
+    sheet = JSON.parse(JSON.stringify((cfg.exists && cfg.data().sheet) || {}));
+    $('gate').hidden = true; $('app').hidden = false; $('saveBar').hidden = false;
+    const by = cfg.exists && cfg.data().sheetUpdatedBy, at = cfg.exists && cfg.data().sheetUpdatedAt;
+    render(); setStatus(by ? 'Last saved by ' + by + (at && at.toDate ? ' on ' + at.toDate().toLocaleString() : '') + '. Loading suggestions…' : 'Loading suggestions from JTXD estimates…');
+    sug = await loadSuggestions(cfg.exists ? cfg.data().cushionPct : null);
+    render(); setStatus('Suggestions ready. Orange text shows what JobsMetrix suggests for each level.');
+  } catch (e) {
+    $('gate').hidden = false; $('app').hidden = true; $('signIn').hidden = false;
+    $('gateMsg').textContent = e.code === 'permission-denied' ? 'This account isn\'t on the JTXD team in JobsMetrix.' : 'Could not load: ' + e.message;
+  }
+});
+function setStatus(t) { $('status').textContent = t; }
+
+// Same estimate reading as the public price feed (functions/index.js hipshotCompute).
+async function loadSuggestions(cushion) {
+  const co = db.collection('companies').doc(CID);
+  const js = await co.collection('jobs').get();
+  const jobs = await Promise.all(js.docs.filter(d => !d.data().archived).map(async j => {
+    const gs = await j.ref.collection('estimateGroups').get();
+    const groups = await Promise.all(gs.docs.map(async g => {
+      const [direct, subs] = await Promise.all([g.ref.collection('items').get(), g.ref.collection('subgroups').get()]);
+      const items = direct.docs.map(d => d.data());
+      (await Promise.all(subs.docs.map(s => s.ref.collection('items').get()))).forEach(sn => sn.docs.forEach(d => items.push(d.data())));
+      return { name: g.data().name || '', stdGroup: !!g.data().stdGroup, items };
+    }));
+    return { groups };
+  }));
+  return H.suggest(HipshotPrices.summarize(jobs), H.areaStats(jobs, HipshotPrices), cushion);
+}
+
+function render() {
+  let html = '';
+  for (const area of H.AREAS) {
+    html += '<div class="area">' + esc(area.name) + '</div>';
+    for (const it of area.items) {
+      html += '<div class="item"><h3>' + esc(it.name) + '</h3>';
+      for (const lv of ['L', 'M', 'F']) {
+        const c = (sheet[it.id] && sheet[it.id][lv]) || {}, s = sug[it.id] && sug[it.id][lv];
+        const unit = H.UNIT_LABEL[H.unitFor(it, lv)];
+        html += '<div class="lv"><div class="lvname">' + H.LEVELS[lv] + '</div><div><div class="desc">' + esc(it.d[lv]) + '</div>'
+          + '<div class="inputs"><label>Low<input inputmode="decimal" data-id="' + it.id + '" data-lv="' + lv + '" data-k="low" value="' + esc(c.low) + '"></label>'
+          + '<label>High<input inputmode="decimal" data-id="' + it.id + '" data-lv="' + lv + '" data-k="high" value="' + esc(c.high) + '"></label>'
+          + '<span class="unit">' + esc(unit) + '</span></div>'
+          + '<div class="inputs"><label style="flex:1">Where this number comes from<input class="src" data-id="' + it.id + '" data-lv="' + lv + '" data-k="src" value="' + esc(c.src) + '"></label></div>'
+          + (s ? '<div class="sug">JobsMetrix suggests ' + money(s.low) + ' to ' + money(s.high) + ' · ' + esc(s.src) + '<button type="button" data-use="' + it.id + ':' + lv + '">Use</button></div>'
+               : (!H.priced(sheet, it.id, lv) ? '<div class="missing">No JTXD data yet. Enter JTXD\'s price.</div>' : ''))
+          + '</div></div>';
+      }
+      html += '</div>';
+    }
+  }
+  $('list').innerHTML = html;
+  updateDirty();
+}
+function useSug(id, lv) { const s = sug[id] && sug[id][lv]; if (!s) return; (sheet[id] = sheet[id] || {})[lv] = { low: s.low, high: s.high, src: s.src }; dirty = true; render(); }
+$('list').addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (b) { const [id, lv] = b.dataset.use.split(':'); useSug(id, lv); } });
+$('list').addEventListener('input', e => {
+  const t = e.target; if (!t.dataset.id) return;
+  const c = ((sheet[t.dataset.id] = sheet[t.dataset.id] || {})[t.dataset.lv] = sheet[t.dataset.id][t.dataset.lv] || {});
+  c[t.dataset.k] = t.dataset.k === 'src' ? t.value : t.value.replace(/[$,\s]/g, '');
+  dirty = true; updateDirty();
+});
+$('fillAll').onclick = () => {
+  let n = 0;
+  for (const id in sug) for (const lv in sug[id]) if (!H.priced(sheet, id, lv)) { (sheet[id] = sheet[id] || {})[lv] = Object.assign({}, sug[id][lv]); n++; }
+  dirty = dirty || n > 0; render(); setStatus(n ? n + ' blank levels filled. Check them, then Save.' : 'No blank levels have a suggestion.');
+};
+function counts() { let p = 0, t = 0; for (const it of H.ITEMS) for (const lv of ['L', 'M', 'F']) { t++; if (H.priced(sheet, it.id, lv)) p++; } return { p, t }; }
+function updateDirty() { const c = counts(); $('dirty').textContent = c.p + ' of ' + c.t + ' levels priced' + (dirty ? ' · unsaved changes' : ''); }
+// Only clean cells are saved: a number low and high, high not below low.
+function cleanSheet() {
+  const out = {}, bad = [];
+  for (const it of H.ITEMS) for (const lv of ['L', 'M', 'F']) {
+    const c = sheet[it.id] && sheet[it.id][lv]; if (!c) continue;
+    const lo = Number(c.low), hi = Number(c.high), empty = (c.low === '' || c.low == null) && (c.high === '' || c.high == null);
+    if (empty) continue;
+    if (!(lo > 0) || !(hi >= lo) || hi > 500000) { bad.push(it.name + ' ' + H.LEVELS[lv]); continue; }
+    (out[it.id] = out[it.id] || {})[lv] = { low: lo, high: hi, src: String(c.src || '').slice(0, 300) };
+  }
+  return { out, bad };
+}
+$('save').onclick = async () => {
+  const { out, bad } = cleanSheet();
+  if (bad.length) { setStatus('Fix these first (low and high must be numbers, high at least low): ' + bad.join(', ')); return; }
+  $('save').disabled = true;
+  try {
+    await cfgRef.set({ sheet: out, sheetUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(), sheetUpdatedBy: auth.currentUser.email }, { mergeFields: ['sheet', 'sheetUpdatedAt', 'sheetUpdatedBy'] });
+    sheet = JSON.parse(JSON.stringify(out)); dirty = false; render(); setStatus('Saved. Hipshot uses these prices now.');
+  } catch (e) { setStatus(e.code === 'permission-denied' ? 'Your JobsMetrix role can\'t change company settings. An owner or admin needs to save.' : 'Save failed: ' + e.message); }
+  $('save').disabled = false;
+};
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+</script>
+</body>
+</html>
