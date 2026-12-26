@@ -174,7 +174,7 @@ function optsHtml(l) {
 }
 function calcHtml(v) {
   return 'Using <b>' + usd(v.total) + '</b>' + (v.times > 1 ? ' (' + usd(v.each) + ' × ' + v.times + ')' : '')
-    + (v.overridden ? ' · your number (suggested ' + usd(v.suggested) + ')' : v.suggested ? ' · suggested' : '')
+    + (v.overridden ? ' · your number' + (v.suggested ? ' (suggested ' + usd(v.suggested) + ')' : '') : v.suggested ? ' · suggested' : '')
     + (v.guide ? ' · guide ' + usd(v.guide[0]) + '–' + usd(v.guide[1]) : '') + (v.note ? ' · ' + esc(v.note) : '')
     + (v.flag ? '<div class="flag">' + esc(v.flag) + '</div>' : '');
 }
