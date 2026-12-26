@@ -507,6 +507,8 @@ ul.clean li{margin:4px 0}
   border-top:1px solid var(--line);
 }
 .built strong{color:#fff;font-weight:600}
+.built a{color:var(--muted);text-decoration:none}
+.built a:hover{color:#fff}
 
 @media (max-width:1080px){
   .walk-side{grid-template-columns:1fr}
