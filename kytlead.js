@@ -642,11 +642,11 @@ async function klHipshotEstimate(jobRef, h) {
   let order = 0;
   for (const g of groups.slice(0, 60)) {
     const name = String(g.r.label || 'Room').slice(0, 80);
-    const gref = await jobRef.collection('estimateGroups').add({ name, order: order++, fromHipshot: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    const gref = await jobRef.collection('estimateGroups').add({ name, order: order++, fromHipshot: true, companyId: currentCompanyId, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
     const range = g.line ? `${money(g.line.low)}–${money(g.line.high)}` : '';
     const desc = [`Hipshot: ${g.lv}`, g.line && g.line.description, range && 'range ' + range, g.r.qty ? 'qty ' + g.r.qty : ''].filter(Boolean).join(' · ');
     await gref.collection('items').add({ desc: desc.slice(0, 300), qty: 1, unit: 'ls', costType: 'Materials', unitCost: 0, markup: 0, unitPrice: 0,
-      order: 0, notes: String(g.r.notes || '').slice(0, 2000), fromHipshot: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      order: 0, notes: String(g.r.notes || '').slice(0, 2000), fromHipshot: true, companyId: currentCompanyId, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
   }
 }
 window.klHipshotEstimate = klHipshotEstimate;
