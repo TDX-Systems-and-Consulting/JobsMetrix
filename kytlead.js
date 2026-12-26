@@ -505,6 +505,7 @@ function klOpenLead(id) {
       </div>
       ${klOverRange(l) ? `<div class="small" style="margin-top:6px;color:#ef4444;font-weight:700">⚠ The estimate (${klMoney(l.value)}) is ${klMoney(klOverRange(l))} over the hipshot high. The investor bid on our high number, so bring it inside the range before the proposal goes out.</div>` : (l.hipHigh && l.value && l.jobId ? `<div class="small" style="margin-top:6px;color:#1dbb87">✓ Estimate ${klMoney(l.value)} is inside the hipshot range.</div>` : '')}
       ${(l.photoUrls || []).length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">${l.photoUrls.slice(0, 12).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:6px"></a>`).join('')}${l.photoUrls.length > 12 ? `<span class="small muted" style="align-self:center">+${l.photoUrls.length - 12} more</span>` : ''}</div>` : ''}
+      ${(l.hipVideos || []).length ? `<div class="small" style="margin-top:6px">🎬 ${l.hipVideos.map((v, i) => `<a href="${esc(v.url)}" target="_blank" rel="noopener" style="color:#fdba74;margin-right:8px">Video ${i + 1}</a>`).join('')}</div>` : ''}
     </div>
     <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:10px">
       ${f('Next step *', `<input id="klNextStep" value="${esc(l.nextStep || '')}" placeholder="e.g. Call to set walkthrough" style="width:100%"/>`)}
@@ -627,7 +628,8 @@ window.klSendEmail = klSendEmail;
 // HIPSHOT_ROOMS_V1 / HIPSHOT_JASON_V1 helpers (see klConvert).
 function klHipshotPhotoNames(h) {
   const out = {}; if (!h) return out;
-  const add = (list, label) => (list || []).forEach((p, i) => { if (p && p.url) out[p.url] = `Hipshot - ${label} ${i + 1}.jpg`.replace(/[\\/:*?"<>|]/g, '-'); });
+  const add = (list, label) => { let ph = 0, vd = 0; (list || []).forEach(p => { if (!p || !p.url) return; const v = /^video\//.test(p.type || '');
+    out[p.url] = (v ? `Hipshot video - ${label} ${++vd}.${(String(p.path || '').split('.').pop() || 'mp4')}` : `Hipshot - ${label} ${++ph}.jpg`).replace(/[\\/:*?"<>|]/g, '-'); }); };
   add(h.photos, 'Property');
   (h.rooms || []).forEach(r => add(r.photos, r.label || 'Room'));
   (h.custom || []).forEach(c => add(c.photos, c.label || 'Custom'));
@@ -700,6 +702,15 @@ async function klConvert(id, toStage, confirmed, silent) {
         jobId: ref.id, jobName: jobNumber, category: 'Photo', notes: 'From the lead (hipshot)', companyId: currentCompanyId,
         uploadedAt: firebase.firestore.FieldValue.serverTimestamp(), uploadedDate: new Date().toISOString().split('T')[0], uploadedBy: klMe(), uploadedByName: klName(klMe()) }));
       await b.commit().catch(e => console.warn('lead photos to job', e.message));
+    }
+    // HIPSHOT_VIDEO_V1: hipshot videos go to the job's Photos grid too (it plays video/* documents).
+    const vids = (l.hipVideos || []).filter(v => v && v.url);
+    if (vids.length) {
+      const b = conDb.batch();
+      vids.slice(0, 100).forEach((v, k) => b.set(coll('documents').doc(), { name: phName[v.url] || `Hipshot video ${k + 1}.mp4`, type: v.type || 'video/mp4', size: 0, storageUrl: v.url, storagePath: v.path || '', dataUrl: null, pendingUpload: false,
+        jobId: ref.id, jobName: jobNumber, category: 'Photo', notes: 'From the lead (hipshot video)', companyId: currentCompanyId,
+        uploadedAt: firebase.firestore.FieldValue.serverTimestamp(), uploadedDate: new Date().toISOString().split('T')[0], uploadedBy: klMe(), uploadedByName: klName(klMe()) }));
+      await b.commit().catch(e => console.warn('lead videos to job', e.message));
     }
     // QC_FILES_V1: files attached to the lead (inspection reports, bids…) go to the job's Documents.
     const lfiles = (l.files || []).filter(f => f && f.url);

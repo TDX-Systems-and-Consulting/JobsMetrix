@@ -30,6 +30,7 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
 .grouphd{font-size:13px;font-weight:700;color:#cbd5e1;margin:14px 0 0;text-transform:uppercase;letter-spacing:.05em}
 details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;min-height:32px}
 .photos{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}.photos img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.vid{position:relative;display:inline-block;width:64px;height:64px}.vid video{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#000}.vid i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:22px;text-shadow:0 1px 4px #000}
 .ph{position:relative}.ph button{position:absolute;top:-6px;right:-6px;min-height:24px;width:24px;padding:0;border-radius:50%;font-size:13px;background:#000}
 .addph{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;min-height:44px;font-size:14px;cursor:pointer;color:var(--muted)}.addph input{display:none}
 .sectot{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
@@ -89,7 +90,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-<script src="jason.js?v=202612261230"></script>
+<script src="jason.js?v=202612261300"></script>
 <script>
 firebase.initializeApp({ apiKey: 'AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ', authDomain: 'kytrac-72d91.firebaseapp.com', projectId: 'kytrac-72d91', storageBucket: 'kytrac-72d91.firebasestorage.app' });
 const db = firebase.firestore(), auth = firebase.auth(), storage = firebase.storage(), CID = 'mtOiSAzppjVbxKdHRJBH';
@@ -184,7 +185,7 @@ function lineHtml(l, v) {
     + '<div class="opts">' + optsHtml(l) + '</div>'
     + '<div class="amt"><label class="f">Amount $ (blank = suggested)<input inputmode="decimal" data-f="amount" value="' + esc(l.amount) + '" placeholder="' + esc(v.suggested ? Math.round(v.suggested) : '0') + '"></label><label class="f">× how many<input inputmode="numeric" data-f="times" value="' + esc(l.times) + '"></label></div>'
     + '<div class="calc" id="calc_' + l.uid + '">' + calcHtml(v) + '</div>'
-    + '<details' + (l.notes || l.photos.length ? ' open' : '') + '><summary>Notes and photos' + (l.photos.length ? ' (' + l.photos.length + ')' : '') + '</summary><textarea data-f="notes" placeholder="Internal notes for the estimate">' + esc(l.notes) + '</textarea><div class="photos" id="ph_' + l.uid + '"></div></details></div>';
+    + '<details' + (l.notes || l.photos.length ? ' open' : '') + '><summary>Notes, photos and video' + (l.photos.length ? ' (' + l.photos.length + ')' : '') + '</summary><textarea data-f="notes" placeholder="Internal notes for the estimate">' + esc(l.notes) + '</textarea><div class="photos" id="ph_' + l.uid + '"></div></details></div>';
 }
 let rendering = false;
 function renderSections() {
@@ -246,11 +247,15 @@ $('sections').addEventListener('change', e => {
 $('addSection').onclick = () => { D.sections.push(newSection('Optional work', true)); touch(); renderSections(); update(); };
 
 // ── Photos ───────────────────────────────────────────────────────────
+const isVid = p => /^video\//.test(p && p.type || '');
+const MAX_VIDEO_MB = 1024;
 function findPhotos(key) { if (key === 'p') return D.photos; const { l } = findLine(key); return l && l.photos; }
 function renderPhotos(boxId, list, key) {
   const box = $(boxId); if (!box) return;
-  box.innerHTML = list.map((p, i) => '<span class="ph"><a href="' + esc(p.url) + '" target="_blank" rel="noopener"><img src="' + esc(p.url) + '" alt="Photo ' + (i + 1) + '" loading="lazy"></a><button data-rmph="' + key + ':' + i + '" aria-label="Remove photo ' + (i + 1) + '">×</button></span>').join('')
-    + '<label class="addph">📷 Add photos<input type="file" accept="image/*" multiple data-phkey="' + key + '"></label>';
+  box.innerHTML = list.map((p, i) => '<span class="ph"><a href="' + esc(p.url) + '" target="_blank" rel="noopener">'
+      + (isVid(p) ? '<span class="vid"><video src="' + esc(p.url) + '#t=0.5" preload="metadata" muted playsinline></video><i>▶</i></span>' : '<img src="' + esc(p.url) + '" alt="Photo ' + (i + 1) + '" loading="lazy">')
+      + '</a><button data-rmph="' + key + ':' + i + '" aria-label="Remove ' + (isVid(p) ? 'video' : 'photo') + ' ' + (i + 1) + '">×</button></span>').join('')
+    + '<label class="addph">📷 Add photos or video<input type="file" accept="image/*,video/*" multiple data-phkey="' + key + '"></label>';
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rmph]'); if (!b) return;
@@ -259,18 +264,26 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', async e => {
   const inp = e.target; if (!inp.dataset || !inp.dataset.phkey) return;
-  const key = inp.dataset.phkey, files = [...inp.files].filter(f => /^image\//.test(f.type)), boxId = inp.closest('.photos').id;
+  const key = inp.dataset.phkey, boxId = inp.closest('.photos').id;
+  const files = [...inp.files].filter(f => /^(image|video)\//.test(f.type) || /\.(mov|mp4|m4v|heic|jpe?g|png)$/i.test(f.name));
   inp.value = '';
+  uploading += files.length; msg('Uploading… ' + uploading + ' left');
   for (const f of files) {
-    uploading++; msg('Uploading photos… ' + uploading + ' left');
+    const video = /^video\//.test(f.type) || /\.(mov|mp4|m4v)$/i.test(f.name);
     try {
-      const blob = await shrink(f);
-      const path = 'companies/' + CID + '/jobs/_hipshots/photos/' + D.leadId + '_' + Date.now() + '_' + uid() + '.jpg';
-      const ref = storage.ref(path); await ref.put(blob, { contentType: 'image/jpeg' });
+      let blob = f, type = 'image/jpeg', ext = 'jpg';
+      if (video) {
+        if (f.size > MAX_VIDEO_MB * 1048576) throw new Error(f.name + ' is over ' + (MAX_VIDEO_MB / 1024) + ' GB. Trim it or send a shorter clip.');
+        type = f.type || (/\.mov$/i.test(f.name) ? 'video/quicktime' : 'video/mp4'); ext = (f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+      } else blob = await shrink(f);
+      const path = 'companies/' + CID + '/jobs/_hipshots/photos/' + D.leadId + '_' + Date.now() + '_' + uid() + '.' + ext;
+      const ref = storage.ref(path), task = ref.put(blob, { contentType: type });
+      if (video) task.on('state_changed', snap => msg('Uploading video ' + Math.round(100 * snap.bytesTransferred / (snap.totalBytes || 1)) + '%… keep this screen open (' + uploading + ' left)'));
+      await task;
       const url = await ref.getDownloadURL();
-      const list = findPhotos(key); if (list) { list.push({ url, path }); touch(); renderPhotos(boxId, list, key); }
-    } catch (err) { alert('A photo did not upload: ' + (err.message || err)); }
-    uploading--; msg(uploading ? 'Uploading photos… ' + uploading + ' left' : 'Photos added.');
+      const list = findPhotos(key); if (list) { list.push(video ? { url, path, type, name: String(f.name).slice(0, 120) } : { url, path }); touch(); renderPhotos(boxId, list, key); }
+    } catch (err) { alert((video ? 'A video' : 'A photo') + ' did not upload: ' + (err.message || err)); }
+    uploading--; msg(uploading ? 'Uploading… ' + uploading + ' left' : 'Added.');
   }
 });
 async function shrink(file) {
@@ -322,9 +335,9 @@ $('copySheet').onclick = async () => {
 };
 
 // ── Save to JobsMetrix Leads ─────────────────────────────────────────
-const strip = list => (list || []).map(p => ({ url: p.url, path: p.path }));
+const strip = list => (list || []).map(p => isVid(p) ? { url: p.url, path: p.path, type: p.type, name: p.name || '' } : { url: p.url, path: p.path });
 $('save').onclick = async () => {
-  if (uploading) { msg('Wait for the photos to finish uploading.'); return; }
+  if (uploading) { msg('Wait for the photos and videos to finish uploading.'); return; }
   const name = D.contact.name.trim();
   if (!name) { msg('Add the investor or contact name first.'); $('cName').focus(); return; }
   const r = J.hipshot(D, rateOver);
@@ -342,7 +355,7 @@ $('save').onclick = async () => {
   $('save').disabled = true; msg('Saving…');
   try {
     const ref = leads.doc(D.leadId), base = { companyId: CID, name, phone: D.contact.phone.trim(), email: D.contact.email.trim(), address: D.contact.address.trim(),
-      hipLow: r.low, hipHigh: r.high, hipOptional: optional, photoUrls: allPhotos.map(p => p.url).slice(0, 500), hipshot, lastTouchMs: Date.now() };
+      hipLow: r.low, hipHigh: r.high, hipOptional: optional, photoUrls: allPhotos.filter(p => !isVid(p)).map(p => p.url).slice(0, 500), hipVideos: strip(allPhotos.filter(isVid)).slice(0, 100), hipshot, lastTouchMs: Date.now() };
     const snap = await ref.get(), note = 'Hipshot ' + usd(r.low) + '–' + usd(r.high) + (optional.length ? ' + ' + optional.length + ' optional' : '');
     if (snap.exists) {
       const cur = snap.data(), first = !cur.hipshot, early = ['new', 'attempted', 'contacted', 'appt'].includes(cur.stage) && !cur.jobId;
@@ -380,7 +393,7 @@ async function openLead(id) {
   const s = await leads.doc(id).get().catch(() => null);
   if (!s || !s.exists) { msg('That hipshot was not found.'); return; }
   const l = s.data(), h = l.hipshot || {};
-  const ph = list => (list || []).map(p => ({ url: p.url, path: p.path }));
+  const ph = list => (list || []).map(p => isVid(p) ? { url: p.url, path: p.path, type: p.type, name: p.name || '' } : { url: p.url, path: p.path });
   D = { leadId: id, existing: true, contact: { name: l.name || '', phone: l.phone || '', email: l.email || '', address: l.address || '' },
     house: { sqft: (h.house && h.house.sqft) || 1400, year: (h.house && h.house.year) || '' }, notes: h.notes || '', photos: ph(h.photos), dirty: false,
     sections: h.version === 2 && h.sections && h.sections.length ? h.sections.map(x => Object.assign({}, x, { groupText: x.groupText || {}, lines: (x.lines || []).map(li => Object.assign({}, li, { opts: li.opts || {}, photos: ph(li.photos) })) })) : [newSection('Base renovation')] };
