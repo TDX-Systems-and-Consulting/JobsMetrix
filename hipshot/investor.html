@@ -77,17 +77,17 @@ ul.clean{text-align:left;margin:8px 0 0;padding-left:20px}ul.clean li{margin:4px
       <label><input type="radio" name="roof" value="good"> Good shape</label><label><input type="radio" name="roof" value="replace"> Needs replacing</label>
       <label><input type="radio" name="roof" value="complex"> Needs replacing (flat or multilevel)</label><label><input type="radio" name="roof" value="unsure" checked> Not sure</label></div></div>
     <div class="q"><span class="lbl">Furnace and A/C <span class="sub" id="hvacSub"></span></span><div class="opts">
-      <label><input type="radio" name="hvac" value="new"> Under 10 years old</label><label><input type="radio" name="hvac" value="mid"> 10–15 years</label>
-      <label><input type="radio" name="hvac" value="old"> Over 15 years</label><label><input type="radio" name="hvac" value="acmissing"> A/C missing or broken</label>
+      <label><input type="radio" name="hvac" value="new"> Under 10 years old</label><label><input type="radio" name="hvac" value="mid"> 10–20 years</label>
+      <label><input type="radio" name="hvac" value="old"> Over 20 years</label><label><input type="radio" name="hvac" value="acmissing"> A/C missing or broken</label>
       <label><input type="radio" name="hvac" value="boiler"> Boiler (radiators)</label><label><input type="radio" name="hvac" value="unsure" checked> Not sure</label></div></div>
     <div class="q"><span class="lbl">Water heater</span><div class="opts">
-      <label><input type="radio" name="waterHeater" value="new"> Under 8 years</label><label><input type="radio" name="waterHeater" value="old"> Older or leaking</label><label><input type="radio" name="waterHeater" value="unsure" checked> Not sure</label></div></div>
+      <label><input type="radio" name="waterHeater" value="new"> Under 10 years</label><label><input type="radio" name="waterHeater" value="old"> Over 10 years or leaking</label><label><input type="radio" name="waterHeater" value="unsure" checked> Not sure</label></div></div>
     <div class="q"><span class="lbl">Electrical panel</span><div class="opts">
-      <label><input type="radio" name="panel" value="modern"> Modern breakers</label><label><input type="radio" name="panel" value="old"> Fuses or old panel</label><label><input type="radio" name="panel" value="unsure" checked> Not sure</label></div></div>
+      <label><input type="radio" name="panel" value="modern"> Modern breakers</label><label><input type="radio" name="panel" value="fuses"> Fuses</label><label><input type="radio" name="panel" value="problem"> Federal Pacific, Zinsco or other old panel</label><label><input type="radio" name="panel" value="unsure" checked> Not sure</label></div></div>
     <div class="q"><span class="lbl">Old cloth or knob-and-tube wiring?</span><div class="opts">
       <label><input type="radio" name="knob" value="no"> No</label><label><input type="radio" name="knob" value="yes"> Yes</label><label><input type="radio" name="knob" value="unsure" checked> Not sure</label></div></div>
     <div class="q"><span class="lbl">Main drain pipe (stack) <span class="sub">— the big pipe in the basement</span></span><div class="opts">
-      <label><input type="radio" name="stack" value="good"> Looks fine or PVC</label><label><input type="radio" name="stack" value="bad"> Rusty, cracked or leaking</label><label><input type="radio" name="stack" value="unsure" checked> Not sure</label></div></div>
+      <label><input type="radio" name="stack" value="pvc"> Plastic (PVC)</label><label><input type="radio" name="stack" value="castok"> Cast iron, looks good</label><label><input type="radio" name="stack" value="castbad"> Cast iron, rusty, cracked or leaking</label><label><input type="radio" name="stack" value="unsure" checked> Not sure</label></div></div>
     <div class="q"><span class="lbl">Sewer line to the street</span><div class="opts">
       <label><input type="radio" name="lateral" value="good"> Camera says it's fine</label><label><input type="radio" name="lateral" value="bad"> Needs replacing</label><label><input type="radio" name="lateral" value="unknown" checked> Not inspected yet</label></div></div>
     <div class="q"><span class="lbl">Foundation</span><div class="opts">
@@ -100,6 +100,7 @@ ul.clean{text-align:left;margin:8px 0 0;padding-left:20px}ul.clean li{margin:4px
       <label><input type="radio" name="kitchen" value="keep"> Keep it</label><label><input type="radio" name="kitchen" value="refresh"> Refresh (paint cabinets, new counters)</label><label><input type="radio" name="kitchen" value="full" checked> Full new kitchen</label></div></div>
     <div class="grid2" id="kitchenMore">
       <div class="q"><label for="cabinets">Number of cabinets <span class="sub">(count each door box, upper and lower)</span></label><input type="number" id="cabinets" min="4" max="40" value="12" inputmode="numeric"></div>
+      <div class="q"><label for="counterFt">Countertop length (feet)</label><input type="number" id="counterFt" min="0" max="80" value="16" inputmode="numeric"></div>
       <div class="q"><span class="lbl">New appliances?</span><div class="opts"><label><input type="radio" name="appliances" value="yes" checked> Yes</label><label><input type="radio" name="appliances" value="no"> No</label></div></div>
     </div>
     <div class="grid2">
@@ -110,6 +111,8 @@ ul.clean{text-align:left;margin:8px 0 0;padding-left:20px}ul.clean li{margin:4px
     <label class="check"><input type="checkbox" id="flooring" checked> New flooring throughout (LVP or carpet)</label>
     <label class="check" id="hardwoodRow"><input type="checkbox" id="hardwood"> Hardwood instead</label>
     <label class="check"><input type="checkbox" id="lighting"> New light fixtures</label>
+    <label class="check"><input type="checkbox" id="doors"> Replace the interior doors</label>
+    <div class="q"><label for="openWalls">Walls to remove or open up <span class="sub">(to open the floor plan)</span></label><input type="number" id="openWalls" min="0" max="6" value="0" inputmode="numeric"></div>
     <div class="q"><span class="lbl">Walls and ceilings</span><div class="opts"><label><input type="radio" name="drywall" value="minor" checked> A few holes</label><label><input type="radio" name="drywall" value="major"> Lots of damage</label></div></div>
   </div>
 
@@ -121,13 +124,14 @@ ul.clean{text-align:left;margin:8px 0 0;padding-left:20px}ul.clean li{margin:4px
       <div class="q"><label for="stairwells">Common stairwells</label><input type="number" id="stairwells" min="0" max="4" value="0" inputmode="numeric"></div>
       <div class="q"><span class="lbl">Paint the basement?</span><div class="opts"><label><input type="radio" name="basementPaint" value="yes"> Yes</label><label><input type="radio" name="basementPaint" value="no" checked> No</label></div></div>
     </div>
+    <label class="check"><input type="checkbox" id="doorsMulti"> Replace the doors in the units</label>
   </div>
 
   <div class="card">
     <h2>4. Outside and anything hidden</h2>
     <div class="grid2">
       <div class="q"><label for="windows">Windows to replace</label><input type="number" id="windows" min="0" max="60" value="0" inputmode="numeric"></div>
-      <div class="q"><span class="lbl">Overgrown yard to clean up?</span><div class="opts"><label><input type="radio" name="landscaping" value="yes"> Yes</label><label><input type="radio" name="landscaping" value="no" checked> No</label></div></div>
+      <div class="q"><span class="lbl">Yard cleanup</span><div class="opts"><label><input type="radio" name="yard" value="none" checked> None</label><label><input type="radio" name="yard" value="light"> Some</label><label><input type="radio" name="yard" value="heavy"> A lot</label></div></div>
     </div>
     <label class="check"><input type="checkbox" id="smells"> Smells (pets, smoke, mold), soft floors or water stains</label>
     <label class="check"><input type="checkbox" id="trashed"> Full of trash or belongings</label>
@@ -196,9 +200,10 @@ $('flooring').addEventListener('change', () => { $('hardwoodRow').hidden = !$('f
 function answers() {
   return { type: radio('type'), units: $('units').value, sqft: $('sqft').value, year: $('year').value, stories: $('stories').value, goal: radio('goal'), finish: radio('finish'),
     roof: radio('roof'), hvac: radio('hvac'), waterHeater: radio('waterHeater'), panel: radio('panel'), knob: radio('knob'), stack: radio('stack'), lateral: radio('lateral'), foundation: radio('foundation'),
-    kitchen: radio('kitchen'), cabinets: $('cabinets').value, appliances: radio('appliances') !== 'no', fullBathReno: $('fullBathReno').value, bathUpdate: $('bathUpdate').value,
-    paint: $('paint').checked, flooring: $('flooring').checked, hardwood: $('hardwood').checked && $('flooring').checked, lighting: $('lighting').checked, drywall: radio('drywall'),
-    windows: $('windows').value, landscaping: radio('landscaping') === 'yes', smells: $('smells').checked, trashed: $('trashed').checked,
+    kitchen: radio('kitchen'), cabinets: $('cabinets').value, counterFt: $('counterFt').value, appliances: radio('appliances') !== 'no', fullBathReno: $('fullBathReno').value, bathUpdate: $('bathUpdate').value,
+    paint: $('paint').checked, flooring: $('flooring').checked, hardwood: $('hardwood').checked && $('flooring').checked, lighting: $('lighting').checked, drywall: radio('drywall'), openWalls: $('openWalls').value,
+    doors: radio('type') === 'multi' ? $('doorsMulti').checked : $('doors').checked,
+    windows: $('windows').value, yard: radio('yard'), smells: $('smells').checked, trashed: $('trashed').checked,
     unitConditions: [...document.querySelectorAll('.ucond')].map(s => s.value), stairwells: $('stairwells').value, basementPaint: radio('basementPaint') === 'yes' };
 }
 $('f').addEventListener('submit', async e => {

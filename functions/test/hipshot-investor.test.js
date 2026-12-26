@@ -7,9 +7,21 @@ const Q = require('../hipshot-quote.js');
 test('server engine copy matches the team Hipshot engine', () => {
   assert.strictEqual(fs.readFileSync(path.join(__dirname, '../hipshot-jason.js'), 'utf8'), fs.readFileSync(path.join(__dirname, '../../hipshot/jason.js'), 'utf8'));
 });
-test('Bon Oak answers land on Jason range (no lead work when walls stay closed)', () => {
-  const q = Q.quote({ type: 'single', sqft: 1100, roof: 'good', hvac: 'acmissing', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'good', lateral: 'good', kitchen: 'full', cabinets: 12, bathUpdate: 2, windows: 9, lighting: true, landscaping: true });
-  assert.deepEqual([q.low, q.high], [50000, 60000]);
+test('Bon Oak with Jason\u2019s confirmed rates (windows $800, lighting $4/sq ft, yard $1K, laminate $500 per 8 ft)', () => {
+  const q = Q.quote({ type: 'single', sqft: 1100, roof: 'good', hvac: 'acmissing', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'pvc', lateral: 'good', kitchen: 'full', cabinets: 12, counterFt: 16, bathUpdate: 2, windows: 9, lighting: true, yard: 'light' });
+  const sub = 9000 + 9000 + (12 * 600 + 1000 + 5000) + 2 * 2000 + 4500 + 7200 + 1000 + 6000;
+  assert.strictEqual(q.result.sections[0].subtotal, sub);
+  assert.deepEqual([q.low, q.high], [55000, 65000]);
+  assert.ok(!q.why.some(w => /lead/.test(w)), 'no lead allowance unless walls are opened');
+});
+test('lead-safe allowance only when a pre-1971 house has walls opened', () => {
+  const q = Q.quote({ type: 'single', sqft: 1100, year: 1955, openWalls: 1 });
+  assert.ok(q.why.some(w => /lead/.test(w)));
+});
+test('ages follow Jason: furnace over 20, water heater over 10; cast iron that looks fine is not included', () => {
+  const q = Q.quote({ type: 'single', sqft: 1100, roof: 'good', hvac: 'mid', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'castok', lateral: 'good' });
+  const kinds = q.state.sections[0].lines.map(l => l.kind);
+  assert.ok(!kinds.includes('hvac') && !kinds.includes('waterHeater') && !kinds.includes('stack'));
 });
 test('not sure = included, and the investor is told why (no prices)', () => {
   const q = Q.quote({ type: 'single', sqft: 1100 });
@@ -17,14 +29,16 @@ test('not sure = included, and the investor is told why (no prices)', () => {
   assert.ok(!q.why.concat(q.scope).join(' ').includes('$'), 'no dollar amounts in what the investor reads');
 });
 test('hidden-condition worries widen the range instead of adding invented prices', () => {
-  const base = Q.quote({ type: 'single', sqft: 1100, roof: 'good', hvac: 'new', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'good' });
-  const worse = Q.quote({ type: 'single', sqft: 1100, roof: 'good', hvac: 'new', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'good', smells: true, trashed: true });
-  assert.strictEqual(worse.low, base.low); assert.strictEqual(worse.high, base.high + 10000);
+  const base = Q.quote({ type: 'single', sqft: 1100, roof: 'good', hvac: 'new', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'pvc' });
+  const worse = Q.quote({ type: 'single', sqft: 1100, roof: 'good', hvac: 'new', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'pvc', smells: true, trashed: true });
+  assert.strictEqual(worse.low, base.low); assert.strictEqual(worse.high, base.high + 5000, 'one bump to the top of his $10K-$15K, not one per worry');
 });
 test('multifamily: building once, a range per unit, unknown units get the full allowance', () => {
-  const q = Q.quote({ type: 'multi', units: 2, sqft: 1600, roof: 'good', hvac: 'new', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'good', stairwells: 1, unitConditions: ['turnover'] });
+  const q = Q.quote({ type: 'multi', units: 2, sqft: 1600, goal: 'rental', roof: 'good', hvac: 'new', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'pvc', stairwells: 1, unitConditions: ['turnover'] });
   const units = q.result.sections.filter(s => s.role === 'unit');
-  assert.deepEqual(units.map(u => [u.low, u.high]), [[6000, 10000], [29000, 37000]]);
+  // Unit 2 (unknown) is priced like a standard flip of an 800 sq ft unit: paint $6,400 -> $6,500, floor $6,500,
+  // kitchen 10 x $600 + laminate $1,000 + appliances $5,000, contractor bath $8,000, rental lighting $2,000.
+  assert.deepEqual(units.map(u => [u.low, u.high]), [[6000, 10000], [35000, 37000]]);
   assert.ok(q.why.some(w => /unit 2/.test(w)));
 });
 test('junk input is cleaned, not trusted', () => {
