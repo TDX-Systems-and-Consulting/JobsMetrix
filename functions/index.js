@@ -7055,7 +7055,7 @@ exports.hipshotQuote = functions.runWith({ maxInstances: 5 }).https.onRequest(as
     const q = HIPSHOT_QUOTE.quote((req.body || {}).answers);
     if (!q.low) return res.status(400).json({ error: 'Answer a few more questions so there is work to price.' });
     const ref = await col.add({ ip, createdMs: Date.now(), answers: q.answers, low: q.low, high: q.high, address: String((req.body || {}).address || '').slice(0, 240), page: String((req.body || {}).page || '').slice(0, 200) });
-    return res.status(200).json({ ok: true, quoteId: ref.id, low: q.low, high: q.high, scope: q.scope, why: q.why, review: q.review });
+    return res.status(200).json({ ok: true, quoteId: ref.id, low: q.low, high: q.high, scope: q.scope, why: q.why, review: q.review, notIncluded: q.notIncluded });
   } catch (e) {
     console.error('hipshotQuote failed:', e.message);
     return res.status(500).json({ error: 'Could not price it right now. Please call us.' });
@@ -7106,7 +7106,7 @@ exports.hipshotBidRequest = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT
       const gmail = await getGmailClient(sendAsFor(JTXD_COMPANY_ID));
       const text = [`New bid request from the Hipshot investor calculator.`, ``, `${name} · ${phone} · ${email}`, `Property: ${address || '(not given)'}`,
         `Their range: $${q.low.toLocaleString()} - $${q.high.toLocaleString()}`, contingency ? `Contingency ends: ${contingency}` : '', s(b.status, 40) ? `Status: ${s(b.status, 40)}` : '',
-        notes ? `Notes: ${s(b.message, 500)}` : '', ``, `Included because they weren't sure: ${q.why.join('; ') || 'nothing'}`, `Needs your eyes: ${q.review.join('; ') || 'nothing flagged'}`,
+        notes ? `Notes: ${s(b.message, 500)}` : '', ``, `Included because they weren't sure: ${q.why.join('; ') || 'nothing'}`, `Needs your eyes: ${q.review.join('; ') || 'nothing flagged'}`, q.notIncluded.length ? `NOT in their range (you price at walkthrough): ${q.notIncluded.join(', ')}` : '',
         ``, `Open it in Hipshot: https://jobsmetrix.com/hipshot/?lead=${ref.id}`].filter(x => x !== '').join('\n');
       const raw = buildRawMessage({ to: owner, fromEmail: sendAsFor(JTXD_COMPANY_ID), fromName: 'JobsMetrix Hipshot', replyTo: email || undefined,
         subject: `Hipshot bid request: ${address || name}${contingency ? ' (contingency ' + contingency + ')' : ''}`, bodyText: text, bodyHtml: '<pre style="font:14px/1.5 -apple-system,Segoe UI,sans-serif;white-space:pre-wrap">' + text.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])) + '</pre>' });

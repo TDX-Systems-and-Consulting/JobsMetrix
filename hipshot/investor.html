@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Renovation Budget Estimator · JTXD Contracting</title>
+<meta name="description" content="Answer a few questions about a property and get a renovation budget range from JTXD Contracting's St. Louis pricing.">
+<meta property="og:title" content="What will this property cost to renovate?">
+<meta property="og:description" content="A renovation budget range from JTXD Contracting, built to keep investors from coming up short.">
+<meta property="og:type" content="website">
 <style>
 :root{--ink:#14213d;--muted:#5b6475;--line:#e2e6ee;--bg:#f5f7fb;--card:#fff;--accent:#1e5bd8;--accent2:#e8f0ff;--warn:#9a5b00;--warnbg:#fff6e5;--ok:#0f7b4a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
@@ -135,6 +139,9 @@ ul.clean{text-align:left;margin:8px 0 0;padding-left:20px}ul.clean li{margin:4px
       <div class="q"><span class="lbl">Yard cleanup</span><div class="opts"><label><input type="radio" name="yard" value="none" checked> None</label><label><input type="radio" name="yard" value="light"> Some</label><label><input type="radio" name="yard" value="heavy"> A lot</label></div></div>
     </div>
     <div class="q"><label for="basement">Paint the basement?</label><select id="basement"><option value="none">No</option><option value="paint">Walls and floor</option><option value="ceiling">Walls, floor and ceiling</option></select></div>
+    <div class="q"><span class="lbl">Anything else it needs? <span class="sub">— we price these at the walkthrough</span></span><div class="opts" id="npOpts">
+      <label><input type="checkbox" value="siding"> Siding</label><label><input type="checkbox" value="gutters"> Gutters</label><label><input type="checkbox" value="concrete"> Concrete</label>
+      <label><input type="checkbox" value="extpaint"> Exterior paint</label><label><input type="checkbox" value="basementFinish"> Finish the basement</label><label><input type="checkbox" value="deck"> Deck or porch</label><label><input type="checkbox" value="other"> Something else</label></div></div>
     <label class="check"><input type="checkbox" id="smells"> Smells (pets, smoke, mold), soft floors or water stains</label>
     <label class="check"><input type="checkbox" id="trashed"> Full of trash or belongings</label>
   </div>
@@ -149,6 +156,7 @@ ul.clean{text-align:left;margin:8px 0 0;padding-left:20px}ul.clean li{margin:4px
     <p class="rec">We recommend using the <b>high end</b> of this range when you evaluate the purchase.</p>
     <div class="box inc"><b>What this budget covers</b><ul class="clean" id="scope"></ul></div>
     <div class="box why" id="whyBox" hidden><b>Included because you weren't sure</b><ul class="clean" id="why"></ul></div>
+    <div class="box rev" id="npBox" hidden><b>Not included in this range</b><ul class="clean" id="np"></ul><div style="margin-top:6px">We'll price these at the walkthrough. Add room for them in your budget.</div></div>
     <div class="box rev" id="revBox" hidden><b>Worth checking before you buy</b><ul class="clean" id="rev"></ul></div>
     <p class="fine">This is a preliminary estimate, not a bid or a guaranteed price. The final number comes after an on-site walkthrough, confirmed scope and your selections.</p>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="ghost" id="edit" style="flex:1">Change answers</button><button class="primary" id="bidBtn" style="flex:2">Get a real bid</button></div>
@@ -170,6 +178,7 @@ ul.clean{text-align:left;margin:8px 0 0;padding-left:20px}ul.clean li{margin:4px
         <div class="q"><label for="bCont">Inspection contingency ends <span class="sub">(if under contract)</span></label><input type="date" id="bCont"></div>
       </div>
       <div class="q"><label for="bMsg">Anything else? <span class="sub">(optional)</span></label><textarea id="bMsg" placeholder="Photo or video links, what the owner told you, your timeline"></textarea></div>
+      <p class="fine" style="margin-top:0">We use your contact information only to reach you about this property. We don't sell or share it.</p>
       <button type="submit" class="primary" id="bGo">Send my bid request</button>
       <div class="err" id="bErr" role="alert"></div>
     </form>
@@ -206,7 +215,7 @@ function answers() {
     paint: $('paint').checked, flooring: $('flooring').checked, hardwood: $('hardwood').checked && $('flooring').checked, lighting: $('lighting').checked, drywall: radio('drywall'), openWalls: $('openWalls').value, bigOpening: $('bigOpening').checked,
     doors: radio('type') === 'multi' ? $('doorsMulti').checked : $('doors').checked,
     windows: $('windows').value, yard: radio('yard'), smells: $('smells').checked, trashed: $('trashed').checked,
-    unitConditions: [...document.querySelectorAll('.ucond')].map(s => s.value), stairwells: $('stairwells').value, stairDamage: $('stairDamage').checked, basement: $('basement').value };
+    unitConditions: [...document.querySelectorAll('.ucond')].map(s => s.value), notPriced: [...document.querySelectorAll('#npOpts input:checked')].map(x => x.value), stairwells: $('stairwells').value, stairDamage: $('stairDamage').checked, basement: $('basement').value };
 }
 $('f').addEventListener('submit', async e => {
   e.preventDefault(); $('err').textContent = '';
@@ -221,6 +230,7 @@ $('f').addEventListener('submit', async e => {
     $('scope').innerHTML = d.scope.map(x => '<li>' + esc(x) + '</li>').join('');
     $('why').innerHTML = d.why.map(x => '<li>' + esc(x.charAt(0).toUpperCase() + x.slice(1)) + '</li>').join(''); $('whyBox').hidden = !d.why.length;
     $('rev').innerHTML = d.review.map(x => '<li>' + esc(x) + '</li>').join(''); $('revBox').hidden = !d.review.length;
+    $('np').innerHTML = (d.notIncluded || []).map(x => '<li>' + esc(x) + '</li>').join(''); $('npBox').hidden = !(d.notIncluded || []).length;
     $('f').hidden = true; $('result').hidden = false; $('bid').hidden = true; $('thanks').hidden = true;
     $('bAddr').value = $('address').value;
     window.scrollTo({ top: 0, behavior: 'smooth' });

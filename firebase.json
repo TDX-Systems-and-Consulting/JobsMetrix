@@ -57,6 +57,13 @@
           }
         ]
       }
+    ],
+    "redirects": [
+      {
+        "source": "/budget",
+        "destination": "/hipshot/investor.html",
+        "type": 302
+      }
     ]
   },
   "functions": [

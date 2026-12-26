@@ -29,6 +29,9 @@ const PROVISIONAL = {
   unit: { turnover: [6000, 8000] }, // Jason: paint everything in the unit (walls, ceilings, trim, doors, windows)
 };
 
+// Work Jason has not priced for Hipshot yet: shown to the investor as NOT included.
+const NOT_PRICED = { siding: 'Siding', gutters: 'Gutters', concrete: 'Concrete (driveway, walks, steps)', extpaint: 'Exterior painting', basementFinish: 'Finishing the basement', deck: 'Deck or porch', other: 'Other work you listed' };
+
 const n = (v, lo, hi, d) => { if (/-/.test(String(v))) return d; const x = Math.round(Number(String(v == null ? '' : v).replace(/[^0-9.]/g, ''))); return Number.isFinite(x) && x >= lo && x <= hi ? x : d; };
 const pick = (v, list, d) => list.includes(v) ? v : d;
 const c = (label, amount, group, scope, high) => ({ kind: 'custom', label, amount, amountHigh: high || '', group, scope });
@@ -56,6 +59,7 @@ function clean(a) {
     drywall: pick(a.drywall, ['minor', 'major'], 'minor'), smells: !!a.smells, trashed: !!a.trashed,
     unitConditions: Array.isArray(a.unitConditions) ? a.unitConditions.slice(0, 8).map(x => pick(x, ['renovated', 'turnover', 'partial', 'full', 'unsure'], 'unsure')) : [],
     stairwells: n(a.stairwells, 0, 4, 0), stairDamage: !!a.stairDamage,
+    notPriced: Array.isArray(a.notPriced) ? a.notPriced.filter(x => NOT_PRICED[x]).slice(0, 10) : [],
     basement: pick(a.basement, ['none', 'paint', 'ceiling'], a.basementPaint === true ? 'paint' : 'none'),
   };
 }
@@ -178,13 +182,14 @@ function buildState(raw) {
 
 function quote(raw) {
   const b = buildState(raw);
+  const notIncluded = b.answers.notPriced.map(k => NOT_PRICED[k]);
   const r = J.hipshot(b.state);
   let low = r.low, high = r.high;
   // Single-family: Jason's round up + $10K ($15K at $100K+). Smells, trash or heavy damage take it
   // to the top of his $10K-$15K hidden-condition allowance (one bump, not one per worry).
   if (b.answers.type === 'single' && low) high = low + J.defaultSpread(low, 'base', 'flat') + (b.hidden ? 5000 : 0);
   const scope = r.sections.filter(s => s.low).flatMap(s => s.role === 'unit' ? [s.name + ': ' + s.allText] : s.groups.filter(g => g.text).map(g => g.name + ': ' + g.text)).filter(Boolean);
-  return { low, high, scope, why: b.why, review: b.review, state: b.state, answers: b.answers, result: r };
+  return { low, high, scope, why: b.why, review: b.review, notIncluded, state: b.state, answers: b.answers, result: r };
 }
 
-module.exports = { PROVISIONAL, clean, buildState, quote };
+module.exports = { PROVISIONAL, NOT_PRICED, clean, buildState, quote };

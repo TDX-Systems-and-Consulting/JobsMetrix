@@ -66,3 +66,8 @@ test('stairwells $1,000 per floor (drywall only if damaged); basement $4,000, +$
   const sf = Q.quote(Object.assign({ type: 'single', sqft: 1100, basement: 'ceiling', paint: false, flooring: false, kitchen: 'keep' }, base));
   assert.ok(sf.state.sections[0].lines.some(l => l.label === 'Basement paint' && l.amount === 6000));
 });
+test('work Jason has not priced is listed as not included, never guessed', () => {
+  const q = Q.quote({ type: 'single', sqft: 1100, notPriced: ['siding', 'deck', 'bogus'] });
+  assert.deepEqual(q.notIncluded, ['Siding', 'Deck or porch']);
+  assert.ok(!q.state.sections[0].lines.some(l => /siding|deck/i.test(l.label || '')));
+});
