@@ -16796,7 +16796,7 @@ function renderTeamMemberList() {
         </label>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        ${m.platformAdmin ? `<span style="font-size:.78rem;padding:4px 10px;border:1px solid #64748b66;color:#94a3b8;border-radius:7px;font-weight:700" title="TDX Systems & Consulting support login">TDX Admin</span>${isCurrentUser ? '<span class="small muted">(you)</span>' : ''}` : `
+        ${m.platformAdmin ? `<span style="font-size:.78rem;padding:4px 10px;border:1px solid #64748b66;color:#94a3b8;border-radius:7px;font-weight:700" title="JTXD Systems & Consulting support login">JTXD Admin</span>${isCurrentUser ? '<span class="small muted">(you)</span>' : ''}` : `
         <select onchange="updateMemberRole('${key}',this.value)"
           style="font-size:.78rem;padding:4px 8px;background:var(--input-bg);border:1px solid ${roleData.color}44;color:${roleData.color};border-radius:7px;font-weight:700"
           ${isCurrentUser && m.role==='Owner' ? 'title="You are the account Owner"' : ''}>
@@ -17040,10 +17040,10 @@ function myName() {
 }
 window.myName = myName;
 // TDX_ADMIN_V1 (Travis 11/11/26): the software provider's support login in a
-// customer's company keeps Owner-level access but is labeled "TDX Admin",
+// customer's company keeps Owner-level access but is labeled "JTXD Admin",
 // so the customer never sees a second "Owner" of their business.
 function myRoleLabel() {
-  return (typeof currentUserTeamData !== 'undefined' && currentUserTeamData && currentUserTeamData.platformAdmin) ? 'TDX Admin' : (currentUserRole || '');
+  return (typeof currentUserTeamData !== 'undefined' && currentUserTeamData && currentUserTeamData.platformAdmin) ? 'JTXD Admin' : (currentUserRole || '');
 }
 window.myRoleLabel = myRoleLabel;
 function refreshMyNameLabels() {
