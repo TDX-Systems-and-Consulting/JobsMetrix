@@ -9,10 +9,10 @@
   // roof = $ per roof sq ft (house sq ft / stories x 1.3). lightUnit / fullUnit override one level.
   const AREAS = [
     { name: 'Kitchen', items: [
-      { id: 'kit', name: 'Kitchen', unit: 'house', d: { L: 'Paint cabinets, laminate counters, hardware, faucet, light', M: 'New stock cabinets, granite or quartz, backsplash, sink, lighting', F: 'Gut and redesign, layout change, plumbing and electrical moves' } },
+      { id: 'kit', name: 'Kitchen', unit: 'house', per: 'per kitchen', d: { L: 'Paint cabinets, laminate counters, hardware, faucet, light', M: 'New stock cabinets, granite or quartz, backsplash, sink, lighting', F: 'Gut and redesign, layout change, plumbing and electrical moves' } },
       { id: 'app', name: 'Appliances', unit: 'house', d: { L: 'Basic range, fridge, dishwasher', M: 'Mid-grade stainless package', F: 'Upgraded package plus washer and dryer' } }] },
     { name: 'Bathrooms', items: [
-      { id: 'bath', name: 'Bathrooms', unit: 'each', qty: 'baths', d: { L: 'Vanity, toilet, fixtures, mirror, paint', M: 'New tub or shower surround, tile floor, vanity, fan', F: 'Full gut, tiled shower, new layout, plumbing moves' } }] },
+      { id: 'bath', name: 'Bathroom', unit: 'house', per: 'per bathroom', d: { L: 'Vanity, toilet, fixtures, mirror, paint', M: 'New tub or shower surround, tile floor, vanity, fan', F: 'Full gut, tiled shower, new layout, plumbing moves' } }] },
     { name: 'Interior', items: [
       { id: 'floor', name: 'Flooring', unit: 'floor', qty: 'sq ft of floor', d: { L: 'Carpet or refinish existing hardwood', M: 'New LVP, installed', F: 'Tile or new hardwood, subfloor repair' } },
       { id: 'paint', name: 'Interior paint', unit: 'sqft', d: { L: 'Touch-up and a few rooms', M: 'All walls and ceilings', F: 'Walls, ceilings, trim and doors' } },
@@ -39,8 +39,10 @@
   const ITEMS = AREAS.flatMap(a => a.items);
   const byId = id => ITEMS.find(i => i.id === id);
   const UNIT_LABEL = { each: 'each', house: 'per house', sqft: 'per house sq ft', floor: 'per floor sq ft', roof: 'per roof sq ft' };
+  const unitText = (item, level) => (unitFor(item, level) === 'house' && item.per) || UNIT_LABEL[unitFor(item, level)];
   const unitFor = (item, level) => (level === 'F' && item.fullUnit) || (level === 'L' && item.lightUnit) || item.unit;
-  const defaultQty = (item, h) => item.id === 'bath' ? Math.max(1, Math.ceil(h.baths)) : item.id === 'floor' ? Math.round(h.sqft * 0.85)
+  // HIPSHOT_ROOMS_V1: each room is one bath, kitchen, etc.; only windows, doors and flooring take a count.
+  const defaultQty = (item, h) => item.id === 'floor' ? Math.round(h.sqft * 0.85)
     : item.id === 'win' ? Math.max(6, Math.round(h.sqft / 110)) : item.id === 'door' ? 2 : 1;
 
   const SOFT = { lowPct: 0.05, highPct: 0.08, lowMin: 500, highMin: 1000 };   // permits, dumpster, cleanup
@@ -59,35 +61,42 @@
 
   function normalizeHouse(h) {
     const n = (v, d) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : d; };
-    return { sqft: Math.max(300, n(h && h.sqft, 1400)), baths: n(h && h.baths, 1), stories: n(h && h.stories, 1), year: n(h && h.year, 0) };
+    return { sqft: Math.max(300, n(h && h.sqft, 1400)), stories: n(h && h.stories, 1), year: n(h && h.year, 0) };
   }
-  function quantity(item, house, qty) {
+  function quantity(item, house, q) {
     if (!item.qty) return 1;
-    const q = qty && qty[item.id];
     if (q === '' || q === undefined || q === null) return defaultQty(item, house);
     const v = Math.floor(Number(q));
     return Number.isFinite(v) && v >= 0 ? v : defaultQty(item, house);
   }
-  function lineCost(sheet, item, level, house, qty) {
-    const c = cell(sheet, item.id, level), q = quantity(item, house, qty);
+  function lineCost(sheet, item, level, house, q) {
+    const c = cell(sheet, item.id, level), n = quantity(item, house, q);
     if (!c) return null;
     const u = unitFor(item, level);
-    const m = u === 'each' ? q : u === 'sqft' ? house.sqft : u === 'floor' ? q : u === 'roof' ? (house.sqft / house.stories) * 1.3 : 1;
-    return { low: cents(c.low * m), high: cents(c.high * m), qty: q };
+    const m = u === 'each' ? n : u === 'sqft' ? house.sqft : u === 'floor' ? n : u === 'roof' ? (house.sqft / house.stories) * 1.3 : 1;
+    return { low: cents(c.low * m), high: cents(c.high * m), qty: n };
   }
-  // Levels with no JTXD price are skipped and reported, never filled with a guess.
-  function estimate(sheet, { house, levels, qty, contingency }) {
+  // rooms: [{ uid, itemId, label, level, qty }]   custom: [{ uid, label, low, high }]
+  // A room whose level has no JTXD price is skipped and reported, never filled with a guess.
+  function estimate(sheet, { house, rooms, custom, contingency }) {
     const h = normalizeHouse(house);
     const c = [0.1, 0.15, 0.2, 0.25].includes(Number(contingency)) ? Number(contingency) : 0.15;
     const lines = [], unpriced = [];
     let low = 0, high = 0;
-    for (const item of ITEMS) {
-      const level = (levels && levels[item.id]) || 'N';
-      if (level === 'N' || !LEVELS[level]) continue;
-      const r = lineCost(sheet, item, level, h, qty);
-      if (!r) { unpriced.push(item.name + ' (' + LEVELS[level] + ')'); continue; }
+    for (const rm of rooms || []) {
+      const item = byId(rm.itemId), level = rm.level;
+      if (!item || !LEVELS[level] || level === 'N') continue;
+      const label = String(rm.label || item.name).slice(0, 80);
+      const r = lineCost(sheet, item, level, h, rm.qty);
+      if (!r) { unpriced.push(label + ' (' + LEVELS[level] + ')'); continue; }
       low += r.low; high += r.high;
-      lines.push({ id: item.id, name: item.name, level, levelName: LEVELS[level], description: item.d[level], qty: item.qty ? r.qty : null, low: r.low, high: r.high });
+      lines.push({ uid: rm.uid, id: item.id, name: label, area: item.name, level, levelName: LEVELS[level], description: item.d[level], qty: item.qty ? r.qty : null, low: r.low, high: r.high });
+    }
+    for (const cu of custom || []) {
+      const lo = num(cu.low), hi = num(cu.high), label = String(cu.label || '').trim().slice(0, 80);
+      if (!label || !(lo > 0) || !(hi >= lo)) continue;
+      low += lo; high += hi;
+      lines.push({ uid: cu.uid, id: 'custom', name: label, area: 'Custom', level: 'C', levelName: 'Custom', description: '', qty: null, low: cents(lo), high: cents(hi) });
     }
     const softLow = low ? Math.max(SOFT.lowMin, low * SOFT.lowPct) : 0;
     const softHigh = high ? Math.max(SOFT.highMin, high * SOFT.highPct) : 0;
@@ -193,6 +202,6 @@
     return out;
   }
 
-  const api = { LEVELS, AREAS, ITEMS, byId, UNIT_LABEL, unitFor, cell, priced, normalizeHouse, quantity, lineCost, estimate, CATALOG, catalogCell, areaStats, suggest, closestLevel };
+  const api = { LEVELS, AREAS, ITEMS, byId, UNIT_LABEL, unitFor, unitText, cell, priced, normalizeHouse, quantity, lineCost, estimate, CATALOG, catalogCell, areaStats, suggest, closestLevel };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.HipshotCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

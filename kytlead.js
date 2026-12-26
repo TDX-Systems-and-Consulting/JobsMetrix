@@ -495,7 +495,8 @@ function klOpenLead(id) {
       ${f('Stage', `<select id="klStageSel" style="width:100%">${KL_STAGES.filter(s => !l.jobId || KL_STAGE_TO_JOB[s.key] || s.key === l.stage || ['complete', 'nurture', 'postponed'].includes(s.key)).map(s => `<option value="${s.key}" ${s.key === (l.stage || 'new') ? 'selected' : ''}>${s.label}</option>`).join('')}</select>`)}
     </div>
     <div style="margin-top:10px;padding:10px;border:1px solid rgba(249,115,22,.35);border-radius:10px;background:rgba(249,115,22,.05)">
-      <div style="font-weight:800;color:#fdba74;margin-bottom:6px">🎯 Hipshot</div>
+      <div style="font-weight:800;color:#fdba74;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px">🎯 Hipshot ${id ? `<a class="btn" style="font-size:.8rem;color:#fdba74" href="/hipshot/?lead=${encodeURIComponent(id)}" target="_blank" rel="noopener">${l.hipshot ? 'Open in Hipshot' : 'Build in Hipshot'}</a>` : ''}</div>
+      ${l.hipshot && l.hipshot.result ? `<div class="small" style="margin-bottom:6px;color:var(--muted)">Built in Hipshot ${new Date(l.hipshot.savedMs || 0).toLocaleDateString()} · ${(l.hipshot.rooms || []).length} room${(l.hipshot.rooms || []).length === 1 ? '' : 's'}${(l.hipshot.custom || []).length ? ' + ' + l.hipshot.custom.length + ' custom' : ''} · these become the estimate when it converts to a job.</div>` : ''}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
         ${f('Low ($)', `<input id="klHipLow" type="number" min="0" step="1000" value="${l.hipLow || ''}" style="width:100%"/>`)}
         ${f('High ($)', `<input id="klHipHigh" type="number" min="0" step="1000" value="${l.hipHigh || ''}" style="width:100%"/>`)}
@@ -623,6 +624,33 @@ async function klSendEmail(id) {
 }
 window.klSendEmail = klSendEmail;
 
+// HIPSHOT_ROOMS_V1 helpers (see klConvert).
+function klHipshotPhotoNames(h) {
+  const out = {}; if (!h) return out;
+  const add = (list, label) => (list || []).forEach((p, i) => { if (p && p.url) out[p.url] = `Hipshot - ${label} ${i + 1}.jpg`.replace(/[\\/:*?"<>|]/g, '-'); });
+  add(h.photos, 'Property');
+  (h.rooms || []).forEach(r => add(r.photos, r.label || 'Room'));
+  (h.custom || []).forEach(c => add(c.photos, c.label || 'Custom'));
+  return out;
+}
+async function klHipshotEstimate(jobRef, h) {
+  const lines = (h.result && h.result.lines) || [];
+  const money = n => '$' + Math.round(Number(n) || 0).toLocaleString();
+  const LV = { L: 'Light', M: 'Mid', F: 'Full' };
+  const groups = [...(h.rooms || []).map(r => ({ r, line: lines.find(x => x.uid === r.uid), lv: LV[r.level] || r.level })),
+                  ...(h.custom || []).map(c => ({ r: c, line: lines.find(x => x.uid === c.uid), lv: 'Custom' }))];
+  let order = 0;
+  for (const g of groups.slice(0, 60)) {
+    const name = String(g.r.label || 'Room').slice(0, 80);
+    const gref = await jobRef.collection('estimateGroups').add({ name, order: order++, fromHipshot: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    const range = g.line ? `${money(g.line.low)}–${money(g.line.high)}` : '';
+    const desc = [`Hipshot: ${g.lv}`, g.line && g.line.description, range && 'range ' + range, g.r.qty ? 'qty ' + g.r.qty : ''].filter(Boolean).join(' · ');
+    await gref.collection('items').add({ desc: desc.slice(0, 300), qty: 1, unit: 'ls', costType: 'Materials', unitCost: 0, markup: 0, unitPrice: 0,
+      order: 0, notes: String(g.r.notes || '').slice(0, 2000), fromHipshot: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+  }
+}
+window.klHipshotEstimate = klHipshotEstimate;
+
 async function klConvert(id, toStage, confirmed, silent) {
   const l = _klLeads.find(x => x.id === id);
   if (!l || l.jobId) return;
@@ -642,11 +670,15 @@ async function klConvert(id, toStage, confirmed, silent) {
     const ref = await coll('jobs').add(subDoc(data));
     await coll('leads').doc(id).update({ jobId: ref.id, jobNumber, stage: toStage, stageChangedAt: Date.now(), companyId: currentCompanyId,
       activity: firebase.firestore.FieldValue.arrayUnion({ type: 'stage', note: 'Converted to job ' + jobNumber, at: Date.now(), by: klMe() }) });
-    // Hipshot photos (from Quick Capture) go into the new job's Photos section.
+    // HIPSHOT_ROOMS_V1: a hipshot built in Hipshot starts the estimate: one estimate group per
+    // room with the level, scope, range and notes as a $0 line for the estimator to price.
+    if (l.hipshot && Array.isArray(l.hipshot.rooms)) await klHipshotEstimate(ref, l.hipshot).catch(e => console.warn('hipshot estimate', e.message));
+    // Hipshot photos (from Quick Capture or Hipshot) go into the new job's Photos section.
     const urls = l.photoUrls || [];
+    const phName = klHipshotPhotoNames(l.hipshot);
     for (let i = 0; i < urls.length; i += 400) {
       const b = conDb.batch();
-      urls.slice(i, i + 400).forEach((u, k) => b.set(coll('documents').doc(), { name: `Hipshot photo ${i + k + 1} of ${urls.length}.jpg`, type: 'image/jpeg', size: 0, storageUrl: u, dataUrl: null, pendingUpload: false,
+      urls.slice(i, i + 400).forEach((u, k) => b.set(coll('documents').doc(), { name: phName[u] || `Hipshot photo ${i + k + 1} of ${urls.length}.jpg`, type: 'image/jpeg', size: 0, storageUrl: u, dataUrl: null, pendingUpload: false,
         jobId: ref.id, jobName: jobNumber, category: 'Photo', notes: 'From the lead (hipshot)', companyId: currentCompanyId,
         uploadedAt: firebase.firestore.FieldValue.serverTimestamp(), uploadedDate: new Date().toISOString().split('T')[0], uploadedBy: klMe(), uploadedByName: klName(klMe()) }));
       await b.commit().catch(e => console.warn('lead photos to job', e.message));

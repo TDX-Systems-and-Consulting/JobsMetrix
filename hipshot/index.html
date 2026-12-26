@@ -6,117 +6,317 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Hipshot · JTXD</title>
 <style>
-:root{--bg:#0f1115;--panel:#181b22;--line:#2a2f3a;--text:#eef1f6;--muted:#9aa3b2;--accent:#3b82f6;--warn:#f59e0b}
+:root{--bg:#0f1115;--panel:#181b22;--panel2:#11141a;--line:#2a2f3a;--text:#eef1f6;--muted:#9aa3b2;--accent:#3b82f6;--warn:#f59e0b;--ok:#22c55e;--bad:#f87171}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:760px;margin:0 auto;padding:18px 14px 150px}h1{font-size:26px;margin:0}p.sub{color:var(--muted);margin:4px 0 16px}
+a{color:var(--accent)}.wrap{max-width:780px;margin:0 auto;padding:16px 14px 170px}h1{font-size:26px;margin:0}p.sub{color:var(--muted);margin:4px 0 12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
-.card h2{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
-.house{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.house label,.qty label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
-input,select{font:inherit;background:#0b0d11;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:44px;width:100%}
-.row{padding:10px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}.rname{font-weight:600}.rdesc{color:var(--muted);font-size:13px;min-height:18px}
-.chips{display:flex;gap:6px;margin:6px 0}.chips button{flex:1;font:inherit;font-size:14px;border:1px solid var(--line);background:#0b0d11;color:var(--text);border-radius:9px;min-height:44px;cursor:pointer}
-.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}.chips button:disabled{opacity:.35;cursor:not-allowed}
-.qty{display:flex;gap:8px;align-items:end}.qty label{width:150px}.np{font-size:12px;color:var(--warn)}
-.total{position:fixed;left:0;right:0;bottom:0;background:#0b0d11f2;border-top:1px solid var(--line);padding:12px 14px}
-.total .in{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.big{font-size:24px;font-weight:700}.mid{color:var(--muted);font-size:14px}button.act{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+.card h2{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.grid .w2{grid-column:span 2}
+label.f{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+input,select,textarea{font:inherit;background:#0b0d11;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:44px;width:100%}
+textarea{min-height:64px;resize:vertical}
+button{font:inherit;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.small{min-height:36px;padding:5px 10px;font-size:14px}button:disabled{opacity:.45;cursor:not-allowed}
+.adds{display:flex;flex-wrap:wrap;gap:6px}.adds button{font-size:14px}
+.room{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}
+.roomhead{display:flex;gap:8px;align-items:center}.roomhead input{flex:1;font-weight:600}
+.chips{display:flex;gap:6px;margin:8px 0}.chips button{flex:1;font-size:14px}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.desc{color:var(--muted);font-size:13px}.np{font-size:12px;color:var(--warn)}.cost{font-size:14px;color:#cbd5e1;margin-top:4px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.photos{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}.photos img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.ph{position:relative}.ph button{position:absolute;top:-6px;right:-6px;min-height:24px;width:24px;padding:0;border-radius:50%;font-size:13px;background:#000}
+.addph{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;min-height:44px;font-size:14px;cursor:pointer;color:var(--muted)}
+.addph input{display:none}
+.total{position:fixed;left:0;right:0;bottom:0;background:#0b0d11f2;border-top:1px solid var(--line);padding:10px 14px}
+.total .in{max-width:780px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.big{font-size:23px;font-weight:700}.mid{color:var(--muted);font-size:14px}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td.n{text-align:right;white-space:nowrap}
-.warn{color:var(--warn);font-size:14px}#gate{max-width:420px;margin:18vh auto;text-align:center}
-@media (max-width:520px){.house{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.list button{display:flex;justify-content:space-between;width:100%;text-align:left;margin:6px 0;gap:10px}.list .meta{color:var(--muted);font-size:13px}
+.warn{color:var(--warn);font-size:14px}.msg{font-size:14px;color:var(--muted);min-height:20px}#gate{max-width:420px;margin:18vh auto;text-align:center}
+.tabs{display:flex;gap:8px;margin:10px 0}.tabs button[aria-pressed="true"]{border-color:var(--accent);color:#fff;background:#1e293b}
+@media (max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<div id="gate"><h1>Hipshot</h1><p class="sub" id="gateMsg">Checking your sign-in…</p><button class="act" id="signIn" hidden>Sign in with Google</button></div>
+<div id="gate"><h1>Hipshot</h1><p class="sub" id="gateMsg">Checking your sign-in…</p><button class="primary" id="signIn" hidden>Sign in with Google</button></div>
 <div class="wrap" id="app" hidden>
   <h1>Hipshot</h1>
-  <p class="sub">Walk the property, tap the work each area needs, and get the range. Every price is JTXD's, from the <a href="prices.html" style="color:var(--accent)">Hipshot price sheet</a> in JobsMetrix.</p>
-  <div class="card"><h2>The house</h2>
-    <div class="house">
-      <label>Address<input id="addr" autocomplete="off" placeholder="Optional"></label>
-      <label>Sq ft<input id="sqft" inputmode="numeric" value="1400"></label>
-      <label>Baths<input id="baths" inputmode="decimal" value="1"></label>
-      <label>Stories<input id="stories" inputmode="numeric" value="1"></label>
-      <label>Year built<input id="year" inputmode="numeric" placeholder="Optional"></label>
-      <label>Contingency<select id="cont"><option value="0.1">10%</option><option value="0.15" selected>15%</option><option value="0.2">20%</option><option value="0.25">25%</option></select></label>
+  <p class="sub">Walk the property, add each room and what it needs, snap photos, save. Prices come from the <a href="prices.html">Hipshot price sheet</a>. Saved hipshots go to JobsMetrix Leads, and convert into the job's estimate when it sells.</p>
+  <div class="tabs"><button id="tabNew" aria-pressed="true">This hipshot</button><button id="tabList" aria-pressed="false">Saved hipshots</button><button id="newBtn">+ New hipshot</button></div>
+
+  <div id="listView" hidden><div class="card"><h2>Saved hipshots</h2><input id="listSearch" placeholder="Search name or address"><div class="list" id="list" style="margin-top:8px"></div></div></div>
+
+  <div id="editView">
+    <div class="card"><h2>Investor and property <span class="mid" id="leadTag"></span></h2>
+      <div class="grid">
+        <label class="f w2">Investor or contact name<input id="cName" autocomplete="off"></label>
+        <label class="f">Phone<input id="cPhone" inputmode="tel" autocomplete="off"></label>
+        <label class="f">Email<input id="cEmail" inputmode="email" autocomplete="off"></label>
+        <label class="f w2">Property address<input id="cAddr" autocomplete="off"></label>
+        <label class="f">Sq ft<input id="sqft" inputmode="numeric" value="1400"></label>
+        <label class="f">Stories<input id="stories" inputmode="numeric" value="1"></label>
+        <label class="f">Year built<input id="year" inputmode="numeric" placeholder="Optional"></label>
+        <label class="f">Contingency<select id="cont"><option value="0.1">10%</option><option value="0.15" selected>15%</option><option value="0.2">20%</option><option value="0.25">25%</option></select></label>
+      </div>
+      <label class="f" style="margin-top:8px">Property notes<textarea id="pNotes" placeholder="What you saw, access, occupancy, anything the estimate team should know"></textarea></label>
+      <div class="photos" id="pPhotos"></div>
     </div>
+    <div id="areas"></div>
+    <div class="card"><h2>Custom lines <button class="small" id="addCustom">+ Add custom line</button></h2><div id="custom"><p class="desc">Anything not listed above, with your own price.</p></div></div>
+    <div class="card"><h2>Breakdown</h2><div id="breakdown" class="mid">Add a room above to start.</div></div>
   </div>
-  <div id="areas"></div>
-  <div class="card"><h2>Breakdown</h2><div id="breakdown" class="mid">Tap a level above to start.</div></div>
 </div>
-<div class="total" id="totalBar" hidden><div class="in"><div><div class="big" id="range">$0</div><div class="mid" id="hip">Hipshot: —</div></div>
-  <div style="display:flex;gap:8px"><button class="act" id="copy">Copy summary</button><button class="act" id="reset">Clear</button></div></div></div>
+<div class="total" id="totalBar" hidden><div class="in"><div><div class="big" id="range">$0</div><div class="mid" id="hip">Hipshot: —</div><div class="msg" id="msg" role="status" aria-live="polite"></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="copy">Copy</button><button class="primary" id="save">Save hipshot</button></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
 <script src="core.js"></script>
 <script>
-firebase.initializeApp({ apiKey: 'AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ', authDomain: 'kytrac-72d91.firebaseapp.com', projectId: 'kytrac-72d91' });
-const db = firebase.firestore(), auth = firebase.auth(), CID = 'mtOiSAzppjVbxKdHRJBH';
+firebase.initializeApp({ apiKey: 'AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ', authDomain: 'kytrac-72d91.firebaseapp.com', projectId: 'kytrac-72d91', storageBucket: 'kytrac-72d91.firebasestorage.app' });
+const db = firebase.firestore(), auth = firebase.auth(), storage = firebase.storage(), CID = 'mtOiSAzppjVbxKdHRJBH';
 const H = HipshotCore, $ = id => document.getElementById(id);
-let sheet = {}; const levels = {}, qty = {};
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const co = db.collection('companies').doc(CID), leads = co.collection('leads');
+const DRAFT_KEY = 'hipshotDraftV1';
+let sheet = {}, D = null, leadsCache = [], uploading = 0;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const usd = n => '$' + Math.round(n).toLocaleString();
+const uid = () => Math.random().toString(36).slice(2, 10);
+const me = () => (auth.currentUser && auth.currentUser.email || '').toLowerCase();
+const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const msg = t => { $('msg').textContent = t || ''; };
+
+function blank() { return { leadId: leads.doc().id, existing: false, contact: { name: '', phone: '', email: '', address: '' }, house: { sqft: 1400, stories: 1, year: '' }, contingency: 0.15, notes: '', photos: [], rooms: [], custom: [], dirty: false }; }
+function saveDraft() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(D)); } catch (_) {} }
+function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return d && d.leadId && Array.isArray(d.rooms) ? d : null; } catch (_) { return null; } }
 
 $('signIn').onclick = () => { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); auth.signInWithPopup(p).catch(e => $('gateMsg').textContent = 'Sign-in did not finish (' + (e.code || e.message) + ').'); };
-auth.onAuthStateChanged(async u => {
+let started = false;
+auth.onAuthStateChanged(u => {
   if (!u) { $('gateMsg').textContent = 'Sign in with your JobsMetrix Google account.'; $('signIn').hidden = false; return; }
-  // Live: the sheet updates here as soon as someone saves it.
-  db.collection('companies').doc(CID).collection('settings').doc('hipshotPricing').onSnapshot(s => {
+  co.collection('settings').doc('hipshotPricing').onSnapshot(s => {
     sheet = (s.exists && s.data().sheet) || {};
-    $('gate').hidden = true; $('app').hidden = false; $('totalBar').hidden = false;
-    for (const id in levels) if (!H.priced(sheet, id, levels[id])) delete levels[id];
-    renderAreas(); update();
+    if (!started) { started = true; start(); } else { renderAreas(); update(); }
   }, e => { $('gate').hidden = false; $('app').hidden = true; $('signIn').hidden = false;
     $('gateMsg').textContent = e.code === 'permission-denied' ? 'This account isn\'t on the JTXD team in JobsMetrix.' : 'Could not load prices: ' + e.message; });
 });
-function house() { return { sqft: $('sqft').value, baths: $('baths').value, stories: $('stories').value, year: $('year').value }; }
+async function start() {
+  $('gate').hidden = true; $('app').hidden = false; $('totalBar').hidden = false;
+  const want = new URLSearchParams(location.search).get('lead');
+  D = loadDraft() || blank();
+  if (want && want !== D.leadId) await openLead(want); else fill();
+}
+
+// ── Form <-> draft ───────────────────────────────────────────────────
+function fill() {
+  $('cName').value = D.contact.name; $('cPhone').value = D.contact.phone; $('cEmail').value = D.contact.email; $('cAddr').value = D.contact.address;
+  $('sqft').value = D.house.sqft; $('stories').value = D.house.stories; $('year').value = D.house.year; $('cont').value = String(D.contingency); $('pNotes').value = D.notes;
+  $('leadTag').textContent = D.existing ? 'Saved · editing' : 'New';
+  renderPhotos('pPhotos', D.photos, 'p'); renderAreas(); renderCustom(); update(); showTab('new');
+}
+const bind = (id, fn) => $(id).addEventListener('input', () => { fn($(id).value); D.dirty = true; saveDraft(); update(); });
+bind('cName', v => D.contact.name = v); bind('cPhone', v => D.contact.phone = v); bind('cEmail', v => D.contact.email = v); bind('cAddr', v => D.contact.address = v);
+bind('sqft', v => D.house.sqft = v); bind('stories', v => D.house.stories = v); bind('year', v => D.house.year = v); bind('cont', v => D.contingency = Number(v)); bind('pNotes', v => D.notes = v);
+['sqft', 'stories'].forEach(id => $(id).addEventListener('change', () => renderAreas()));
+
+// ── Rooms ────────────────────────────────────────────────────────────
+function nextLabel(item) {
+  const n = D.rooms.filter(r => r.itemId === item.id).length;
+  return n ? item.name + ' ' + (n + 1) : item.name;
+}
 function renderAreas() {
-  const h = H.normalizeHouse(house());
+  const h = H.normalizeHouse(D.house);
   let html = '';
   for (const area of H.AREAS) {
-    html += '<div class="card"><h2>' + esc(area.name) + '</h2>';
-    for (const it of area.items) {
-      const cur = levels[it.id] || 'N', missing = ['L', 'M', 'F'].filter(lv => !H.priced(sheet, it.id, lv));
-      html += '<div class="row"><div class="rname">' + esc(it.name) + '</div><div class="chips" role="group" aria-label="' + esc(it.name) + ' level">'
-        + ['N', 'L', 'M', 'F'].map(lv => '<button type="button" data-id="' + it.id + '" data-lv="' + lv + '" aria-pressed="' + (cur === lv) + '"' + (lv !== 'N' && !H.priced(sheet, it.id, lv) ? ' disabled title="Not priced yet"' : '') + '>' + H.LEVELS[lv] + '</button>').join('')
-        + '</div><div class="rdesc">' + (cur !== 'N' ? esc(it.d[cur]) : '') + '</div>'
-        + (it.qty && cur !== 'N' ? '<div class="qty"><label>' + esc(it.qty) + '<input inputmode="numeric" data-q="' + it.id + '" value="' + esc(qty[it.id] != null ? qty[it.id] : H.quantity(it, h, {})) + '"></label></div>' : '')
+    html += '<div class="card"><h2>' + esc(area.name) + '</h2><div class="adds">'
+      + area.items.map(it => '<button class="small" data-add="' + it.id + '">+ ' + esc(it.name) + '</button>').join('') + '</div>';
+    for (const rm of D.rooms.filter(r => area.items.some(i => i.id === r.itemId))) {
+      const it = H.byId(rm.itemId), lc = rm.level !== 'N' ? H.lineCost(sheet, it, rm.level, h, rm.qty) : null;
+      const missing = ['L', 'M', 'F'].filter(lv => !H.priced(sheet, it.id, lv));
+      html += '<div class="room" data-room="' + rm.uid + '"><div class="roomhead"><input aria-label="Room name" data-f="label" value="' + esc(rm.label) + '"><button class="small" data-del="' + rm.uid + '" aria-label="Remove ' + esc(rm.label) + '">Remove</button></div>'
+        + '<div class="chips" role="group" aria-label="Level">' + ['L', 'M', 'F'].map(lv => '<button type="button" data-lv="' + lv + '" aria-pressed="' + (rm.level === lv) + '"' + (H.priced(sheet, it.id, lv) ? '' : ' disabled title="Not priced yet"') + '>' + H.LEVELS[lv] + '</button>').join('') + '</div>'
+        + '<div class="desc">' + (rm.level !== 'N' ? esc(it.d[rm.level]) : 'Pick a level.') + '</div>'
+        + (lc ? '<div class="cost">' + usd(lc.low) + ' – ' + usd(lc.high) + (it.qty ? ' · ' + lc.qty + ' ' + esc(it.qty) : '') + '</div>' : '')
         + (missing.length ? '<div class="np">Not priced yet: ' + missing.map(lv => H.LEVELS[lv]).join(', ') + '</div>' : '')
-        + '</div>';
+        + (it.qty ? '<div class="row2"><label class="f">' + esc(it.qty) + '<input inputmode="numeric" data-f="qty" value="' + esc(rm.qty != null && rm.qty !== '' ? rm.qty : H.quantity(it, h, '')) + '"></label></div>' : '')
+        + '<label class="f" style="margin-top:8px">Notes<textarea data-f="notes" placeholder="What you saw in this room">' + esc(rm.notes) + '</textarea></label>'
+        + '<div class="photos" id="ph_' + rm.uid + '"></div></div>';
     }
     html += '</div>';
   }
   $('areas').innerHTML = html;
+  D.rooms.forEach(rm => renderPhotos('ph_' + rm.uid, rm.photos, rm.uid));
 }
 $('areas').addEventListener('click', e => {
-  const b = e.target.closest('button[data-lv]'); if (!b || b.disabled) return;
-  if (b.dataset.lv === 'N') delete levels[b.dataset.id]; else levels[b.dataset.id] = b.dataset.lv;
-  renderAreas(); update();
+  const add = e.target.closest('[data-add]');
+  if (add) {
+    const it = H.byId(add.dataset.add), lv = ['M', 'L', 'F'].find(l => H.priced(sheet, it.id, l)) || 'N';
+    D.rooms.push({ uid: uid(), itemId: it.id, label: nextLabel(it), level: lv, qty: '', notes: '', photos: [] });
+    D.dirty = true; saveDraft(); renderAreas(); update(); return;
+  }
+  const del = e.target.closest('[data-del]');
+  if (del) { const rm = D.rooms.find(r => r.uid === del.dataset.del); if (rm && (rm.photos.length || rm.notes) && !confirm('Remove ' + rm.label + ' and its notes and photos?')) return; D.rooms = D.rooms.filter(r => r.uid !== del.dataset.del); D.dirty = true; saveDraft(); renderAreas(); update(); return; }
+  const lvb = e.target.closest('[data-lv]');
+  if (lvb && !lvb.disabled) { const rm = D.rooms.find(r => r.uid === lvb.closest('[data-room]').dataset.room); rm.level = lvb.dataset.lv; D.dirty = true; saveDraft(); renderAreas(); update(); }
 });
-$('areas').addEventListener('input', e => { const t = e.target; if (t.dataset.q) { qty[t.dataset.q] = t.value; update(); } });
-['sqft', 'baths', 'stories', 'year', 'cont', 'addr'].forEach(id => $(id).addEventListener('input', () => { if (id !== 'addr' && id !== 'cont') renderAreas(); update(); }));
+$('areas').addEventListener('input', e => {
+  const t = e.target, box = t.closest('[data-room]'); if (!box || !t.dataset.f) return;
+  const rm = D.rooms.find(r => r.uid === box.dataset.room); rm[t.dataset.f] = t.value; D.dirty = true; saveDraft(); update();
+});
+$('areas').addEventListener('change', e => { if (e.target.dataset.f === 'qty') renderAreas(); });
+
+// ── Custom lines ─────────────────────────────────────────────────────
+function renderCustom() {
+  if (!D.custom.length) { $('custom').innerHTML = '<p class="desc">Anything not listed above, with your own price.</p>'; return; }
+  $('custom').innerHTML = D.custom.map(c => '<div class="room" data-cu="' + c.uid + '"><div class="roomhead"><input aria-label="What it is" placeholder="What it is (e.g. Rebuild back steps)" data-f="label" value="' + esc(c.label) + '"><button class="small" data-cdel="' + c.uid + '">Remove</button></div>'
+    + '<div class="row2"><label class="f">Low $<input inputmode="decimal" data-f="low" value="' + esc(c.low) + '"></label><label class="f">High $<input inputmode="decimal" data-f="high" value="' + esc(c.high) + '"></label></div>'
+    + '<label class="f" style="margin-top:8px">Notes<textarea data-f="notes">' + esc(c.notes) + '</textarea></label><div class="photos" id="ph_' + c.uid + '"></div></div>').join('');
+  D.custom.forEach(c => renderPhotos('ph_' + c.uid, c.photos, c.uid));
+}
+$('addCustom').onclick = () => { D.custom.push({ uid: uid(), label: '', low: '', high: '', notes: '', photos: [] }); D.dirty = true; saveDraft(); renderCustom(); update(); };
+$('custom').addEventListener('click', e => { const d = e.target.closest('[data-cdel]'); if (d) { D.custom = D.custom.filter(c => c.uid !== d.dataset.cdel); D.dirty = true; saveDraft(); renderCustom(); update(); } });
+$('custom').addEventListener('input', e => {
+  const t = e.target, box = t.closest('[data-cu]'); if (!box || !t.dataset.f) return;
+  const c = D.custom.find(x => x.uid === box.dataset.cu); c[t.dataset.f] = t.dataset.f === 'low' || t.dataset.f === 'high' ? t.value.replace(/[$,\s]/g, '') : t.value;
+  D.dirty = true; saveDraft(); update();
+});
+
+// ── Photos (resized on the phone, stored with JobsMetrix job photos) ─
+function findPhotos(key) { if (key === 'p') return D.photos; const r = D.rooms.find(x => x.uid === key) || D.custom.find(x => x.uid === key); return r && r.photos; }
+function renderPhotos(boxId, list, key) {
+  const box = $(boxId); if (!box) return;
+  box.innerHTML = list.map((p, i) => '<span class="ph"><a href="' + esc(p.url) + '" target="_blank" rel="noopener"><img src="' + esc(p.url) + '" alt="Photo ' + (i + 1) + '" loading="lazy"></a><button data-rmph="' + key + ':' + i + '" aria-label="Remove photo ' + (i + 1) + '">×</button></span>').join('')
+    + '<label class="addph">📷 Add photos<input type="file" accept="image/*" multiple data-phkey="' + key + '"></label>';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rmph]'); if (!b) return;
+  const [key, i] = b.dataset.rmph.split(':'), list = findPhotos(key); if (!list) return;
+  list.splice(Number(i), 1); D.dirty = true; saveDraft(); renderPhotos(b.closest('.photos').id, list, key);
+});
+document.addEventListener('change', async e => {
+  const inp = e.target; if (!inp.dataset || !inp.dataset.phkey) return;
+  const key = inp.dataset.phkey, files = [...inp.files].filter(f => /^image\//.test(f.type)), boxId = inp.closest('.photos').id;
+  inp.value = '';
+  for (const f of files) {
+    uploading++; msg('Uploading photos… ' + uploading + ' left');
+    try {
+      const blob = await shrink(f);
+      const path = 'companies/' + CID + '/jobs/_hipshots/photos/' + D.leadId + '_' + Date.now() + '_' + uid() + '.jpg';
+      const ref = storage.ref(path); await ref.put(blob, { contentType: 'image/jpeg' });
+      const url = await ref.getDownloadURL();
+      const list = findPhotos(key); if (list) { list.push({ url, path }); D.dirty = true; saveDraft(); renderPhotos(boxId, list, key); }
+    } catch (err) { alert('A photo did not upload: ' + (err.message || err)); }
+    uploading--; msg(uploading ? 'Uploading photos… ' + uploading + ' left' : 'Photos added.');
+  }
+});
+async function shrink(file) {
+  const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('could not read the picture')); i.src = URL.createObjectURL(file); });
+  const max = 1600, s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(img.src);
+  return await new Promise((ok, bad) => cv.toBlob(b => b ? ok(b) : bad(new Error('could not shrink the picture')), 'image/jpeg', 0.82));
+}
+
+// ── Totals ───────────────────────────────────────────────────────────
 let last = null;
 function update() {
-  const r = last = H.estimate(sheet, { house: house(), levels, qty, contingency: $('cont').value });
+  const r = last = H.estimate(sheet, { house: D.house, rooms: D.rooms, custom: D.custom, contingency: D.contingency });
   $('range').textContent = r.lines.length ? usd(r.low) + ' – ' + usd(r.high) : '$0';
-  $('hip').textContent = r.lines.length ? 'Hipshot: ' + usd(r.hipshot) + ' · ' + usd(r.perSqft.low) + '–' + usd(r.perSqft.high) + ' per sq ft' : 'Hipshot: —';
-  if (!r.lines.length) { $('breakdown').innerHTML = 'Tap a level above to start.'; return; }
-  let t = '<table>' + r.lines.map(l => '<tr><td>' + esc(l.name) + ' · ' + l.levelName + (l.qty != null ? ' × ' + l.qty : '') + '<div class="rdesc">' + esc(l.description) + '</div></td><td class="n">' + usd(l.low) + ' – ' + usd(l.high) + '</td></tr>').join('')
+  $('hip').textContent = r.lines.length ? 'Hipshot ' + usd(r.hipshot) + ' · ' + usd(r.perSqft.low) + '–' + usd(r.perSqft.high) + '/sq ft' : 'Hipshot: —';
+  if (!r.lines.length) { $('breakdown').innerHTML = 'Add a room above to start.'; return; }
+  let t = '<table>' + r.lines.map(l => '<tr><td>' + esc(l.name) + ' · ' + l.levelName + (l.qty != null ? ' × ' + l.qty : '') + (l.description ? '<div class="desc">' + esc(l.description) + '</div>' : '') + '</td><td class="n">' + usd(l.low) + ' – ' + usd(l.high) + '</td></tr>').join('')
     + '<tr><td>Permits, dumpster, cleanup</td><td class="n">' + usd(r.soft.low) + ' – ' + usd(r.soft.high) + '</td></tr>'
     + '<tr><td>Contingency ' + Math.round(r.contingency * 100) + '%</td><td class="n">' + usd(r.contingencyAmount.low) + ' – ' + usd(r.contingencyAmount.high) + '</td></tr></table>';
+  if (r.unpriced.length) t += '<p class="warn">Not counted (not priced yet): ' + esc(r.unpriced.join(', ')) + '</p>';
   if (r.ageWarning) t += '<p class="warn">Built before ' + (r.ageWarning === 'pre1950' ? '1950: expect knob-and-tube wiring, galvanized pipe, and lead paint.' : '1978: lead paint rules apply.') + '</p>';
   $('breakdown').innerHTML = t;
 }
-$('copy').onclick = async () => {
-  const r = last; if (!r || !r.lines.length) return;
-  const txt = ['Hipshot' + ($('addr').value ? ': ' + $('addr').value : ''), r.house.sqft + ' sq ft · ' + r.house.baths + ' bath · ' + r.house.stories + ' story', '',
+function summaryText(r) {
+  return ['Hipshot' + (D.contact.address ? ': ' + D.contact.address : ''), r.house.sqft + ' sq ft · ' + r.house.stories + ' story', '',
     ...r.lines.map(l => '• ' + l.name + ' (' + l.levelName + (l.qty != null ? ', ' + l.qty : '') + '): ' + usd(l.low) + ' – ' + usd(l.high)),
     '• Permits, dumpster, cleanup: ' + usd(r.soft.low) + ' – ' + usd(r.soft.high), '• Contingency ' + Math.round(r.contingency * 100) + '%', '',
     'Range: ' + usd(r.low) + ' – ' + usd(r.high), 'Hipshot: ' + usd(r.hipshot), '', 'A ballpark from JTXD Contracting, not a bid. Final price after a walkthrough.'].join('\n');
-  try { await navigator.clipboard.writeText(txt); $('copy').textContent = 'Copied'; } catch (_) { $('copy').textContent = 'Copy failed'; }
-  setTimeout(() => $('copy').textContent = 'Copy summary', 1500);
+}
+$('copy').onclick = async () => {
+  if (!last || !last.lines.length) return;
+  try { await navigator.clipboard.writeText(summaryText(last)); $('copy').textContent = 'Copied'; } catch (_) { $('copy').textContent = 'Copy failed'; }
+  setTimeout(() => $('copy').textContent = 'Copy', 1500);
 };
-$('reset').onclick = () => { for (const k in levels) delete levels[k]; for (const k in qty) delete qty[k]; $('addr').value = ''; renderAreas(); update(); };
+
+// ── Save to JobsMetrix Leads ─────────────────────────────────────────
+const strip = list => (list || []).map(p => ({ url: p.url, path: p.path }));
+$('save').onclick = async () => {
+  if (uploading) { msg('Wait for the photos to finish uploading.'); return; }
+  const name = D.contact.name.trim();
+  if (!name) { msg('Add the investor or contact name first.'); $('cName').focus(); return; }
+  const r = H.estimate(sheet, { house: D.house, rooms: D.rooms, custom: D.custom, contingency: D.contingency });
+  if (!r.lines.length) { msg('Add at least one priced room first.'); return; }
+  const photoUrls = [...D.photos, ...D.rooms.flatMap(x => x.photos), ...D.custom.flatMap(x => x.photos)].map(p => p.url).slice(0, 500);
+  const hipshot = {
+    version: 1, house: r.house, contingency: r.contingency, notes: D.notes.slice(0, 4000), photos: strip(D.photos),
+    rooms: D.rooms.map(x => ({ uid: x.uid, itemId: x.itemId, label: String(x.label || '').slice(0, 80), level: x.level, qty: x.qty === '' ? null : Number(x.qty), notes: String(x.notes || '').slice(0, 2000), photos: strip(x.photos) })),
+    custom: D.custom.filter(c => c.label && Number(c.low) > 0).map(c => ({ uid: c.uid, label: String(c.label).slice(0, 80), low: Number(c.low), high: Number(c.high), notes: String(c.notes || '').slice(0, 2000), photos: strip(c.photos) })),
+    result: { low: r.low, high: r.high, hipshot: r.hipshot, lines: r.lines.map(l => ({ uid: l.uid, name: l.name, area: l.area, level: l.levelName, qty: l.qty, low: l.low, high: l.high, description: l.description })) },
+    summary: summaryText(r), savedMs: Date.now(), savedBy: me()
+  };
+  $('save').disabled = true; msg('Saving…');
+  try {
+    const ref = leads.doc(D.leadId), base = { companyId: CID, name, phone: D.contact.phone.trim(), email: D.contact.email.trim(), address: D.contact.address.trim(), hipLow: r.low, hipHigh: r.high, photoUrls, hipshot, lastTouchMs: Date.now() };
+    const snap = await ref.get();
+    if (snap.exists) {
+      const cur = snap.data(), first = !cur.hipshot, early = ['new', 'attempted', 'contacted', 'appt'].includes(cur.stage) && !cur.jobId;
+      await ref.update(Object.assign(base, early ? { stage: 'hipshot', stageChangedAt: Date.now() } : {}, early && !cur.hipSentDate ? { hipSentDate: today() } : {},
+        { activity: firebase.firestore.FieldValue.arrayUnion(first ? { type: 'hipshot', note: 'Hipshot ' + usd(r.low) + '–' + usd(r.high) + ' (built in Hipshot)', at: Date.now(), by: me() }
+          : { type: 'note', note: 'Hipshot updated: ' + usd(r.low) + '–' + usd(r.high), at: Date.now(), by: me() }) }));
+    } else {
+      const due = new Date(); due.setDate(due.getDate() + 2); while (due.getDay() === 0 || due.getDay() === 6) due.setDate(due.getDate() + 1);
+      await ref.set(Object.assign(base, { type: 'Investor flip', source: 'Investor', notes: D.notes.slice(0, 4000), stage: 'hipshot', stageChangedAt: Date.now(), owner: me(),
+        nextStep: 'Follow up on the hipshot', nextDue: new Date(due.getTime() - due.getTimezoneOffset() * 60000).toISOString().slice(0, 10), value: 0,
+        createdMs: Date.now(), createdBy: me(), hipSentDate: today(),
+        activity: [{ type: 'hipshot', note: 'Hipshot ' + usd(r.low) + '–' + usd(r.high) + ' (built in Hipshot)', at: Date.now(), by: me() }] }));
+    }
+    D.existing = true; D.dirty = false; saveDraft(); $('leadTag').textContent = 'Saved · editing';
+    msg('Saved to JobsMetrix Leads (Hipshot Sent).');
+  } catch (e) { msg(e.code === 'permission-denied' ? 'JobsMetrix would not save it (permission). Ask Travis.' : 'Save failed: ' + e.message); }
+  $('save').disabled = false;
+};
+
+// ── Saved list / open / new ──────────────────────────────────────────
+function showTab(t) { $('tabNew').setAttribute('aria-pressed', t === 'new'); $('tabList').setAttribute('aria-pressed', t === 'list'); $('editView').hidden = t !== 'new'; $('listView').hidden = t !== 'list'; }
+$('tabNew').onclick = () => showTab('new');
+$('tabList').onclick = async () => {
+  showTab('list'); $('list').innerHTML = '<p class="desc">Loading…</p>';
+  try { const s = await leads.orderBy('createdMs', 'desc').limit(500).get(); leadsCache = s.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(l => l.hipshot && l.hipshot.rooms); renderList(); }
+  catch (e) { $('list').innerHTML = '<p class="warn">Could not load: ' + esc(e.message) + '</p>'; }
+};
+function renderList() {
+  const q = $('listSearch').value.trim().toLowerCase();
+  const rows = leadsCache.filter(l => !q || (l.name + ' ' + l.address).toLowerCase().includes(q)).sort((a, b) => (b.hipshot.savedMs || 0) - (a.hipshot.savedMs || 0));
+  $('list').innerHTML = rows.length ? rows.map(l => '<button data-open="' + l.id + '"><span><b>' + esc(l.address || '(no address)') + '</b><br><span class="meta">' + esc(l.name) + ' · ' + new Date(l.hipshot.savedMs).toLocaleDateString() + (l.jobId ? ' · job ' + esc(l.jobNumber || '') : '') + '</span></span><span>' + usd(l.hipLow) + '–' + usd(l.hipHigh) + '</span></button>').join('') : '<p class="desc">No saved hipshots yet.</p>';
+}
+$('listSearch').addEventListener('input', renderList);
+$('list').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openLead(b.dataset.open); });
+async function openLead(id) {
+  if (D && D.dirty && !D.existing && (D.rooms.length || D.contact.name) && !confirm('Leave this unsaved hipshot? It will be lost.')) return;
+  const s = await leads.doc(id).get().catch(() => null);
+  if (!s || !s.exists) { msg('That hipshot was not found.'); return; }
+  const l = s.data(), h = l.hipshot || {};
+  const ph = list => (list || []).map(p => ({ url: p.url, path: p.path }));
+  D = { leadId: id, existing: true, contact: { name: l.name || '', phone: l.phone || '', email: l.email || '', address: l.address || '' },
+    house: { sqft: (h.house && h.house.sqft) || 1400, stories: (h.house && h.house.stories) || 1, year: (h.house && h.house.year) || '' }, contingency: h.contingency || 0.15,
+    notes: h.notes || '', photos: ph(h.photos),
+    rooms: (h.rooms || []).map(x => ({ uid: x.uid || uid(), itemId: x.itemId, label: x.label, level: x.level, qty: x.qty == null ? '' : x.qty, notes: x.notes || '', photos: ph(x.photos) })),
+    custom: (h.custom || []).map(c => ({ uid: c.uid || uid(), label: c.label, low: c.low, high: c.high, notes: c.notes || '', photos: ph(c.photos) })), dirty: false };
+  saveDraft(); fill(); msg(l.jobId ? 'This one already has job ' + (l.jobNumber || '') + '. Changes here update the lead only.' : '');
+  history.replaceState(null, '', '?lead=' + id);
+}
+$('newBtn').onclick = () => {
+  if (D.dirty && !D.existing && (D.rooms.length || D.contact.name) && !confirm('Start a new hipshot? This unsaved one will be lost.')) return;
+  D = blank(); saveDraft(); history.replaceState(null, '', location.pathname); fill(); msg('');
+};
+window.addEventListener('beforeunload', e => { if (uploading) { e.preventDefault(); e.returnValue = ''; } });
 </script>
 </body>
 </html>

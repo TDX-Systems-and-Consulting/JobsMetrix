@@ -90,7 +90,7 @@ function render() {
       html += '<div class="item"><h3>' + esc(it.name) + '</h3>';
       for (const lv of ['L', 'M', 'F']) {
         const c = (sheet[it.id] && sheet[it.id][lv]) || {}, s = sug[it.id] && sug[it.id][lv];
-        const unit = H.UNIT_LABEL[H.unitFor(it, lv)];
+        const unit = H.unitText(it, lv);
         html += '<div class="lv"><div class="lvname">' + H.LEVELS[lv] + '</div><div><div class="desc">' + esc(it.d[lv]) + '</div>'
           + '<div class="inputs"><label>Low<input inputmode="decimal" data-id="' + it.id + '" data-lv="' + lv + '" data-k="low" value="' + esc(c.low) + '"></label>'
           + '<label>High<input inputmode="decimal" data-id="' + it.id + '" data-lv="' + lv + '" data-k="high" value="' + esc(c.high) + '"></label>'

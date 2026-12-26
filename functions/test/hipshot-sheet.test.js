@@ -16,20 +16,31 @@ test('browser copy of the price logic matches the server file', () => {
 
 const sheet = {
   kit: { M: { low: 20000, high: 30000 } },
-  bath: { M: { low: 8000, high: 12000 } },
+  bath: { L: { low: 3000, high: 4000 }, F: { low: 18000, high: 24000 } },
   floor: { M: { low: 6, high: 8 } },
   roof: { M: { low: 5, high: 6 } },
   win: { M: { low: 700, high: 900 } },
 };
-test('estimate uses only the sheet and lists unpriced picks instead of guessing', () => {
-  const r = C.estimate(sheet, { house: { sqft: 1000, baths: 2, stories: 1 }, levels: { kit: 'M', bath: 'M', floor: 'M', hvac: 'M', roof: 'M' }, qty: {}, contingency: 0.1 });
-  const by = Object.fromEntries(r.lines.map(l => [l.id, l]));
-  assert.deepEqual([by.kit.low, by.kit.high], [20000, 30000]);
-  assert.deepEqual([by.bath.qty, by.bath.low], [2, 16000]);                 // 2 baths
-  assert.deepEqual([by.floor.qty, by.floor.low, by.floor.high], [850, 5100, 6800]);   // 85% of house
-  assert.deepEqual([by.roof.low, by.roof.high], [6500, 7800]);             // 1000 / 1 story x 1.3 roof sq ft
-  assert.deepEqual(r.unpriced, ['Heating and cooling (Mid)']);
-  assert.ok(!by.hvac);
+test('rooms each get their own level, custom lines add in, unpriced rooms are listed not guessed', () => {
+  const rooms = [
+    { uid: 'a', itemId: 'kit', label: 'Kitchen', level: 'M' },
+    { uid: 'b', itemId: 'bath', label: 'Basement bath', level: 'L' },
+    { uid: 'c', itemId: 'bath', label: 'Master bath', level: 'F' },
+    { uid: 'd', itemId: 'floor', label: 'Flooring', level: 'M', qty: '' },
+    { uid: 'e', itemId: 'roof', label: 'Roof', level: 'M' },
+    { uid: 'f', itemId: 'hvac', label: 'Furnace', level: 'M' },
+    { uid: 'g', itemId: 'win', label: 'Front windows', level: 'M', qty: 4 },
+  ];
+  const custom = [{ uid: 'x', label: 'Rebuild back steps', low: 1000, high: 1400 }, { uid: 'y', label: '', low: 5, high: 6 }];
+  const r = C.estimate(sheet, { house: { sqft: 1000, stories: 1 }, rooms, custom, contingency: 0.1 });
+  const by = Object.fromEntries(r.lines.map(l => [l.uid, l]));
+  assert.deepEqual([by.b.name, by.b.low, by.c.name, by.c.high], ['Basement bath', 3000, 'Master bath', 24000]);
+  assert.deepEqual([by.d.qty, by.d.low, by.d.high], [850, 5100, 6800]);      // 85% of house
+  assert.deepEqual([by.e.low, by.e.high], [6500, 7800]);                    // 1000 / 1 story x 1.3 roof sq ft
+  assert.deepEqual([by.g.qty, by.g.low], [4, 2800]);
+  assert.deepEqual([by.x.name, by.x.low, by.x.levelName], ['Rebuild back steps', 1000, 'Custom']);
+  assert.ok(!by.y, 'a custom line needs a name');
+  assert.deepEqual(r.unpriced, ['Furnace (Mid)']);
   assert.ok(r.low > 0 && r.high > r.low && r.hipshot >= r.low && r.hipshot <= r.high);
 });
 test('a bad sheet cell counts as not priced', () => {
