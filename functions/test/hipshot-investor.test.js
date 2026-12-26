@@ -51,3 +51,10 @@ test('junk input is cleaned, not trusted', () => {
   const a = Q.clean({ sqft: '9999999', units: 'abc', roof: '<script>', windows: -4 });
   assert.deepEqual([a.sqft, a.units, a.roof, a.windows], [1400, 2, 'unsure', 0]);
 });
+test('unit choices: paint everything $6-8K; "some updates" built from his categories lands near 6958 unit 1W', () => {
+  const q = Q.quote({ type: 'multi', units: 2, sqft: 1600, goal: 'rental', roof: 'good', hvac: 'new', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'pvc', unitConditions: ['turnover', 'partial'] });
+  const [t, p] = q.result.sections.filter(s => s.role === 'unit');
+  assert.deepEqual([t.low, t.high], [6000, 10000]);
+  // 800 sq ft: paint $6,500 + floor $6,500 + cabinet repaint 10 x $250 + laminate $1,000 + toilet/vanity $1,000 + lighting $2,000 = $19,500
+  assert.deepEqual([p.sumLow, p.low, p.high], [19500, 20000, 22000]);
+});

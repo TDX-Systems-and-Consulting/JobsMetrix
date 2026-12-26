@@ -186,7 +186,7 @@ let quoteId = null;
 function unitRows() {
   const n = Math.min(8, Math.max(2, Number($('units').value) || 2)), prev = [...document.querySelectorAll('.ucond')].map(s => s.value);
   $('unitRows').innerHTML = Array.from({ length: n }, (_, i) => '<div class="unitrow"><label for="u' + i + '"><b>Unit ' + (i + 1) + '</b></label><select id="u' + i + '" class="ucond">'
-    + [['unsure', 'Not sure'], ['renovated', 'Recently renovated'], ['turnover', 'Paint and small repairs'], ['partial', 'Some kitchen and bath updates'], ['full', 'Full kitchen, bath and flooring']].map(([v, t]) => '<option value="' + v + '"' + ((prev[i] || 'unsure') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>').join('');
+    + [['unsure', 'Not sure'], ['renovated', 'Recently renovated'], ['turnover', 'Paint only (walls, ceilings, trim, doors)'], ['partial', 'Paint, flooring, kitchen and bath touch-ups'], ['full', 'Full kitchen, bath and flooring']].map(([v, t]) => '<option value="' + v + '"' + ((prev[i] || 'unsure') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>').join('');
 }
 function syncType() {
   const multi = radio('type') === 'multi';

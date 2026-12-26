@@ -20,9 +20,10 @@ const PROVISIONAL = {
   openWallEach: 5000,              // an 8-10 ft opening: about $5,000; wider needs engineering
   // Still provisional (Jason to confirm)
   stairwellPaint: 2000, stairwellDrywall: 1000, basementPaint: 4000, // Chippewa notes
-  unitPaintPerSqft: 8, unitFloorPerSqft: 8, // whole-house rate scaled down for a small unit ($8K per 1,000 sq ft)
+  unitPaintPerSqft: 8,             // Jason: $8/sq ft paint covers drywall repair and wood filling
+  unitFloorPerSqft: 8,             // Jason: $8/sq ft flooring includes baseboards
   unitCabinets: 10,
-  unit: { turnover: [6000, 8000], partial: [19200, 24200] }, // 6958 Chippewa
+  unit: { turnover: [6000, 8000] }, // Jason: paint everything in the unit (walls, ceilings, trim, doors, windows)
 };
 
 const n = (v, lo, hi, d) => { if (/-/.test(String(v))) return d; const x = Math.round(Number(String(v == null ? '' : v).replace(/[^0-9.]/g, ''))); return Number.isFinite(x) && x >= lo && x <= hi ? x : d; };
@@ -66,6 +67,21 @@ function fullUnitLines(a, sqft) {
     c('Flooring', J.ceilTo(PROVISIONAL.unitFloorPerSqft * sqft, 500), 'Unit', 'flooring'),
     { kind: 'kitchen', group: 'Unit', opts: { grade: a.finish, cabinets: PROVISIONAL.unitCabinets, counter: a.finish === 'C' ? 'laminate' : 'stone', laminate: laminate(12), counterSqft: 25, backsplash: a.finish !== 'C', appliances: true } },
     { kind: 'bath', group: 'Unit', opts: { grade: a.finish } },
+    c('Lighting', lighting(a, sqft), 'Unit', 'lighting'),
+  ];
+  if (a.doors) L.push(c('Doors', PROVISIONAL.doorsPerUnit, 'Unit', 'new doors'));
+  return L;
+}
+
+// "Some updates": the unit keeps its layout and cabinets. Built from Jason's own categories
+// (paint and flooring at $8/sq ft, cabinet repaint + new laminate, bathroom updates, lighting)
+// instead of a fixed number. For an 800 sq ft unit this lands near his 6958 unit 1W ($19,200-$24,200).
+function partialUnitLines(a, sqft) {
+  const L = [
+    c('Painting', J.ceilTo(PROVISIONAL.unitPaintPerSqft * sqft, 500), 'Unit', 'painting'),
+    c('Flooring', J.ceilTo(PROVISIONAL.unitFloorPerSqft * sqft, 500), 'Unit', 'flooring'),
+    { kind: 'kitchen', group: 'Unit', opts: { repaint: true, cabinets: PROVISIONAL.unitCabinets, counter: 'laminate', laminate: laminate(12), appliances: false } },
+    { kind: 'bathPart', group: 'Unit', opts: { toilet: true, vanity: a.finish === 'C' ? 'C' : 'M', floor: false } },
     c('Lighting', lighting(a, sqft), 'Unit', 'lighting'),
   ];
   if (a.doors) L.push(c('Doors', PROVISIONAL.doorsPerUnit, 'Unit', 'new doors'));
@@ -135,9 +151,10 @@ function buildState(raw) {
       if (cond === 'unsure') why.push('a full renovation of unit ' + (i + 1) + ', because its condition is unknown');
       let ul;
       if (cond === 'full' || cond === 'unsure') ul = fullUnitLines(a, per);
+      else if (cond === 'partial') ul = partialUnitLines(a, per);
       else {
-        const r = PROVISIONAL.unit[cond];
-        ul = [{ kind: 'unitAllow', amount: r[0], amountHigh: r[1], scope: cond === 'turnover' ? 'painting and minor repairs at turnover' : 'partial kitchen and bath updates', opts: {} }];
+        const r = PROVISIONAL.unit.turnover;
+        ul = [{ kind: 'unitAllow', amount: r[0], amountHigh: r[1], scope: 'painting walls, ceilings, trim, doors and windows', opts: {} }];
         if (a.doors) ul.push(c('Doors', PROVISIONAL.doorsPerUnit, 'Unit', 'new doors'));
       }
       sections.push({ uid: 'u' + i, name: 'Unit ' + (i + 1), role: 'unit', spread: 2000, roundTo: 1000, lines: ul.map(l => Object.assign({ times: 1, opts: {} }, l)) });
