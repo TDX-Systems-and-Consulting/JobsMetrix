@@ -16,6 +16,7 @@
   --purple:#6a2cff;
   --serif:"Playfair Display",Georgia,"Times New Roman",serif;
   --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --script:"Yellowtail","Segoe Script","Apple Chancery",cursive;
   --wrap:1320px;
   --radius:20px;
   --pill:999px;
@@ -64,7 +65,7 @@ a:hover{color:#fff}
   min-height:72px;
   display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
-.mark{display:flex;align-items:baseline;gap:10px;color:#fff;text-decoration:none}
+.mark{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;min-width:0}
 .mark-x{font-weight:900;font-size:1.55rem;letter-spacing:.04em;line-height:1}
 .mark-x em{
   font-style:normal;
@@ -72,6 +73,18 @@ a:hover{color:#fff}
   -webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .mark-name{font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.mark-dot{color:var(--dim);font-size:1.1rem;line-height:1}
+.mark-hip{
+  font-family:var(--script);
+  font-size:1.7rem;
+  line-height:1;
+  color:var(--orange);
+  display:inline-block;
+  transform:rotate(-6deg);
+  transform-origin:center;
+  text-shadow:0 0 14px rgba(255,138,31,.45);
+  white-space:nowrap;
+}
 .top-r{display:flex;gap:16px;align-items:center;font-size:.92rem;color:var(--muted);flex-wrap:nowrap}
 .top-r a{color:#fff;text-decoration:none}
 .tel{font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.04em;white-space:nowrap}
@@ -89,6 +102,21 @@ a:hover{color:#fff}
   align-items:start;
 }
 .hero{grid-column:1}
+.hip-sign{
+  display:inline-block;
+  margin:0 0 .85rem .1rem;
+  font-family:var(--script);
+  font-size:clamp(3.1rem,6.4vw,5.2rem);
+  line-height:.85;
+  color:var(--orange);
+  transform:rotate(-6deg);
+  transform-origin:left center;
+  text-shadow:0 0 18px rgba(255,138,31,.5),0 0 42px rgba(255,138,31,.22);
+}
+.hip-sign-sm{
+  font-size:clamp(2.4rem,5vw,3.4rem);
+  margin-bottom:.7rem;
+}
 .eyebrow{
   display:inline-flex;align-items:center;gap:.7rem;
   margin:0 0 1.1rem;
@@ -489,7 +517,8 @@ ul.clean li{margin:4px 0}
   .landing{grid-template-columns:1fr;padding-top:28px}
   .join{grid-column:1;grid-row:auto;position:static}
   .facts{grid-column:1 / -1;grid-template-columns:1fr}
-  .mark-name{display:none}
+  .mark-name,.mark-dot{display:none}
+  .mark{gap:8px}
 }
 @media (max-width:640px){
   .top-in,.landing,.wrap{width:min(100% - 1.5rem,var(--wrap))}
@@ -497,6 +526,10 @@ ul.clean li{margin:4px 0}
   .top-r{gap:10px;font-size:.82rem}
   #who{display:none}
   .h-big{font-size:clamp(2.2rem,11vw,3rem)}
+  .hip-sign{font-size:clamp(2.7rem,14vw,3.5rem);margin-bottom:.7rem}
+  .hip-sign-sm{font-size:2.3rem}
+  .mark-x{font-size:1.35rem}
+  .mark-hip{font-size:1.45rem}
   .picks{grid-template-columns:1fr}
   .walk-side{grid-template-columns:1fr}
   .grid2,.grid3{grid-template-columns:1fr}
