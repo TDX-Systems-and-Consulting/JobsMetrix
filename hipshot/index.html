@@ -28,86 +28,18 @@
   </div>
 
   <figure class="walk" aria-label="Example: tap the work this house needs">
-    <div class="blueprint">
-      <div class="bp-label"><span>Example property schematic</span><span>HS / 01</span></div>
-      <svg id="house" class="house" viewBox="0 0 640 520" role="img" aria-label="Interactive blueprint of a sample house">
-        <defs>
-          <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="4.2" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-        <path class="dim" d="M42 478H598M64 492V78M576 492V92"/>
-        <path class="house-muted" d="M58 168H86M554 168H582M320 28V52"/>
-        <text class="dim-t" x="286" y="502">1,200 SQ FT · 1955</text>
-        <path class="house-muted" d="M88 448H552"/>
-        <g class="pt" data-p="roof">
-          <path class="glow" d="M78 172 320 36 562 172"/>
-          <path class="room" d="M92 172 320 48 548 172Z"/>
-          <path class="ink" d="M146 150H494M186 122H454M226 94H414M266 66H374"/>
-          <path class="ink" d="M428 74h38v84h-38zM424 70h46v8h-46z"/>
-          <path class="house-copper" d="M78 172 320 36 562 172"/>
-          <circle class="node" cx="320" cy="36" r="5"/>
-          <circle class="node" cx="78" cy="172" r="4.2"/>
-          <circle class="node" cx="562" cy="172" r="4.2"/>
-        </g>
-        <path class="house-struct" d="M108 172H532V448H108Z"/>
-        <path class="house-muted" d="M108 300H532M108 448H532"/>
-        <path class="house-copper" d="M108 172H532"/>
-        <g class="pt" data-p="paint">
-          <rect class="room" x="122" y="186" width="198" height="102" rx="2"/>
-          <path class="glow" d="M122 186h198v102H122z"/>
-          <path class="ink" d="M146 254h82v24h-82zM146 234h12v44h-12z"/>
-          <path class="fillsoft" d="M162 242h24v8h-24z"/>
-          <path class="ink" d="M270 276V218M256 218h28M284 218v-14h-28"/>
-          <text class="dim-t" x="134" y="204">LIVING · PAINT</text>
-        </g>
-        <g class="pt" data-p="bath">
-          <rect class="room" x="332" y="186" width="186" height="102" rx="2"/>
-          <path class="glow" d="M332 186h186v102H332z"/>
-          <path class="ink" d="M350 252h82v18q0 12-12 12h-58q-12 0-12-12z"/>
-          <path class="ink" d="M356 252v-38q0-8 10-8h10v8"/>
-          <path class="ink" d="M460 254h34v8q0 12-12 12v10h-12v-10q-10-2-10-12zM482 228h12v26h-12z"/>
-          <text class="dim-t" x="344" y="204">BATH</text>
-        </g>
-        <g class="pt" data-p="light">
-          <rect class="room" x="122" y="314" width="170" height="120" rx="2"/>
-          <path class="glow" d="M122 314h170v120H122z"/>
-          <path class="ink" d="M207 314v24"/>
-          <path class="fillsoft" d="M190 356l12-18h16l12 18z"/>
-          <path class="ink" d="M144 392h82v30h-82zM138 384h12v38h-12zM220 384h12v38h-12z"/>
-          <path class="ink" d="M250 356h30v78h-30z"/>
-          <text class="dim-t" x="134" y="332">BED · LIGHT</text>
-        </g>
-        <g class="pt" data-p="kitchen">
-          <rect class="room" x="304" y="314" width="214" height="120" rx="2"/>
-          <path class="glow" d="M304 314h214v120H304z"/>
-          <path class="ink" d="M320 384h132v38H320zM320 332h54v30h-54zM386 332h54v30h-54zM460 348h40v74h-40z"/>
-          <path class="fillsoft" d="M316 378h140v6H316z"/>
-          <path class="ink" d="M348 388v28M396 388v28M348 336v22M428 336v22"/>
-          <text class="dim-t" x="316" y="332">KITCHEN</text>
-        </g>
-        <g class="pt" data-p="hvac">
-          <path class="room" d="M122 448h396v34H122z"/>
-          <path class="glow" d="M122 448h396v34H122z"/>
-          <path class="ink" d="M154 456h46v20h-46zM438 454h54v22h-54z"/>
-          <path class="ink" d="M177 456v-12h196"/>
-          <circle class="fillsoft" cx="465" cy="465" r="8"/>
-          <path class="ink" d="M164 462h26M164 470h26"/>
-          <text class="dim-t" x="134" y="444">BASEMENT · HVAC</text>
-        </g>
-        <g class="pt" data-p="win">
-          <rect class="room" x="268" y="204" width="38" height="50"/>
-          <rect class="room" x="458" y="204" width="36" height="42"/>
-          <rect class="room" x="146" y="348" width="40" height="48"/>
-          <path class="glow" d="M268 204h38v50h-38zM458 204h36v42h-36zM146 348h40v48h-40z"/>
-          <path class="ink" d="M287 204v50M268 229h38M476 204v42M458 225h36M166 348v48M146 372h40"/>
-        </g>
-        <g class="pt" data-p="light">
-          <path class="ink" d="M548 404h56l-7 30h-42z"/>
-          <path class="fillsoft" d="M556 404l9-13 11 7 11-13 13 13 8 6z"/>
-        </g>
-      </svg>
+    <div class="showcase">
+      <div class="bp-label"><span>Example St. Louis brick home</span><span>HS / 01</span></div>
+      <div id="house" class="house-stage">
+        <img class="house-photo" src="stl-brick-home.jpg" width="1152" height="864" alt="Twilight photograph of a St. Louis brick home used for the example ballpark">
+        <button type="button" class="pt hotspot" data-p="roof" style="left:49%;top:18%" aria-pressed="false"><span>Roof</span></button>
+        <button type="button" class="pt hotspot" data-p="win" style="left:38.5%;top:37%" aria-pressed="false"><span>Windows</span></button>
+        <button type="button" class="pt hotspot" data-p="bath" style="left:67.5%;top:36.5%" aria-pressed="false"><span>Bath</span></button>
+        <button type="button" class="pt hotspot" data-p="paint" style="left:35.5%;top:61%" aria-pressed="false"><span>Paint</span></button>
+        <button type="button" class="pt hotspot" data-p="kitchen" style="left:69.5%;top:61.5%" aria-pressed="false"><span>Kitchen</span></button>
+        <button type="button" class="pt hotspot" data-p="light" style="left:47%;top:84%" aria-pressed="false"><span>Lights</span></button>
+        <button type="button" class="pt hotspot" data-p="hvac" style="left:74%;top:76%" aria-pressed="false"><span>HVAC</span></button>
+      </div>
       <div class="bp-foot"><span><i></i> Tap a room or system</span><span>Ballpark example</span></div>
     </div>
     <div class="walk-side">
@@ -325,7 +257,7 @@ function drawExample() {
   const sum = EX.reduce((t, x) => t + (exOn.has(x[0]) ? x[2] : 0), 0), low = Math.ceil(sum / 5000) * 5000;
   const next = sum ? money(low) + '\u00a0–\u00a0' + money(low + (low >= 100000 ? 15000 : 10000)) : 'Tap a room';
   if ($('exTotal').textContent !== next) { $('exTotal').textContent = next; $('exTotal').classList.remove('tick'); void $('exTotal').offsetWidth; $('exTotal').classList.add('tick'); }
-  document.querySelectorAll('#house .pt').forEach(g => g.classList.toggle('on', exOn.has(g.dataset.p)));
+  document.querySelectorAll('#house .pt').forEach(g => { const on = exOn.has(g.dataset.p); g.classList.toggle('on', on); g.setAttribute('aria-pressed', on); });
   document.querySelectorAll('#picks .pick').forEach(b => b.setAttribute('aria-pressed', exOn.has(b.dataset.p)));
 }
 const exTap = k => { exOn.has(k) ? exOn.delete(k) : exOn.add(k); drawExample(); };

@@ -126,68 +126,98 @@ a:hover{color:#fff}
   gap:16px;
   align-items:start;
 }
-.walk-side{display:grid;grid-template-columns:minmax(240px,.72fr) minmax(0,1.28fr);gap:16px;align-items:start}
-.blueprint{
+.walk-side{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+.showcase{
   position:relative;
   border:1px solid var(--line);
   border-radius:22px;
   overflow:hidden;
-  background:
-    linear-gradient(160deg,rgba(16,24,52,.92),rgba(8,12,28,.96));
+  background:linear-gradient(160deg,rgba(16,24,52,.92),rgba(8,12,28,.96));
   box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.06);
-  padding:16px 16px 12px;
-}
-.blueprint::before{
-  content:"";
-  position:absolute;inset:0;
-  background-image:
-    linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
-  background-size:22px 22px;
-  mask-image:linear-gradient(180deg,rgba(0,0,0,.9),rgba(0,0,0,.35));
-  pointer-events:none;
+  padding:14px 14px 12px;
 }
 .bp-label,.bp-foot{
   position:relative;
   display:flex;justify-content:space-between;align-items:center;
   font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);
 }
-.bp-foot{margin-top:6px}
+.bp-foot{margin-top:8px}
 .bp-foot span:first-child{display:flex;align-items:center;gap:7px}
 .bp-foot i{width:6px;height:6px;border-radius:50%;background:var(--orange);box-shadow:0 0 10px var(--orange)}
-.house{width:100%;height:auto;position:relative;margin:8px 0 4px;cursor:pointer}
-.pt{cursor:pointer}
-.pt .room{fill:rgba(16,28,58,.55);stroke:rgba(180,198,230,.28);stroke-width:1.2;transition:fill .28s,stroke .28s,filter .28s}
-.pt .glow{fill:none;stroke:rgba(255,138,31,0);stroke-width:2.4;filter:url(#softGlow);transition:stroke .28s}
-.pt .ink{fill:none;stroke:rgba(214,224,245,.55);stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round;transition:stroke .28s}
-.pt .fillsoft{fill:rgba(180,198,230,.12);transition:fill .28s}
-.pt.on .room{fill:rgba(255,138,31,.16);stroke:rgba(255,159,69,.85)}
-.pt.on .glow{stroke:rgba(255,159,69,.95)}
-.pt.on .ink{stroke:#ffd7b0}
-.pt.on .fillsoft{fill:rgba(255,159,69,.28)}
-.house-struct{fill:none;stroke:rgba(226,232,248,.72);stroke-width:1.6;stroke-linejoin:round}
-.house-muted{fill:none;stroke:rgba(143,152,176,.45);stroke-width:1}
-.house-copper{fill:none;stroke:var(--orange);stroke-width:2}
-.node{fill:var(--navy-950);stroke:var(--orange);stroke-width:1.6}
-.dim{fill:none;stroke:rgba(143,152,176,.4);stroke-width:.8}
-.dim-t{fill:var(--dim);font:9px var(--sans);letter-spacing:.08em}
+.house-stage{
+  position:relative;
+  margin:10px 0 2px;
+  border-radius:16px;
+  overflow:hidden;
+  background:#05081a;
+}
+.house-photo{
+  width:100%;
+  height:auto;
+  display:block;
+  aspect-ratio:4/3;
+  object-fit:cover;
+}
+.house-stage::after{
+  content:"";
+  position:absolute;inset:0;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at center,transparent 52%,rgba(5,8,26,.55) 100%),
+    linear-gradient(180deg,rgba(5,8,26,.18),transparent 18%,transparent 78%,rgba(5,8,26,.42));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.hotspot{
+  position:absolute;
+  z-index:2;
+  transform:translate(-50%,-50%);
+  display:inline-flex;align-items:center;gap:6px;
+  min-height:32px;
+  padding:5px 10px 5px 8px;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:999px;
+  background:rgba(8,12,28,.72);
+  color:#eef1f8;
+  font:inherit;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  cursor:pointer;
+  backdrop-filter:blur(10px);
+  box-shadow:0 8px 20px rgba(0,0,0,.28);
+  transition:border-color .2s,background .2s,color .2s,box-shadow .2s,transform .2s;
+}
+.hotspot::before{
+  content:"";
+  width:8px;height:8px;border-radius:50%;
+  background:#d7deee;
+  box-shadow:0 0 0 3px rgba(255,255,255,.08);
+}
+.hotspot:hover{border-color:rgba(255,255,255,.45);transform:translate(-50%,-50%) scale(1.03)}
+.hotspot.on{
+  color:#1a0d04;
+  background:rgba(255,138,31,.92);
+  border-color:#ffb15a;
+  box-shadow:0 0 0 1px rgba(255,138,31,.35),0 0 22px rgba(255,138,31,.55);
+}
+.hotspot.on::before{background:#1a0d04;box-shadow:0 0 10px rgba(255,210,160,.8)}
 
 .tally{
   border:1px solid rgba(255,138,31,.28);
   background:linear-gradient(180deg,rgba(255,138,31,.1),rgba(16,24,52,.4));
   border-radius:18px;
-  padding:18px 18px 16px;
+  padding:18px 22px 16px;
   box-shadow:0 0 40px rgba(255,138,31,.08);
+  min-width:0;
 }
 .tally-l{font-size:.7rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--orange)}
 .tally-n{
   font-family:var(--serif);
-  font-size:clamp(1.45rem,2.1vw,2.15rem);
-  line-height:1.1;
+  font-size:clamp(1.35rem,3.6vw,2.45rem);
+  line-height:1.15;
   color:#fff;
   margin:8px 0 10px;
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
+  overflow:visible;
+  max-width:100%;
   transition:opacity .25s,transform .25s;
 }
 .tally-n.tick{animation:tick .35s ease}
@@ -291,7 +321,7 @@ input:focus,select:focus,textarea:focus{
 
 /* facts */
 .facts{
-  grid-column:1 / -1;
+  grid-column:1;
   list-style:none;margin:18px 0 0;padding:8px 0 28px;
   display:grid;grid-template-columns:repeat(3,1fr);gap:18px;
 }
@@ -453,11 +483,12 @@ ul.clean li{margin:4px 0}
 @media (max-width:1080px){
   .walk-side{grid-template-columns:1fr}
   .picks{grid-template-columns:1fr 1fr}
+  .facts{grid-template-columns:1fr}
 }
 @media (max-width:980px){
   .landing{grid-template-columns:1fr;padding-top:28px}
   .join{grid-column:1;grid-row:auto;position:static}
-  .facts{grid-template-columns:1fr}
+  .facts{grid-column:1 / -1;grid-template-columns:1fr}
   .mark-name{display:none}
 }
 @media (max-width:640px){
@@ -474,5 +505,8 @@ ul.clean li{margin:4px 0}
   .box,.fine,.result-actions{margin-left:16px;margin-right:16px}
   .result>.rec:first-child,.result .range{padding-left:16px;padding-right:16px}
   .wiz-nav{position:static;padding:0;border:0;background:none}
-  .blueprint{padding:10px 10px 8px}
+  .showcase{padding:10px 10px 8px}
+  .hotspot{font-size:.58rem;min-height:28px;padding:4px 8px 4px 6px}
+  .tally{padding:16px 16px 14px}
+  .tally-n{font-size:clamp(1.2rem,6.4vw,1.85rem)}
 }
