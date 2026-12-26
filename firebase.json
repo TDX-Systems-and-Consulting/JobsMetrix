@@ -63,6 +63,11 @@
         "source": "/budget",
         "destination": "/hipshot/investor.html",
         "type": 302
+      },
+      {
+        "source": "/hipshot/investor",
+        "destination": "/hipshot/investor.html",
+        "type": 302
       }
     ]
   },
