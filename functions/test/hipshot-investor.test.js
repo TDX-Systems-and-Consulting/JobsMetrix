@@ -9,14 +9,20 @@ test('server engine copy matches the team Hipshot engine', () => {
 });
 test('Bon Oak with Jason\u2019s confirmed rates (windows $800, lighting $4/sq ft, yard $1K, laminate $500 per 8 ft)', () => {
   const q = Q.quote({ type: 'single', sqft: 1100, roof: 'good', hvac: 'acmissing', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'pvc', lateral: 'good', kitchen: 'full', cabinets: 12, counterFt: 16, bathUpdate: 2, windows: 9, lighting: true, yard: 'light' });
-  const sub = 9000 + 9000 + (12 * 600 + 1000 + 5000) + 2 * 2000 + 4500 + 7200 + 1000 + 6000;
+  const sub = 9000 + 9000 + (12 * 600 + 1000 + 5000) + 2 * 2000 + 2000 + 7200 + 1000 + 6000; // contractor-grade lighting ~$2,000
   assert.strictEqual(q.result.sections[0].subtotal, sub);
   assert.deepEqual([q.low, q.high], [55000, 65000]);
+  const rental = Q.quote({ type: 'single', sqft: 1100, goal: 'rental', finish: 'M', lighting: true });
+  assert.ok(rental.state.sections[0].lines.some(l => l.label === 'Lighting' && l.amount === 2000), 'rental lighting $2,000');
+  const flipM = Q.quote({ type: 'single', sqft: 1100, finish: 'M', lighting: true });
+  assert.ok(flipM.state.sections[0].lines.some(l => l.label === 'Lighting' && l.amount === 4500), 'midgrade flip $4 per sq ft');
   assert.ok(!q.why.some(w => /lead/.test(w)), 'no lead allowance unless walls are opened');
 });
 test('lead-safe allowance only when a pre-1971 house has walls opened', () => {
-  const q = Q.quote({ type: 'single', sqft: 1100, year: 1955, openWalls: 1 });
+  const q = Q.quote({ type: 'single', sqft: 1100, year: 1955, openWalls: 1, bigOpening: true });
   assert.ok(q.why.some(w => /lead/.test(w)));
+  assert.ok(q.state.sections[0].lines.some(l => l.label === 'Open walls' && l.amount === 5000), '8-10 ft opening about $5,000');
+  assert.ok(q.review.some(r => /engineering/.test(r)), 'wider than 10 ft is flagged, not priced');
 });
 test('ages follow Jason: furnace over 20, water heater over 10; cast iron that looks fine is not included', () => {
   const q = Q.quote({ type: 'single', sqft: 1100, roof: 'good', hvac: 'mid', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'castok', lateral: 'good' });

@@ -12,12 +12,13 @@ const PROVISIONAL = {
   windowEach: 800,                 // $800 each
   lightingPerSqftFlip: 4,          // midgrade flip: $4,000 per 1,000 sq ft
   lightingRental: 2000,            // small rental: about $2,000
+  lightingContractor: 2000,        // contractor grade (basic fixtures, no fans): about $2,000 a house
   yardLight: 1000,                 // basic cleanup about $1,000 and up (Pevely $600, Shonda's $1,600)
   yardHeavy: 2000,                 // heavier cleanup: still priced at the walkthrough
   laminatePer8ft: 500,             // $500 per 8 ft of counter
   doorsPerUnit: 5000,              // replacing doors: $5,000 per unit (house = one unit)
+  openWallEach: 5000,              // an 8-10 ft opening: about $5,000; wider needs engineering
   // Still provisional (Jason to confirm)
-  openWallEach: 3000,              // 6219 Archwood notes: open wall to living area $3,000
   stairwellPaint: 2000, stairwellDrywall: 1000, basementPaint: 4000, // Chippewa notes
   unitPaintPerSqft: 8, unitFloorPerSqft: 8, // whole-house rate scaled down for a small unit ($8K per 1,000 sq ft)
   unitCabinets: 10,
@@ -46,7 +47,7 @@ function clean(a) {
     kitchen: pick(a.kitchen, ['keep', 'refresh', 'full'], 'full'), cabinets: n(a.cabinets, 4, 40, 12), counterFt: n(a.counterFt, 0, 80, 16), appliances: a.appliances !== false,
     fullBathReno: n(a.fullBathReno, 0, 8, 0), bathUpdate: n(a.bathUpdate, 0, 8, 0),
     paint: a.paint !== false, flooring: a.flooring !== false, hardwood: !!a.hardwood,
-    windows: n(a.windows, 0, 60, 0), lighting: !!a.lighting, doors: !!a.doors, openWalls: n(a.openWalls, 0, 6, 0),
+    windows: n(a.windows, 0, 60, 0), lighting: !!a.lighting, doors: !!a.doors, openWalls: n(a.openWalls, 0, 6, 0), bigOpening: !!a.bigOpening,
     yard: pick(a.yard, ['none', 'light', 'heavy'], a.landscaping ? 'light' : 'none'),
     drywall: pick(a.drywall, ['minor', 'major'], 'minor'), smells: !!a.smells, trashed: !!a.trashed,
     unitConditions: Array.isArray(a.unitConditions) ? a.unitConditions.slice(0, 8).map(x => pick(x, ['renovated', 'turnover', 'partial', 'full', 'unsure'], 'unsure')) : [],
@@ -55,7 +56,7 @@ function clean(a) {
 }
 
 const laminate = ft => Math.ceil(Math.max(0, ft) / 8) * PROVISIONAL.laminatePer8ft;
-const lighting = (a, sqft) => a.goal === 'rental' ? PROVISIONAL.lightingRental : Math.max(1000, J.ceilTo(PROVISIONAL.lightingPerSqftFlip * sqft, 500));
+const lighting = (a, sqft) => a.goal === 'rental' ? PROVISIONAL.lightingRental : a.finish === 'C' ? PROVISIONAL.lightingContractor : Math.max(1000, J.ceilTo(PROVISIONAL.lightingPerSqftFlip * sqft, 500));
 
 // A unit that has not been renovated: Jason prices it like a standard flip of that unit,
 // without the $10K-$15K hidden-condition markup (the unit gets $2K-$5K instead).
@@ -118,8 +119,9 @@ function buildState(raw) {
     if (a.lighting) add(c('Lighting', lighting(a, a.sqft), 'Interior', 'lighting'));
     if (a.doors) add(c('Doors', PROVISIONAL.doorsPerUnit, 'Interior', 'new doors'));
     if (a.openWalls) add(c('Open walls', PROVISIONAL.openWallEach * a.openWalls, 'Interior', 'opening ' + (a.openWalls > 1 ? a.openWalls + ' walls' : 'a wall') + ' to improve the layout'));
+    if (a.bigOpening) review.push('An opening wider than 10 feet needs engineering; it is not in this range and is priced after the walkthrough');
     // Lead-safe allowance only when existing walls get demolished or reframed (Jason).
-    if (a.year && a.year < 1971 && a.openWalls) add({ kind: 'lead' }, 'lead-safe work, because the house was built before 1971 and walls will be opened');
+    if (a.year && a.year < 1971 && (a.openWalls || a.bigOpening)) add({ kind: 'lead' }, 'lead-safe work, because the house was built before 1971 and walls will be opened');
     sections.push({ uid: 'base', name: 'Base renovation', role: 'base', lines, hidden });
   } else {
     if (a.stairwells) { add(c('Stairwell paint', PROVISIONAL.stairwellPaint * a.stairwells, 'Common stairwells', 'painting')); add(c('Stairwell drywall', PROVISIONAL.stairwellDrywall * a.stairwells, 'Common stairwells', 'drywall work')); }
