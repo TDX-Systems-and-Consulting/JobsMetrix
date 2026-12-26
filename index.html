@@ -1264,6 +1264,9 @@
         <span class="kt-nav-icon">🎯</span> Leads
         <span class="kt-nav-badge" id="navLeadsBadge" style="display:none"></span>
       </button>
+      <button class="kt-nav-item" onclick="ktNav('hipshot',this)" style="display:none"> <!-- HIPSHOT_IN_APP_V1 -->
+        <span class="kt-nav-icon">📸</span> Hipshot
+      </button>
       <button class="kt-nav-item" onclick="ktNav('jobs',this)">
         <span class="kt-nav-icon">🔧</span> Jobs
       </button>
@@ -2393,6 +2396,7 @@
     <div class="kt-page" id="ktPageFinSnap" style="padding:16px"></div>
     <div class="kt-page" id="ktPageSenior" style="padding:16px"></div>
     <div class="kt-page" id="ktPageMaint" style="padding:16px"></div> <!-- MAINT_V1 -->
+    <div class="kt-page" id="ktPageHipshot" style="padding:0"><iframe id="hipshotFrame" title="Hipshot" style="display:block;width:100%;height:calc(100vh - 64px);border:0;background:#0f1115"></iframe></div> <!-- HIPSHOT_IN_APP_V1 -->
     <div class="kt-page" id="ktPageBills" style="padding:16px"></div> <!-- BILLS_TO_PAY_V1 -->
     <div class="kt-page" id="ktPageJobri" style="padding:16px"></div>
     <div class="kt-page" id="ktPageInbox" style="padding:16px"></div> <!-- QUICK_CAPTURE_V1 -->
@@ -5426,8 +5430,8 @@
 <div class="photo-queue-badge" style="display:none;position:fixed;bottom:18px;right:18px;z-index:9999;background:#d97706;color:#fff;border-radius:999px;padding:8px 16px;font-size:.8rem;font-weight:700;box-shadow:var(--shadow);align-items:center;gap:6px"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="kytrac-app.js?v=202612231135"></script>
-<script src="kytlead.js?v=202612261430"></script>
+<script src="kytrac-app.js?v=202612261600"></script>
+<script src="kytlead.js?v=202612261600"></script>
 <script src="senior.js?v=202612121911"></script>
 <script src="inbox.js?v=202612221600"></script>
 <script src="notecomments.js?v=202612221600"></script>

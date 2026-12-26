@@ -7043,10 +7043,51 @@ function hqCors(req, res) {
   res.set('Vary', 'Origin'); res.set('Access-Control-Allow-Methods', 'POST, OPTIONS'); res.set('Access-Control-Allow-Headers', 'Content-Type');
 }
 function hqIpKey(req) { return require('crypto').createHash('sha256').update(String(req.get('x-forwarded-for') || req.ip || '').split(',')[0] + '|hq').digest('hex').slice(0, 16); }
-exports.hipshotQuote = functions.runWith({ maxInstances: 5 }).https.onRequest(async (req, res) => {
-  hqCors(req, res);
+// HIPSHOT_ACCOUNTS_V1: customers create a free account to see their range; JTXD keeps the list
+// (companies/{JTXD}/hipshotCustomers/{uid}) for follow-up and marketing.
+async function hqUser(req) {
+  const m = String(req.get('authorization') || '').match(/^Bearer (.+)$/);
+  if (!m) return null;
+  try { return await admin.auth().verifyIdToken(m[1]); } catch (e) { return null; }
+}
+const hqCustomers = () => admin.firestore().collection('companies').doc(JTXD_COMPANY_ID).collection('hipshotCustomers');
+exports.hipshotAccount = functions.runWith({ maxInstances: 5 }).https.onRequest(async (req, res) => {
+  hqCors(req, res); res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).send('');
   if (req.method !== 'POST') return res.status(405).send('POST only');
+  const u = await hqUser(req); if (!u || !u.email) return res.status(401).json({ error: 'Please sign in again.' });
+  const b = req.body || {}, s = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  try {
+    const ref = hqCustomers().doc(u.uid), cur = await ref.get(), now = Date.now();
+    const data = { uid: u.uid, email: String(u.email).toLowerCase(), provider: (u.firebase && u.firebase.sign_in_provider) || '', lastSeenMs: now };
+    const name = s(b.name, 120) || (cur.exists ? cur.data().name : '') || s(u.name, 120); if (name) data.name = name;
+    if (s(b.phone, 40)) data.phone = s(b.phone, 40);
+    if (typeof b.marketing === 'boolean' && (b.marketing || !cur.exists || cur.data().marketingOk !== undefined)) data.marketingOk = b.marketing;
+    if (!cur.exists) Object.assign(data, { createdMs: now, quoteCount: 0, source: s(b.page, 120) || '/hipshot/', marketingOk: b.marketing !== false });
+    await ref.set(data, { merge: true });
+    const out = (await ref.get()).data();
+    return res.status(200).json({ ok: true, name: out.name || '', phone: out.phone || '', email: out.email });
+  } catch (e) { console.error('hipshotAccount failed:', e.message); return res.status(500).json({ error: 'Could not save your account. Please try again.' }); }
+});
+// Team list of Hipshot customers (JTXD members only).
+exports.hipshotCustomerList = functions.runWith({ maxInstances: 3 }).https.onRequest(async (req, res) => {
+  hqCors(req, res); res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') return res.status(204).send('');
+  const u = await hqUser(req); if (!u || !u.email) return res.status(401).json({ error: 'Sign in first.' });
+  try {
+    const co = (await admin.firestore().collection('companies').doc(JTXD_COMPANY_ID).get()).data() || {};
+    const email = String(u.email).toLowerCase();
+    if (!((co.memberEmails || []).map(x => String(x).toLowerCase()).includes(email) || String(co.ownerEmail || '').toLowerCase() === email)) return res.status(403).json({ error: 'JTXD team only.' });
+    const docs = (await hqCustomers().orderBy('createdMs', 'desc').limit(2000).get()).docs.map(d => d.data());
+    return res.status(200).json({ ok: true, customers: docs.map(d => ({ name: d.name || '', email: d.email || '', phone: d.phone || '', createdMs: d.createdMs || 0, lastSeenMs: d.lastSeenMs || 0, quoteCount: d.quoteCount || 0, lastLow: d.lastLow || 0, lastHigh: d.lastHigh || 0, lastAddress: d.lastAddress || '', marketingOk: d.marketingOk !== false, bidRequested: !!d.bidRequested })) });
+  } catch (e) { console.error('hipshotCustomerList failed:', e.message); return res.status(500).json({ error: e.message }); }
+});
+exports.hipshotQuote = functions.runWith({ maxInstances: 5 }).https.onRequest(async (req, res) => {
+  hqCors(req, res); res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') return res.status(204).send('');
+  if (req.method !== 'POST') return res.status(405).send('POST only');
+  const user = await hqUser(req);
+  if (!user || !user.email) return res.status(401).json({ error: 'Create your free account or sign in to see your budget.' });
   const db = admin.firestore(), col = db.collection('companies').doc(JTXD_COMPANY_ID).collection('hipshotQuotes');
   try {
     const ip = hqIpKey(req);
@@ -7054,7 +7095,9 @@ exports.hipshotQuote = functions.runWith({ maxInstances: 5 }).https.onRequest(as
     if (recent.docs.filter(d => (d.data().createdMs || 0) >= Date.now() - 600e3).length >= 40) return res.status(429).json({ error: 'Too many tries. Please call us.' });
     const q = HIPSHOT_QUOTE.quote((req.body || {}).answers);
     if (!q.low) return res.status(400).json({ error: 'Answer a few more questions so there is work to price.' });
-    const ref = await col.add({ ip, createdMs: Date.now(), answers: q.answers, low: q.low, high: q.high, address: String((req.body || {}).address || '').slice(0, 240), page: String((req.body || {}).page || '').slice(0, 200) });
+    const address = String((req.body || {}).address || '').slice(0, 240);
+    const ref = await col.add({ ip, uid: user.uid, email: String(user.email).toLowerCase(), createdMs: Date.now(), answers: q.answers, low: q.low, high: q.high, address, page: String((req.body || {}).page || '').slice(0, 200) });
+    await hqCustomers().doc(user.uid).set({ uid: user.uid, email: String(user.email).toLowerCase(), lastSeenMs: Date.now(), lastQuoteMs: Date.now(), lastLow: q.low, lastHigh: q.high, lastAddress: address, quoteCount: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {});
     return res.status(200).json({ ok: true, quoteId: ref.id, low: q.low, high: q.high, scope: q.scope, why: q.why, review: q.review, notIncluded: q.notIncluded });
   } catch (e) {
     console.error('hipshotQuote failed:', e.message);
@@ -7062,7 +7105,7 @@ exports.hipshotQuote = functions.runWith({ maxInstances: 5 }).https.onRequest(as
   }
 });
 exports.hipshotBidRequest = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_KEY'], maxInstances: 5 }).https.onRequest(async (req, res) => {
-  hqCors(req, res);
+  hqCors(req, res); res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).send('');
   if (req.method !== 'POST') return res.status(405).send('POST only');
   const b = req.body || {}, s = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
@@ -7102,12 +7145,13 @@ exports.hipshotBidRequest = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT
       activity: [{ type: 'note', note: 'Investor calculator bid request: $' + q.low.toLocaleString() + '-$' + q.high.toLocaleString() + (contingency ? ' · contingency ends ' + contingency : ''), at: Date.now(), by: 'investor-calculator' }],
     });
     await qs.ref.update({ leadId: ref.id });
+    if (qd.uid) await hqCustomers().doc(qd.uid).set(Object.assign({ bidRequested: true, bidLeadId: ref.id }, phone ? { phone } : {}), { merge: true }).catch(() => {});
     try {
       const gmail = await getGmailClient(sendAsFor(JTXD_COMPANY_ID));
       const text = [`New bid request from the Hipshot investor calculator.`, ``, `${name} · ${phone} · ${email}`, `Property: ${address || '(not given)'}`,
         `Their range: $${q.low.toLocaleString()} - $${q.high.toLocaleString()}`, contingency ? `Contingency ends: ${contingency}` : '', s(b.status, 40) ? `Status: ${s(b.status, 40)}` : '',
         notes ? `Notes: ${s(b.message, 500)}` : '', ``, `Included because they weren't sure: ${q.why.join('; ') || 'nothing'}`, `Needs your eyes: ${q.review.join('; ') || 'nothing flagged'}`, q.notIncluded.length ? `NOT in their range (you price at walkthrough): ${q.notIncluded.join(', ')}` : '',
-        ``, `Open it in Hipshot: https://jobsmetrix.com/hipshot/?lead=${ref.id}`].filter(x => x !== '').join('\n');
+        ``, `Open it in Hipshot: https://jobsmetrix.com/hipshot/team.html?lead=${ref.id}`].filter(x => x !== '').join('\n');
       const raw = buildRawMessage({ to: owner, fromEmail: sendAsFor(JTXD_COMPANY_ID), fromName: 'JobsMetrix Hipshot', replyTo: email || undefined,
         subject: `Hipshot bid request: ${address || name}${contingency ? ' (contingency ' + contingency + ')' : ''}`, bodyText: text, bodyHtml: '<pre style="font:14px/1.5 -apple-system,Segoe UI,sans-serif;white-space:pre-wrap">' + text.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])) + '</pre>' });
       await gmail.users.messages.send({ userId: 'me', requestBody: { raw } });

@@ -61,13 +61,18 @@
     "redirects": [
       {
         "source": "/budget",
-        "destination": "/hipshot/investor.html",
+        "destination": "/hipshot/",
         "type": 302
       },
       {
         "source": "/hipshot/investor",
-        "destination": "/hipshot/investor.html",
+        "destination": "/hipshot/",
         "type": 302
+      },
+      {
+        "source": "/hipshot/investor.html",
+        "destination": "/hipshot/",
+        "type": 301
       }
     ]
   },

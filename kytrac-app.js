@@ -494,6 +494,7 @@ const KT_PAGES = {
   finsnap:            { el:'ktPageFinSnap',            title:'📄 Financial Snapshot' },
   senior:             { el:'ktPageSenior',             title:'🏡 Senior Care Subscription' }, // SENIOR_CARE_V1
   maint:              { el:'ktPageMaint',              title:'🔧 Maintenance' }, // MAINT_V1
+  hipshot:            { el:'ktPageHipshot',            title:'📸 Hipshot' }, // HIPSHOT_IN_APP_V1
   bills:              { el:'ktPageBills',              title:'💵 Bills to Pay' }, // BILLS_TO_PAY_V1
   inbox:              { el:'ktPageInbox',              title:'📥 Quick Capture' }, // QUICK_CAPTURE_V1
   jobri:              { el:'ktPageJobri',              title:'💬 JOBRI' },
@@ -1030,6 +1031,8 @@ function ktNav(key, btn) {
   if (key === 'finsnap' && (!canViewFinancialsTab() || isCoreTenant())) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); }
   if (key === 'senior' && ((typeof isJTXDCompany === 'function' && !isJTXDCompany()) || isCoreTenant())) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); }
   if (key === 'maint' && ((typeof isJTXDCompany === 'function' && !isJTXDCompany()) || isCoreTenant())) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); } // MAINT_V1
+  if (key === 'hipshot' && ((typeof isJTXDCompany === 'function' && !isJTXDCompany()) || isCoreTenant())) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); } // HIPSHOT_IN_APP_V1
+  if (key === 'hipshot') { const f = document.getElementById('hipshotFrame'); if (f && !f.getAttribute('src')) f.setAttribute('src', '/hipshot/team.html'); }
   if (key === 'inbox' && typeof isJTXDCompany === 'function' && !isJTXDCompany()) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); } // QUICK_CAPTURE_V1: JTXD only for now
   if (key === 'bills' && (!canViewFinancialsTab() || (typeof isJTXDCompany === 'function' && !isJTXDCompany()))) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); } // BILLS_TO_PAY_V1
   if (key === 'weekly' && !canViewFinancialsTab()) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); }
@@ -17073,6 +17076,7 @@ function applyRolePermissions() {
     'senior': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true) && !isCoreTenant(), // SENIOR_CARE_V1
     'inbox': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true), // QUICK_CAPTURE_V1
     'maint': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true) && !isCoreTenant(), // MAINT_V1
+    'hipshot': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true) && !isCoreTenant() && (isOwnerOrAdmin() || hasPermission('jobs_sales') || hasPermission('leads')), // HIPSHOT_IN_APP_V1
     'bills': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true) && canViewFinancialsTab(), // BILLS_TO_PAY_V1
   };
 
