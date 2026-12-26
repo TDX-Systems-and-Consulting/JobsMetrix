@@ -7030,3 +7030,91 @@ exports.hipshotPrices = functions.runWith({ timeoutSeconds: 120, memory: '512MB'
     return res.status(500).json({ error: 'Pricing unavailable' });
   }
 });
+
+// ── HIPSHOT_INVESTOR_V1: investor calculator (jobsmetrix.com/hipshot/investor.html) ──────────
+// The math runs here so investors only ever get the final range (Jason: no line, room or unit prices).
+// Every quote is kept in companies/{JTXD}/hipshotQuotes; a bid request becomes a lead that opens in
+// the team Hipshot, and the salesperson gets an email right away.
+const HIPSHOT_QUOTE = require('./hipshot-quote.js');
+const HQ_ORIGINS = ['https://jobsmetrix.com', 'https://www.jobsmetrix.com', 'https://kytalyst.com', 'https://www.kytalyst.com', 'https://kytrac-72d91.web.app'];
+function hqCors(req, res) {
+  const o = req.get('origin') || '';
+  if (HQ_ORIGINS.includes(o) || HIPSHOT_TEST_ORIGIN.test(o)) res.set('Access-Control-Allow-Origin', o);
+  res.set('Vary', 'Origin'); res.set('Access-Control-Allow-Methods', 'POST, OPTIONS'); res.set('Access-Control-Allow-Headers', 'Content-Type');
+}
+function hqIpKey(req) { return require('crypto').createHash('sha256').update(String(req.get('x-forwarded-for') || req.ip || '').split(',')[0] + '|hq').digest('hex').slice(0, 16); }
+exports.hipshotQuote = functions.runWith({ maxInstances: 5 }).https.onRequest(async (req, res) => {
+  hqCors(req, res);
+  if (req.method === 'OPTIONS') return res.status(204).send('');
+  if (req.method !== 'POST') return res.status(405).send('POST only');
+  const db = admin.firestore(), col = db.collection('companies').doc(JTXD_COMPANY_ID).collection('hipshotQuotes');
+  try {
+    const ip = hqIpKey(req);
+    const recent = await col.where('ip', '==', ip).get(); // single-field query (no composite index needed)
+    if (recent.docs.filter(d => (d.data().createdMs || 0) >= Date.now() - 600e3).length >= 40) return res.status(429).json({ error: 'Too many tries. Please call us.' });
+    const q = HIPSHOT_QUOTE.quote((req.body || {}).answers);
+    if (!q.low) return res.status(400).json({ error: 'Answer a few more questions so there is work to price.' });
+    const ref = await col.add({ ip, createdMs: Date.now(), answers: q.answers, low: q.low, high: q.high, address: String((req.body || {}).address || '').slice(0, 240), page: String((req.body || {}).page || '').slice(0, 200) });
+    return res.status(200).json({ ok: true, quoteId: ref.id, low: q.low, high: q.high, scope: q.scope, why: q.why, review: q.review });
+  } catch (e) {
+    console.error('hipshotQuote failed:', e.message);
+    return res.status(500).json({ error: 'Could not price it right now. Please call us.' });
+  }
+});
+exports.hipshotBidRequest = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_KEY'], maxInstances: 5 }).https.onRequest(async (req, res) => {
+  hqCors(req, res);
+  if (req.method === 'OPTIONS') return res.status(204).send('');
+  if (req.method !== 'POST') return res.status(405).send('POST only');
+  const b = req.body || {}, s = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  if (s(b.website, 200)) return res.status(200).json({ ok: true }); // honeypot
+  const name = s(b.name, 120), phone = s(b.phone, 40), email = s(b.email, 160);
+  if (!name || (!phone && !email)) return res.status(400).json({ error: 'Name and a phone or email are required.' });
+  const db = admin.firestore(), co = db.collection('companies').doc(JTXD_COMPANY_ID);
+  try {
+    const qs = s(b.quoteId, 60) ? await co.collection('hipshotQuotes').doc(s(b.quoteId, 60)).get() : null;
+    if (!qs || !qs.exists) return res.status(400).json({ error: 'Run the estimate first.' });
+    const qd = qs.data();
+    if (qd.leadId) return res.status(200).json({ ok: true, already: true });
+    const q = HIPSHOT_QUOTE.quote(qd.answers);
+    const hourAgo = Date.now() - 3600e3;
+    const recent = await co.collection('leads').where('createdMs', '>=', hourAgo).get();
+    if (recent.docs.filter(d => d.data().source === 'Investor calculator').length >= 20) return res.status(429).json({ error: 'Too many requests. Please call us.' });
+    let owner = '';
+    try { const r = await co.collection('settings').doc('notifyRouting').get(); owner = r.exists ? (r.data().hipshot || '') : ''; // Jason: bid requests alert him (rotation later) } catch (e) {}
+    owner = (owner || 'jason@7pillarsgroup.org').toLowerCase();
+    const address = s(b.address, 240) || qd.address || '';
+    const contingency = /^\d{4}-\d{2}-\d{2}$/.test(s(b.contingency, 10)) ? s(b.contingency, 10) : '';
+    const uidN = (() => { let i = 0; return () => 'q' + (++i).toString(36) + Math.random().toString(36).slice(2, 6); })();
+    const sections = q.state.sections.map(x => ({ uid: x.uid, name: x.name, role: x.role, spread: x.spread == null ? '' : x.spread, roundTo: x.roundTo == null ? '' : x.roundTo, groupText: {},
+      lines: x.lines.map(l => ({ uid: uidN(), kind: l.kind, label: l.label || (HIPSHOT_QUOTE && require('./hipshot-jason.js').KINDS[l.kind] || {}).name || 'Line', group: l.group || ((require('./hipshot-jason.js').KINDS[l.kind] || {}).group) || 'Interior', opts: l.opts || {}, amount: l.amount == null ? '' : l.amount, amountHigh: l.amountHigh == null ? '' : l.amountHigh, times: l.times || 1, scope: l.scope || '', notes: '', photos: [] })) }));
+    const r = q.result;
+    const hipshot = { version: 2, method: 'investor', house: Object.assign({}, r.house, { type: q.answers.type }), notes: 'From the investor calculator. ' + q.review.join(' · '), photos: [], sections,
+      result: { low: q.low, high: q.high, summary: r.summary || null, sections: r.sections.map(x => ({ uid: x.uid, name: x.name, role: x.role, low: x.low, high: x.high, groups: x.groups.map(g => ({ name: g.name, text: g.text })), lines: [] })) },
+      customerText: 'Estimated renovation budget: $' + q.low.toLocaleString() + ' - $' + q.high.toLocaleString(), savedMs: Date.now(), savedBy: 'investor-calculator', answers: q.answers, why: q.why, review: q.review };
+    const ct = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' }));
+    const today = `${ct.getFullYear()}-${String(ct.getMonth() + 1).padStart(2, '0')}-${String(ct.getDate()).padStart(2, '0')}`;
+    const notes = [s(b.message, 2000), contingency ? 'Contingency ends ' + contingency : '', s(b.status, 40) ? 'Status: ' + s(b.status, 40) : ''].filter(Boolean).join('\n');
+    const ref = await co.collection('leads').add({
+      companyId: JTXD_COMPANY_ID, name, phone, email, address, type: q.answers.type === 'multi' ? 'Investor multifamily' : 'Investor flip', source: 'Investor calculator',
+      notes, stage: 'new', stageChangedAt: Date.now(), owner, nextStep: 'Call to set the walkthrough', nextDue: contingency && contingency < today ? today : today, value: 0,
+      hipLow: q.low, hipHigh: q.high, hipshot, contingencyEnds: contingency, purchaseStatus: s(b.status, 40),
+      createdMs: Date.now(), createdBy: 'investor-calculator', formPage: s(b.page, 300),
+      activity: [{ type: 'note', note: 'Investor calculator bid request: $' + q.low.toLocaleString() + '-$' + q.high.toLocaleString() + (contingency ? ' · contingency ends ' + contingency : ''), at: Date.now(), by: 'investor-calculator' }],
+    });
+    await qs.ref.update({ leadId: ref.id });
+    try {
+      const gmail = await getGmailClient(sendAsFor(JTXD_COMPANY_ID));
+      const text = [`New bid request from the Hipshot investor calculator.`, ``, `${name} · ${phone} · ${email}`, `Property: ${address || '(not given)'}`,
+        `Their range: $${q.low.toLocaleString()} - $${q.high.toLocaleString()}`, contingency ? `Contingency ends: ${contingency}` : '', s(b.status, 40) ? `Status: ${s(b.status, 40)}` : '',
+        notes ? `Notes: ${s(b.message, 500)}` : '', ``, `Included because they weren't sure: ${q.why.join('; ') || 'nothing'}`, `Needs your eyes: ${q.review.join('; ') || 'nothing flagged'}`,
+        ``, `Open it in Hipshot: https://jobsmetrix.com/hipshot/?lead=${ref.id}`].filter(x => x !== '').join('\n');
+      const raw = buildRawMessage({ to: owner, fromEmail: sendAsFor(JTXD_COMPANY_ID), fromName: 'JobsMetrix Hipshot', replyTo: email || undefined,
+        subject: `Hipshot bid request: ${address || name}${contingency ? ' (contingency ' + contingency + ')' : ''}`, bodyText: text, bodyHtml: '<pre style="font:14px/1.5 -apple-system,Segoe UI,sans-serif;white-space:pre-wrap">' + text.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])) + '</pre>' });
+      await gmail.users.messages.send({ userId: 'me', requestBody: { raw } });
+    } catch (e) { console.warn('hipshotBidRequest email failed:', e.message); }
+    return res.status(200).json({ ok: true });
+  } catch (e) {
+    console.error('hipshotBidRequest failed:', e.message);
+    return res.status(500).json({ error: 'Could not send it. Please call us.' });
+  }
+});
