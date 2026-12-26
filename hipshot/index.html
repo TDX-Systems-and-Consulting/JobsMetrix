@@ -49,7 +49,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;
 .sheet .fine{font-size:11px;color:#6b7280;margin-top:16px}
 .printonly{display:none}
 @media (max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lhead{grid-template-columns:1fr 1fr}.lhead button{grid-column:span 2}.sheet .row{grid-template-columns:1fr}}
-@media print{body{background:#fff}body>*:not(#printSheet){display:none!important}#printSheet{display:block!important}.sheet{padding:0}}
+@media print{body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}body>*:not(#printSheet){display:none!important}#printSheet{display:block!important}.sheet{padding:0}}
 </style>
 </head>
 <body>
@@ -89,7 +89,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-<script src="jason.js?v=202612261100"></script>
+<script src="jason.js?v=202612261230"></script>
 <script>
 firebase.initializeApp({ apiKey: 'AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ', authDomain: 'kytrac-72d91.firebaseapp.com', projectId: 'kytrac-72d91', storageBucket: 'kytrac-72d91.firebasestorage.app' });
 const db = firebase.firestore(), auth = firebase.auth(), storage = firebase.storage(), CID = 'mtOiSAzppjVbxKdHRJBH';
@@ -186,7 +186,11 @@ function lineHtml(l, v) {
     + '<div class="calc" id="calc_' + l.uid + '">' + calcHtml(v) + '</div>'
     + '<details' + (l.notes || l.photos.length ? ' open' : '') + '><summary>Notes and photos' + (l.photos.length ? ' (' + l.photos.length + ')' : '') + '</summary><textarea data-f="notes" placeholder="Internal notes for the estimate">' + esc(l.notes) + '</textarea><div class="photos" id="ph_' + l.uid + '"></div></details></div>';
 }
+let rendering = false;
 function renderSections() {
+  if (rendering) return;
+  rendering = true;
+  try { if ($('sections').contains(document.activeElement)) document.activeElement.blur(); } finally { rendering = false; }
   last = J.hipshot(D, rateOver);
   $('sections').innerHTML = D.sections.map((s, si) => {
     const r = last.sections[si];
@@ -298,11 +302,12 @@ function sheetHtml(editable) {
       + '<div class="tot"><span>Section total</span><span>' + usd(s.low) + ' - ' + usd(s.high) + '</span></div>').join('')
     + '<div class="fine">We recommend using the high end of this range when evaluating your purchase. This is a preliminary estimate subject to an on-site evaluation, confirmed scope and final selections. JTXD Contracting.</div>';
 }
-function renderSheet() { $('sheet').innerHTML = sheetHtml(true); }
+function fit(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+function renderSheet() { $('sheet').innerHTML = sheetHtml(true); $('sheet').querySelectorAll('textarea').forEach(fit); }
 $('sheet').addEventListener('input', e => {
   const t = e.target; if (!t.dataset.gt) return;
   const s = D.sections.find(x => x.uid === t.dataset.gt); if (!s) return;
-  s.groupText = s.groupText || {}; s.groupText[t.dataset.g] = t.value; touch();
+  s.groupText = s.groupText || {}; s.groupText[t.dataset.g] = t.value; touch(); fit(t);
 });
 $('sheet').addEventListener('focusout', () => setTimeout(() => { if (!$('sheet').contains(document.activeElement)) { last = J.hipshot(D, rateOver); renderSheet(); } }, 0));
 $('sheet').addEventListener('click', e => {

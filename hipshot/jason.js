@@ -116,9 +116,10 @@
     const typed = line.amount === '' || line.amount == null ? null : num(line.amount);
     const each = typed != null ? typed : c.amount;
     const times = Math.max(1, Math.round(num(line.times)) || 1);
-    const scopeBase = String(line.scope || '').trim() || c.scope || String(line.label || '').trim().toLowerCase();
+    const typedScope = String(line.scope || '').trim();
+    const scopeBase = typedScope || c.scope || String(line.label || '').trim().toLowerCase();
     return { suggested: c.amount, guide: c.guide || null, each, times, total: each * times, overridden: typed != null && typed !== c.amount,
-      scope: scopeBase + (times > 1 ? ' (' + times + ')' : ''), note: c.note || '', flag: c.flag || '' };
+      scope: scopeBase + (times > 1 && !typedScope ? ' (' + times + ')' : ''), note: c.note || '', flag: c.flag || '' };
   }
 
   // A section: subtotal, rounded up, plus the flat spread.
