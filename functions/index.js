@@ -7080,7 +7080,7 @@ exports.hipshotBidRequest = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT
     const recent = await co.collection('leads').where('createdMs', '>=', hourAgo).get();
     if (recent.docs.filter(d => d.data().source === 'Investor calculator').length >= 20) return res.status(429).json({ error: 'Too many requests. Please call us.' });
     let owner = '';
-    try { const r = await co.collection('settings').doc('notifyRouting').get(); owner = r.exists ? (r.data().hipshot || '') : ''; // Jason: bid requests alert him (rotation later) } catch (e) {}
+    try { const r = await co.collection('settings').doc('notifyRouting').get(); owner = r.exists ? (r.data().hipshot || '') : ''; } catch (e) {} // Jason: bid requests alert him (rotation later)
     owner = (owner || 'jason@7pillarsgroup.org').toLowerCase();
     const address = s(b.address, 240) || qd.address || '';
     const contingency = /^\d{4}-\d{2}-\d{2}$/.test(s(b.contingency, 10)) ? s(b.contingency, 10) : '';
