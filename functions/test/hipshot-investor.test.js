@@ -58,3 +58,11 @@ test('unit choices: paint everything $6-8K; "some updates" built from his catego
   // 800 sq ft: paint $6,500 + floor $6,500 + cabinet repaint 10 x $250 + laminate $1,000 + toilet/vanity $1,000 + lighting $2,000 = $19,500
   assert.deepEqual([p.sumLow, p.low, p.high], [19500, 20000, 22000]);
 });
+test('stairwells $1,000 per floor (drywall only if damaged); basement $4,000, +$2,000 for ceilings, any property type', () => {
+  const base = { roof: 'good', hvac: 'new', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'pvc', lateral: 'good' };
+  const chip = Q.quote(Object.assign({ type: 'multi', units: 4, sqft: 3200, stories: 2, stairwells: 2, stairDamage: true, basement: 'paint', unitConditions: ['renovated', 'renovated', 'renovated', 'renovated'] }, base));
+  const L = chip.state.sections[0].lines;
+  assert.deepEqual(['Stairwell paint', 'Stairwell drywall', 'Basement paint'].map(n => (L.find(l => l.label === n) || {}).amount), [4000, 2000, 4000], 'matches his 6958 notes');
+  const sf = Q.quote(Object.assign({ type: 'single', sqft: 1100, basement: 'ceiling', paint: false, flooring: false, kitchen: 'keep' }, base));
+  assert.ok(sf.state.sections[0].lines.some(l => l.label === 'Basement paint' && l.amount === 6000));
+});

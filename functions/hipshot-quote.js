@@ -19,7 +19,10 @@ const PROVISIONAL = {
   doorsPerUnit: 5000,              // replacing doors: $5,000 per unit (house = one unit)
   openWallEach: 5000,              // an 8-10 ft opening: about $5,000; wider needs engineering
   // Still provisional (Jason to confirm)
-  stairwellPaint: 2000, stairwellDrywall: 1000, basementPaint: 4000, // Chippewa notes
+  stairwellPaintPerFloor: 1000,    // Jason: $1,000 per floor per stairwell (walls, railing, window ledges, trim)
+  stairwellDrywall: 1000,          // only when the photos show real damage
+  basementPaint: 4000,             // walls and floor, same for single-family and multifamily
+  basementCeiling: 2000,           // ceilings add about half
   unitPaintPerSqft: 8,             // Jason: $8/sq ft paint covers drywall repair and wood filling
   unitFloorPerSqft: 8,             // Jason: $8/sq ft flooring includes baseboards
   unitCabinets: 10,
@@ -52,7 +55,8 @@ function clean(a) {
     yard: pick(a.yard, ['none', 'light', 'heavy'], a.landscaping ? 'light' : 'none'),
     drywall: pick(a.drywall, ['minor', 'major'], 'minor'), smells: !!a.smells, trashed: !!a.trashed,
     unitConditions: Array.isArray(a.unitConditions) ? a.unitConditions.slice(0, 8).map(x => pick(x, ['renovated', 'turnover', 'partial', 'full', 'unsure'], 'unsure')) : [],
-    stairwells: n(a.stairwells, 0, 4, 0), basementPaint: !!a.basementPaint,
+    stairwells: n(a.stairwells, 0, 4, 0), stairDamage: !!a.stairDamage,
+    basement: pick(a.basement, ['none', 'paint', 'ceiling'], a.basementPaint === true ? 'paint' : 'none'),
   };
 }
 
@@ -71,6 +75,11 @@ function fullUnitLines(a, sqft) {
   ];
   if (a.doors) L.push(c('Doors', PROVISIONAL.doorsPerUnit, 'Unit', 'new doors'));
   return L;
+}
+
+function basementLines(a, add) {
+  if (a.basement === 'paint') add(c('Basement paint', PROVISIONAL.basementPaint, 'Basement', 'painting walls and floor'));
+  if (a.basement === 'ceiling') add(c('Basement paint', PROVISIONAL.basementPaint + PROVISIONAL.basementCeiling, 'Basement', 'painting walls, floor and ceiling'));
 }
 
 // "Some updates": the unit keeps its layout and cabinets. Built from Jason's own categories
@@ -134,14 +143,18 @@ function buildState(raw) {
     if (a.bathUpdate) add({ kind: 'bathPart', opts: { toilet: true, vanity: a.finish === 'C' ? 'C' : 'M', floor: true }, times: a.bathUpdate });
     if (a.lighting) add(c('Lighting', lighting(a, a.sqft), 'Interior', 'lighting'));
     if (a.doors) add(c('Doors', PROVISIONAL.doorsPerUnit, 'Interior', 'new doors'));
+    basementLines(a, add);
     if (a.openWalls) add(c('Open walls', PROVISIONAL.openWallEach * a.openWalls, 'Interior', 'opening ' + (a.openWalls > 1 ? a.openWalls + ' walls' : 'a wall') + ' to improve the layout'));
     if (a.bigOpening) review.push('An opening wider than 10 feet needs engineering; it is not in this range and is priced after the walkthrough');
     // Lead-safe allowance only when existing walls get demolished or reframed (Jason).
     if (a.year && a.year < 1971 && (a.openWalls || a.bigOpening)) add({ kind: 'lead' }, 'lead-safe work, because the house was built before 1971 and walls will be opened');
     sections.push({ uid: 'base', name: 'Base renovation', role: 'base', lines, hidden });
   } else {
-    if (a.stairwells) { add(c('Stairwell paint', PROVISIONAL.stairwellPaint * a.stairwells, 'Common stairwells', 'painting')); add(c('Stairwell drywall', PROVISIONAL.stairwellDrywall * a.stairwells, 'Common stairwells', 'drywall work')); }
-    if (a.basementPaint) add(c('Basement paint', PROVISIONAL.basementPaint, 'Basement', 'painting'));
+    if (a.stairwells) {
+      add(c('Stairwell paint', PROVISIONAL.stairwellPaintPerFloor * a.stories * a.stairwells, 'Common stairwells', 'painting walls, railings and trim'));
+      if (a.stairDamage) add(c('Stairwell drywall', PROVISIONAL.stairwellDrywall * a.stairwells, 'Common stairwells', 'drywall repair'));
+    }
+    basementLines(a, add);
     // Building-wide unknowns live here, once (Jason), not on every unit.
     sections.push({ uid: 'bldg', name: 'Exterior, common areas & building systems', role: 'base', roundTo: 1000, spread: hidden ? 5000 : 0, lines });
     const per = Math.max(300, Math.round(a.sqft / a.units));
