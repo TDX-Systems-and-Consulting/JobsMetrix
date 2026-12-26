@@ -23,6 +23,7 @@ const PROVISIONAL = {
   stairwellDrywall: 1000,          // only when the photos show real damage
   basementPaint: 4000,             // walls and floor, same for single-family and multifamily
   basementCeiling: 2000,           // ceilings add about half
+  partialFloorPerSqft: 8,          // some rooms: same $8/sq ft (includes baseboards)
   unitPaintPerSqft: 8,             // Jason: $8/sq ft paint covers drywall repair and wood filling
   unitFloorPerSqft: 8,             // Jason: $8/sq ft flooring includes baseboards
   unitCabinets: 10,
@@ -30,7 +31,7 @@ const PROVISIONAL = {
 };
 
 // Work Jason has not priced for Hipshot yet: shown to the investor as NOT included.
-const NOT_PRICED = { siding: 'Siding', gutters: 'Gutters', concrete: 'Concrete (driveway, walks, steps)', extpaint: 'Exterior painting', basementFinish: 'Finishing the basement', deck: 'Deck or porch', other: 'Other work you listed' };
+const NOT_PRICED = { siding: 'Siding', gutters: 'Gutters', concrete: 'Concrete (driveway, walks, steps)', basementFinish: 'Finishing the basement', deck: 'Deck or porch work', fence: 'Fence work', refinish: 'Refinishing hardwood floors', extraRoom: 'Finishing an extra room (office, attic)', other: 'Other work you listed' };
 
 const n = (v, lo, hi, d) => { if (/-/.test(String(v))) return d; const x = Math.round(Number(String(v == null ? '' : v).replace(/[^0-9.]/g, ''))); return Number.isFinite(x) && x >= lo && x <= hi ? x : d; };
 const pick = (v, list, d) => list.includes(v) ? v : d;
@@ -53,7 +54,9 @@ function clean(a) {
     foundation: pick(a.foundation, ['none', 'minor', 'major'], 'none'),
     kitchen: pick(a.kitchen, ['keep', 'refresh', 'full'], 'full'), cabinets: n(a.cabinets, 4, 40, 12), counterFt: n(a.counterFt, 0, 80, 16), appliances: a.appliances !== false,
     fullBathReno: n(a.fullBathReno, 0, 8, 0), bathUpdate: n(a.bathUpdate, 0, 8, 0),
-    paint: a.paint !== false, flooring: a.flooring !== false, hardwood: !!a.hardwood,
+    paint: a.paint !== false, extPaint: !!a.extPaint,
+    floorScope: pick(a.floorScope, ['all', 'some', 'none'], a.flooring === false ? 'none' : 'all'), floorSqft: n(a.floorSqft, 0, 10000, 0),
+    flooring: a.flooring !== false, hardwood: !!a.hardwood,
     windows: n(a.windows, 0, 60, 0), lighting: !!a.lighting, doors: !!a.doors, openWalls: n(a.openWalls, 0, 6, 0), bigOpening: !!a.bigOpening,
     yard: pick(a.yard, ['none', 'light', 'heavy'], a.landscaping ? 'light' : 'none'),
     drywall: pick(a.drywall, ['minor', 'major'], 'minor'), smells: !!a.smells, trashed: !!a.trashed,
@@ -128,6 +131,8 @@ function buildState(raw) {
   if (a.foundation === 'minor') add(c('Foundation', 2000, 'Exterior', 'minor foundation repair', 5000));
   if (a.foundation === 'major') { add(c('Foundation', 10000, 'Exterior', 'foundation repair', 20000)); review.push('Foundation: a professional assessment is recommended'); }
   // ── Exterior
+  // Exterior paint: same as interior (Jason) — the whole-house paint formula on the house size.
+  if (a.extPaint) add(c('Exterior painting', J.paintFloor(a.sqft), 'Exterior', 'exterior painting'));
   if (a.windows) add(c('Windows', PROVISIONAL.windowEach * a.windows, 'Exterior', 'replacement of ' + a.windows + ' window' + (a.windows > 1 ? 's' : '')));
   if (a.yard === 'light') add(c('Yard cleanup', PROVISIONAL.yardLight, 'Exterior', 'yard cleanup'));
   if (a.yard === 'heavy') { add(c('Yard cleanup', PROVISIONAL.yardHeavy, 'Exterior', 'yard cleanup')); review.push('Heavy yard cleanup: the final amount depends on how much there is'); }
@@ -139,7 +144,12 @@ function buildState(raw) {
   if (a.trashed) review.push('Heavy cleanout: priced at the walkthrough');
   if (!multi) {
     if (a.paint) add({ kind: 'paint' });
-    if (a.flooring) add({ kind: 'floor', opts: { hardwood: a.hardwood } });
+    if (a.floorScope === 'all') add({ kind: 'floor', opts: { hardwood: a.hardwood } });
+    if (a.floorScope === 'some') {
+      const sq = a.floorSqft || 300;
+      add(c('Flooring', Math.max(1000, J.ceilTo(PROVISIONAL.partialFloorPerSqft * sq, 500)), 'Interior', 'flooring in some rooms'));
+      if (!a.floorSqft) review.push('Flooring: priced for about 300 sq ft because the area was not given');
+    }
     const counter = a.finish === 'C' ? 'laminate' : 'stone';
     if (a.kitchen === 'full') add({ kind: 'kitchen', opts: { grade: a.finish, cabinets: a.cabinets, counter, laminate: laminate(a.counterFt), counterSqft: Math.max(10, Math.round(a.counterFt * 2)), backsplash: a.finish !== 'C', appliances: a.appliances } });
     if (a.kitchen === 'refresh') add({ kind: 'kitchen', opts: { repaint: true, cabinets: a.cabinets, counter, laminate: laminate(a.counterFt), counterSqft: Math.max(10, Math.round(a.counterFt * 2)), appliances: a.appliances } });

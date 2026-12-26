@@ -112,7 +112,9 @@ ul.clean{text-align:left;margin:8px 0 0;padding-left:20px}ul.clean li{margin:4px
       <div class="q"><label for="bathUpdate">Bathrooms to update <span class="sub">(toilet, vanity, floor)</span></label><input type="number" id="bathUpdate" min="0" max="8" value="0" inputmode="numeric"></div>
     </div>
     <label class="check"><input type="checkbox" id="paint" checked> Paint the whole interior</label>
-    <label class="check"><input type="checkbox" id="flooring" checked> New flooring throughout (LVP or carpet)</label>
+    <div class="q"><span class="lbl">New flooring (LVP or carpet)</span><div class="opts">
+      <label><input type="radio" name="floorScope" value="all" checked> Whole house</label><label><input type="radio" name="floorScope" value="some"> Some rooms</label><label><input type="radio" name="floorScope" value="none"> None</label></div></div>
+    <div class="q" id="floorSqftQ" hidden><label for="floorSqft">About how many square feet? <span class="sub">(a bedroom is about 150, a living room about 250)</span></label><input type="number" id="floorSqft" min="0" max="10000" placeholder="e.g. 400" inputmode="numeric"></div>
     <label class="check" id="hardwoodRow"><input type="checkbox" id="hardwood"> Hardwood instead</label>
     <label class="check"><input type="checkbox" id="lighting"> New light fixtures</label>
     <label class="check"><input type="checkbox" id="doors"> Replace the interior doors</label>
@@ -135,13 +137,15 @@ ul.clean{text-align:left;margin:8px 0 0;padding-left:20px}ul.clean li{margin:4px
   <div class="card">
     <h2>4. Outside, basement and anything hidden</h2>
     <div class="grid2">
+      <label class="check" style="grid-column:1/-1"><input type="checkbox" id="extPaint"> Paint the exterior</label>
       <div class="q"><label for="windows">Windows to replace</label><input type="number" id="windows" min="0" max="60" value="0" inputmode="numeric"></div>
       <div class="q"><span class="lbl">Yard cleanup</span><div class="opts"><label><input type="radio" name="yard" value="none" checked> None</label><label><input type="radio" name="yard" value="light"> Some</label><label><input type="radio" name="yard" value="heavy"> A lot</label></div></div>
     </div>
     <div class="q"><label for="basement">Paint the basement?</label><select id="basement"><option value="none">No</option><option value="paint">Walls and floor</option><option value="ceiling">Walls, floor and ceiling</option></select></div>
     <div class="q"><span class="lbl">Anything else it needs? <span class="sub">— we price these at the walkthrough</span></span><div class="opts" id="npOpts">
       <label><input type="checkbox" value="siding"> Siding</label><label><input type="checkbox" value="gutters"> Gutters</label><label><input type="checkbox" value="concrete"> Concrete</label>
-      <label><input type="checkbox" value="extpaint"> Exterior paint</label><label><input type="checkbox" value="basementFinish"> Finish the basement</label><label><input type="checkbox" value="deck"> Deck or porch</label><label><input type="checkbox" value="other"> Something else</label></div></div>
+      <label><input type="checkbox" value="basementFinish"> Finish the basement</label><label><input type="checkbox" value="deck"> Deck or porch</label><label><input type="checkbox" value="fence"> Fence</label>
+      <label><input type="checkbox" value="refinish"> Refinish hardwood</label><label><input type="checkbox" value="extraRoom"> Finish an extra room (office, attic)</label><label><input type="checkbox" value="other"> Something else</label></div></div>
     <label class="check"><input type="checkbox" id="smells"> Smells (pets, smoke, mold), soft floors or water stains</label>
     <label class="check"><input type="checkbox" id="trashed"> Full of trash or belongings</label>
   </div>
@@ -207,12 +211,12 @@ function syncType() {
 document.querySelectorAll('input[name=type]').forEach(r => r.addEventListener('change', syncType));
 $('units').addEventListener('change', unitRows);
 document.querySelectorAll('input[name=kitchen]').forEach(r => r.addEventListener('change', () => { $('kitchenMore').hidden = radio('kitchen') === 'keep'; }));
-$('flooring').addEventListener('change', () => { $('hardwoodRow').hidden = !$('flooring').checked; });
+document.querySelectorAll('input[name=floorScope]').forEach(r => r.addEventListener('change', () => { $('floorSqftQ').hidden = radio('floorScope') !== 'some'; $('hardwoodRow').hidden = radio('floorScope') !== 'all'; }));
 function answers() {
   return { type: radio('type'), units: $('units').value, sqft: $('sqft').value, year: $('year').value, stories: $('stories').value, goal: radio('goal'), finish: radio('finish'),
     roof: radio('roof'), hvac: radio('hvac'), waterHeater: radio('waterHeater'), panel: radio('panel'), knob: radio('knob'), stack: radio('stack'), lateral: radio('lateral'), foundation: radio('foundation'),
     kitchen: radio('kitchen'), cabinets: $('cabinets').value, counterFt: $('counterFt').value, appliances: radio('appliances') !== 'no', fullBathReno: $('fullBathReno').value, bathUpdate: $('bathUpdate').value,
-    paint: $('paint').checked, flooring: $('flooring').checked, hardwood: $('hardwood').checked && $('flooring').checked, lighting: $('lighting').checked, drywall: radio('drywall'), openWalls: $('openWalls').value, bigOpening: $('bigOpening').checked,
+    paint: $('paint').checked, extPaint: $('extPaint').checked, floorScope: radio('floorScope'), floorSqft: $('floorSqft').value, hardwood: $('hardwood').checked && radio('floorScope') === 'all', lighting: $('lighting').checked, drywall: radio('drywall'), openWalls: $('openWalls').value, bigOpening: $('bigOpening').checked,
     doors: radio('type') === 'multi' ? $('doorsMulti').checked : $('doors').checked,
     windows: $('windows').value, yard: radio('yard'), smells: $('smells').checked, trashed: $('trashed').checked,
     unitConditions: [...document.querySelectorAll('.ucond')].map(s => s.value), notPriced: [...document.querySelectorAll('#npOpts input:checked')].map(x => x.value), stairwells: $('stairwells').value, stairDamage: $('stairDamage').checked, basement: $('basement').value };

@@ -68,6 +68,17 @@ test('stairwells $1,000 per floor (drywall only if damaged); basement $4,000, +$
 });
 test('work Jason has not priced is listed as not included, never guessed', () => {
   const q = Q.quote({ type: 'single', sqft: 1100, notPriced: ['siding', 'deck', 'bogus'] });
-  assert.deepEqual(q.notIncluded, ['Siding', 'Deck or porch']);
+  assert.deepEqual(q.notIncluded, ['Siding', 'Deck or porch work']);
   assert.ok(!q.state.sections[0].lines.some(l => /siding|deck/i.test(l.label || '')));
+});
+test('exterior paint = interior formula; some-rooms flooring at $8/sq ft; Hickory lands on Jason', () => {
+  const base = { roof: 'good', hvac: 'new', waterHeater: 'new', panel: 'modern', knob: 'no', stack: 'pvc', lateral: 'good', kitchen: 'keep', paint: false };
+  const q = Q.quote(Object.assign({ type: 'single', sqft: 1600, extPaint: true, floorScope: 'some', floorSqft: 600 }, base));
+  const L = q.state.sections[0].lines;
+  assert.ok(L.some(l => l.label === 'Exterior painting' && l.amount === 14000));
+  assert.ok(L.some(l => l.label === 'Flooring' && l.amount === 5000));
+  // 2141 Hickory (Jason: $75,000-$85,000; deck sealing, fence and office still not priced here)
+  const h = Q.quote({ type: 'single', sqft: 1600, year: 1890, stories: 3, goal: 'flip', finish: 'M', roof: 'good', hvac: 'new', waterHeater: 'new', panel: 'fuses', knob: 'no', stack: 'castok', lateral: 'good',
+    kitchen: 'full', cabinets: 14, counterFt: 16, fullBathReno: 1, bathUpdate: 1, paint: true, extPaint: true, floorScope: 'some', floorSqft: 600, notPriced: ['deck', 'fence', 'extraRoom'] });
+  assert.deepEqual([h.low, h.high], [75000, 85000]);
 });
