@@ -65,7 +65,7 @@ function buildState(raw) {
   if (a.knob === 'yes') add({ kind: 'rewire', times: multi ? sys : 1 });
   else {
     if (a.panel === 'old' || a.panel === 'unsure') add({ kind: 'panel', times: sys }, a.panel === 'unsure' ? 'an electrical panel upgrade, because the panel was not shown' : '');
-    if (a.knob === 'unsure') review.push('Wiring: send photos of the panel and the wiring coming out of it, and any exposed basement joists');
+    if (a.knob === 'unsure') review.push('Wiring: old cloth or knob-and-tube wiring may not be visible; photos of the panel, the wiring coming out of it and any exposed basement joists help');
   }
   const old = a.year && a.year < 1960;
   if (a.stack === 'bad' || (a.stack === 'unsure' && (old || !a.year))) add({ kind: 'stack' }, a.stack === 'unsure' ? 'a plumbing stack replacement, because older cast-iron stacks often need it' : '');
@@ -118,7 +118,7 @@ function quote(raw) {
   let low = r.low, high = r.high;
   if (b.answers.type === 'single' && low) high = low + J.defaultSpread(low, 'base', 'flat') + b.widen; // round up + $10K/$15K (+ hidden-condition widening)
   else if (low) high += b.widen;
-  const scope = r.sections.filter(s => s.low).map(s => s.role === 'unit' ? s.name + ': ' + s.allText : s.groups.filter(g => g.text).map(g => g.name + ': ' + g.text).join(' ')).filter(Boolean);
+  const scope = r.sections.filter(s => s.low).flatMap(s => s.role === 'unit' ? [s.name + ': ' + s.allText] : s.groups.filter(g => g.text).map(g => g.name + ': ' + g.text)).filter(Boolean);
   return { low, high, scope, why: b.why, review: b.review, state: b.state, answers: b.answers, result: r };
 }
 
