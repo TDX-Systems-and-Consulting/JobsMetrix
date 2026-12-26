@@ -648,9 +648,10 @@ async function klHipshotEstimate(jobRef, h) {
       const rs = res.find(x => x.uid === sec.uid) || {};
       for (const l of sec.lines || []) {
         const rl = (rs.lines || []).find(x => x.uid === l.uid) || {};
-        const gname = (sec.optional ? 'Optional - ' + (sec.name || 'work') + ': ' : '') + (l.group || 'Other');
+        const gname = (sec.optional || sec.role === 'optional' ? 'Optional - ' + (sec.name || 'work') + ': ' : '') + (sec.role === 'unit' ? (sec.name || 'Unit') : (l.group || 'Other'));
         let g = groups.find(x => x.name === gname); if (!g) groups.push(g = { name: gname, items: [] });
-        g.items.push({ desc: ['Hipshot: ' + (l.label || 'Line'), rl.scope, 'allowance ' + money(rl.total) + (rl.times > 1 ? ' (' + money(rl.each) + ' x ' + rl.times + ')' : '')].filter(Boolean).join(' · '), notes: l.notes || '' });
+        const amt = rl.high > rl.low ? money(rl.low) + '-' + money(rl.high) : money(rl.total);
+        g.items.push({ desc: ['Hipshot: ' + (l.label || 'Line'), rl.scope, 'allowance ' + amt + (rl.times > 1 ? ' (x ' + rl.times + ')' : '')].filter(Boolean).join(' · '), notes: l.notes || '' });
       }
     }
   } else {

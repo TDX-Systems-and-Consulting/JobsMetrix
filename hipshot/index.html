@@ -25,7 +25,7 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
 .line{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}
 .lhead{display:grid;grid-template-columns:1fr 150px auto;gap:8px;align-items:end}.lhead input{font-weight:600}
 .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:end}.opts label.f{min-width:120px;flex:1}
-.amt{display:grid;grid-template-columns:1fr 90px;gap:8px;margin-top:8px}
+.amt3{display:grid;grid-template-columns:1fr 1fr 80px;gap:8px;margin-top:8px}
 .calc{font-size:13px;color:var(--muted);margin-top:4px}.calc b{color:var(--text)}.flag{font-size:13px;color:var(--warn)}
 .grouphd{font-size:13px;font-weight:700;color:#cbd5e1;margin:14px 0 0;text-transform:uppercase;letter-spacing:.05em}
 details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;min-height:32px}
@@ -47,6 +47,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;
 .sheet .row{display:grid;grid-template-columns:130px 1fr;gap:12px;font-size:13px;margin:6px 0}.sheet .row b{font-size:12px}
 .sheet textarea{background:#f8fafc;color:#1f2937;border:1px dashed #cbd5e1;font:13px/1.4 Helvetica,Arial,sans-serif;min-height:44px;padding:6px}
 .sheet .tot{display:flex;justify-content:space-between;background:#e5eef2;padding:12px;font-weight:700;font-size:14px;margin-top:8px}
+.sheet .urow{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:8px 0;border-bottom:1px solid #e5e7eb}.sheet .urow span{font-weight:700;white-space:nowrap}.sheet .urow.last{background:#e5eef2;padding:8px;font-weight:700}.sheet .urow textarea{margin-top:4px}
 .sheet .fine{font-size:11px;color:#6b7280;margin-top:16px}
 .printonly{display:none}
 @media (max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lhead{grid-template-columns:1fr 1fr}.lhead button{grid-column:span 2}.sheet .row{grid-template-columns:1fr}}
@@ -70,12 +71,14 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;
         <label class="f">House sq ft<input id="sqft" inputmode="numeric" value="1400"></label>
         <label class="f">Year built<input id="year" inputmode="numeric" placeholder="Optional"></label>
       </div>
+      <div class="chips" style="margin-top:8px"><span>Property</span><button id="typeSF" aria-pressed="true">Single-family</button><button id="typeMF" aria-pressed="false">Multifamily</button></div>
+      <p class="mid" id="typeHelp" style="margin:4px 0 0"></p>
       <p class="warn" id="leadHint" hidden>Built before 1971: Jason adds a $5,000 lead-safe allowance when walls get opened. <button class="small" id="addLead">Add it</button></p>
       <label class="f" style="margin-top:8px">Property notes (internal)<textarea id="pNotes" placeholder="Finish level for the area, ARV, layout ideas, what you saw"></textarea></label>
       <div class="photos" id="pPhotos"></div>
     </div>
     <div id="sections"></div>
-    <button id="addSection" style="width:100%">+ Add an optional section (e.g. basement build-out)</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="addUnit" style="flex:1" hidden>+ Add a unit</button><button id="addBase" style="flex:1">+ Add a section</button><button id="addSection" style="flex:1">+ Add an optional section</button></div>
     <div class="card"><h2>Customer sheet <span style="display:flex;gap:6px"><button class="small" id="printBtn">Print / PDF</button><button class="small" id="copySheet">Copy text</button></span></h2>
       <p class="mid" style="margin-top:0">This is what the investor gets: scope and a range per section, no line prices. Edit any wording right here.</p>
       <div class="sheet" id="sheet"></div>
@@ -90,7 +93,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-<script src="jason.js?v=202612261300"></script>
+<script src="jason.js?v=202612261400"></script>
 <script>
 firebase.initializeApp({ apiKey: 'AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ', authDomain: 'kytrac-72d91.firebaseapp.com', projectId: 'kytrac-72d91', storageBucket: 'kytrac-72d91.firebasestorage.app' });
 const db = firebase.firestore(), auth = firebase.auth(), storage = firebase.storage(), CID = 'mtOiSAzppjVbxKdHRJBH';
@@ -103,10 +106,11 @@ const usd = J.money, uid = () => Math.random().toString(36).slice(2, 10);
 const me = () => (auth.currentUser && auth.currentUser.email || '').toLowerCase();
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const msg = t => { $('msg').textContent = t || ''; };
-const newSection = (name, optional) => ({ uid: uid(), name, optional: !!optional, spread: '', roundTo: 5000, lines: [], groupText: {} });
-function blank() { return { leadId: leads.doc().id, existing: false, contact: { name: '', phone: '', email: '', address: '' }, house: { sqft: 1400, year: '' }, notes: '', photos: [], sections: [newSection('Base renovation')], dirty: false }; }
+const newSection = (name, role) => ({ uid: uid(), name, role: role || 'base', spread: '', roundTo: '', lines: [], groupText: {} });
+function blank() { return { leadId: leads.doc().id, existing: false, contact: { name: '', phone: '', email: '', address: '' }, house: { sqft: 1400, year: '', type: 'single' }, notes: '', photos: [], sections: [newSection('Base renovation')], dirty: false }; }
 function saveDraft() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(D)); } catch (_) {} }
-function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return d && d.leadId && Array.isArray(d.sections) && d.sections.length ? d : null; } catch (_) { return null; } }
+function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (!(d && d.leadId && Array.isArray(d.sections) && d.sections.length)) return null;
+  d.house.type = d.house.type || 'single'; d.sections.forEach(x => { x.role = x.role || (x.optional ? 'optional' : 'base'); }); return d; } catch (_) { return null; } }
 const touch = () => { D.dirty = true; saveDraft(); };
 
 $('signIn').onclick = () => { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); auth.signInWithPopup(p).catch(e => $('gateMsg').textContent = 'Sign-in did not finish (' + (e.code || e.message) + ').'); };
@@ -129,7 +133,7 @@ async function start() {
 // ── Property ─────────────────────────────────────────────────────────
 function fill() {
   $('cName').value = D.contact.name; $('cPhone').value = D.contact.phone; $('cEmail').value = D.contact.email; $('cAddr').value = D.contact.address;
-  $('sqft').value = D.house.sqft; $('year').value = D.house.year; $('pNotes').value = D.notes;
+  $('sqft').value = D.house.sqft; $('year').value = D.house.year; $('pNotes').value = D.notes; showType();
   $('leadTag').textContent = D.existing ? 'Saved · editing' : 'New';
   renderPhotos('pPhotos', D.photos, 'p'); renderSections(); update(); showTab('new');
 }
@@ -137,6 +141,23 @@ const bind = (id, fn) => $(id).addEventListener('input', () => { fn($(id).value)
 bind('cName', v => D.contact.name = v); bind('cPhone', v => D.contact.phone = v); bind('cEmail', v => D.contact.email = v); bind('cAddr', v => D.contact.address = v);
 bind('sqft', v => D.house.sqft = v); bind('year', v => D.house.year = v); bind('pNotes', v => D.notes = v);
 $('sqft').addEventListener('change', () => { renderSections(); update(); });
+const isMulti = () => D.house.type === 'multi';
+function showType() {
+  $('typeSF').setAttribute('aria-pressed', !isMulti()); $('typeMF').setAttribute('aria-pressed', isMulti());
+  $('addUnit').hidden = !isMulti();
+  $('typeHelp').textContent = isMulti() ? 'Multifamily: each item keeps its own low and high, units get their own range ($2K extra by default), and the sheet adds up one unit, two units and so on. Price small units and stairwells by their size.' : 'Single-family: categories add up, round up, then the high end adds $10K ($15K over $100K).';
+}
+function setType(t) {
+  if (D.house.type === t) return;
+  const empty = D.sections.every(x => !x.lines.length);
+  D.house.type = t;
+  if (empty) D.sections = t === 'multi' ? [newSection('Exterior, common stairwells & basement', 'base'), newSection('Unit 1', 'unit')] : [newSection('Base renovation', 'base')];
+  D.sections.forEach(x => { x.spread = ''; x.roundTo = ''; });
+  touch(); showType(); renderSections(); update();
+}
+$('typeSF').onclick = () => setType('single'); $('typeMF').onclick = () => setType('multi');
+$('addUnit').onclick = () => { const n = D.sections.filter(x => x.role === 'unit').length + 1; D.sections.push(newSection('Unit ' + n, 'unit')); touch(); renderSections(); update(); };
+$('addBase').onclick = () => { D.sections.push(newSection(isMulti() ? 'Additional HVAC considerations' : 'Section', 'base')); touch(); renderSections(); update(); };
 $('addLead').onclick = () => { D.sections[0].lines.push(newLine('lead')); touch(); renderSections(); update(); };
 
 // ── Sections and lines ───────────────────────────────────────────────
@@ -145,12 +166,13 @@ const ADD = [
   ['Mechanical', ['hvac', 'waterHeater', 'panel', 'rewire', 'stack']],
   ['Exterior', ['roof', 'lateral', 'foundation']],
 ];
-function newLine(kind) {
+const ADD_UNIT = ['unitAllow', 'paint', 'floor', 'kitchen', 'bath', 'bathPart', 'drywall', 'hvac', 'waterHeater'];
+function newLine(kind, sec) {
   const k = J.KINDS[kind];
   const opts = kind === 'kitchen' ? { grade: 'C', cabinets: '', counter: 'laminate', laminate: '', counterSqft: '', backsplash: false, appliances: true, repaint: false }
-    : kind === 'bath' ? { grade: 'C' } : kind === 'bathPart' ? { toilet: true, vanity: 'C', floor: true, mirror: false }
+    : kind === 'bath' ? { grade: 'C' } : kind === 'bathPart' ? { toilet: true, vanity: 'C', floor: true, mirror: false, surround: '' }
     : kind === 'roof' ? { type: 'standard' } : kind === 'hvac' ? { what: 'both' } : {};
-  return { uid: uid(), kind, label: kind === 'custom' ? '' : k.name, group: k.group, opts, amount: '', times: 1, scope: '', notes: '', photos: [] };
+  return { uid: uid(), kind, label: kind === 'custom' ? '' : k.name, group: sec && sec.role === 'unit' ? 'Unit' : k.group, opts, amount: '', amountHigh: '', times: 1, scope: '', notes: '', photos: [] };
 }
 function findLine(u) { for (const s of D.sections) { const l = s.lines.find(x => x.uid === u); if (l) return { s, l }; } return {}; }
 const sel = (o, key, pairs) => '<select data-o="' + key + '">' + pairs.map(([v, t]) => '<option value="' + v + '"' + (String(o[key] == null ? '' : o[key]) === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
@@ -166,7 +188,8 @@ function optsHtml(l) {
       + (o.counter === 'stone' ? inp(o, 'counterSqft', 'Stone sq ft', '30') : o.counter === 'laminate' ? inp(o, 'laminate', 'Laminate $ (stock lengths)', '0') : '')
       + cb(o, 'backsplash', 'Backsplash') + cb(o, 'appliances', 'Appliances $5K');
     case 'bath': return '<label class="f">Grade' + sel(o, 'grade', [['C', 'Contractor $7-8K'], ['M', 'Midgrade, tile surround $9-12K'], ['H', 'Higher-end, tile floor + walls $12-18K']]) + '</label>';
-    case 'bathPart': return cb(o, 'toilet', 'Toilet') + '<label class="f">Vanity' + sel(o, 'vanity', [['', 'None'], ['C', 'Contractor $500'], ['M', 'Midgrade $800']]) + '</label>' + cb(o, 'floor', 'Flooring') + cb(o, 'mirror', 'Mirror');
+    case 'bathPart': return cb(o, 'toilet', 'Toilet $400') + '<label class="f">Vanity' + sel(o, 'vanity', [['', 'None'], ['C', 'Contractor $500'], ['M', 'Midgrade $800']]) + '</label>' + cb(o, 'floor', 'Flooring') + '<label class="f">Tile surround' + sel(o, 'surround', [['', 'None'], ['std', 'New surround $3K'], ['ceiling', 'To the ceiling $4K']]) + '</label>' + cb(o, 'mirror', 'Mirror');
+    case 'unitAllow': return '<label class="f" style="flex:2">What the investor reads<input data-f="scope" value="' + esc(l.scope) + '" placeholder="e.g. full kitchen, bathroom and flooring renovation allowance"></label>';
     case 'roof': return '<label class="f">Roof' + sel(o, 'type', [['standard', 'Standard peaked $10K'], ['complex', 'Flat or multilevel $15-20K']]) + '</label>';
     case 'hvac': return '<label class="f">What' + sel(o, 'what', [['both', 'Furnace + A/C $7-9K'], ['furnace', 'Furnace only $4-5K'], ['ac', 'A/C only $4-6K'], ['boiler', 'Boiler conversion $20K+']]) + '</label>';
     case 'custom': return '<label class="f" style="flex:2">What the investor reads<input data-f="scope" value="' + esc(l.scope) + '" placeholder="e.g. tuckpointing and concrete work"></label>';
@@ -174,7 +197,8 @@ function optsHtml(l) {
   }
 }
 function calcHtml(v) {
-  return 'Using <b>' + usd(v.total) + '</b>' + (v.times > 1 ? ' (' + usd(v.each) + ' × ' + v.times + ')' : '')
+  const amt = v.ranged ? usd(v.low) + '–' + usd(v.high) : usd(v.total);
+  return 'Using <b>' + amt + '</b>' + (v.times > 1 ? ' (' + (v.ranged ? usd(v.eachLow) + '–' + usd(v.each) : usd(v.each)) + ' × ' + v.times + ')' : '')
     + (v.overridden ? ' · your number' + (v.suggested ? ' (suggested ' + usd(v.suggested) + ')' : '') : v.suggested ? ' · suggested' : '')
     + (v.guide ? ' · guide ' + usd(v.guide[0]) + '–' + usd(v.guide[1]) : '') + (v.note ? ' · ' + esc(v.note) : '')
     + (v.flag ? '<div class="flag">' + esc(v.flag) + '</div>' : '');
@@ -183,7 +207,7 @@ function lineHtml(l, v) {
   return '<div class="line" data-line="' + l.uid + '"><div class="lhead"><label class="f">Line<input data-f="label" value="' + esc(l.label) + '" placeholder="e.g. Tuckpointing"></label>'
     + '<label class="f">Group<input data-f="group" list="groupList" value="' + esc(l.group) + '"></label><button class="small" data-del="' + l.uid + '">Remove</button></div>'
     + '<div class="opts">' + optsHtml(l) + '</div>'
-    + '<div class="amt"><label class="f">Amount $ (blank = suggested)<input inputmode="decimal" data-f="amount" value="' + esc(l.amount) + '" placeholder="' + esc(v.suggested ? Math.round(v.suggested) : '0') + '"></label><label class="f">× how many<input inputmode="numeric" data-f="times" value="' + esc(l.times) + '"></label></div>'
+    + '<div class="amt3"><label class="f">Amount $<input inputmode="decimal" data-f="amount" value="' + esc(l.amount) + '" placeholder="' + esc(v.eachLow ? Math.round(v.eachLow) : '0') + '"></label><label class="f">to $ (if a range)<input inputmode="decimal" data-f="amountHigh" value="' + esc(l.amountHigh) + '" placeholder="' + esc(v.ranged ? Math.round(v.each) : '') + '"></label><label class="f">× how many<input inputmode="numeric" data-f="times" value="' + esc(l.times) + '"></label></div>'
     + '<div class="calc" id="calc_' + l.uid + '">' + calcHtml(v) + '</div>'
     + '<details' + (l.notes || l.photos.length ? ' open' : '') + '><summary>Notes, photos and video' + (l.photos.length ? ' (' + l.photos.length + ')' : '') + '</summary><textarea data-f="notes" placeholder="Internal notes for the estimate">' + esc(l.notes) + '</textarea><div class="photos" id="ph_' + l.uid + '"></div></details></div>';
 }
@@ -197,8 +221,10 @@ function renderSections() {
     const r = last.sections[si];
     const byGroup = []; s.lines.forEach((l, i) => { const gn = l.group || 'Other'; let g = byGroup.find(x => x.name === gn); if (!g) byGroup.push(g = { name: gn, items: [] }); g.items.push([l, r.lines[i]]); });
     return '<div class="card" data-sec="' + s.uid + '"><h2><input data-s="name" value="' + esc(s.name) + '" style="font-weight:700;text-transform:none;letter-spacing:0;color:var(--text)" aria-label="Section name">'
-      + (si ? '<button class="small" data-sdel="' + s.uid + '">Remove section</button>' : '') + '</h2>'
-      + ADD.map(([g, ks]) => '<div class="addlbl">' + g + '</div><div class="adds">' + ks.map(k => '<button data-add="' + k + '">+ ' + esc(J.KINDS[k].name) + '</button>').join('') + (g === 'Exterior' ? '<button data-add="custom">+ Custom line</button>' : '') + '</div>').join('')
+      + '<select data-s="role" style="width:auto;min-width:120px;text-transform:none;letter-spacing:0;font-size:14px">' + [['base', isMulti() ? 'Building' : 'Whole house'], ['unit', 'Unit'], ['optional', 'Optional']].map(([v, t]) => '<option value="' + v + '"' + ((s.role || 'base') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>'
+      + (si ? '<button class="small" data-sdel="' + s.uid + '">Remove</button>' : '') + '</h2>'
+      + (s.role === 'unit' ? '<div class="adds">' + ADD_UNIT.map(k => '<button data-add="' + k + '">+ ' + esc(J.KINDS[k].name) + '</button>').join('') + '<button data-add="custom">+ Custom line</button></div>'
+        : ADD.map(([g, ks]) => '<div class="addlbl">' + g + '</div><div class="adds">' + ks.map(k => '<button data-add="' + k + '">+ ' + esc(J.KINDS[k].name) + '</button>').join('') + (g === 'Exterior' ? '<button data-add="custom">+ Custom line</button>' : '') + '</div>').join(''))
       + (s.lines.length ? '' : '<p class="mid">Add only the categories this property needs.</p>')
       + byGroup.map(g => '<div class="grouphd">' + esc(g.name) + '</div>' + g.items.map(([l, v]) => lineHtml(l, v)).join('')).join('')
       + '<div class="sectot" id="tot_' + s.uid + '"></div></div>';
@@ -207,21 +233,31 @@ function renderSections() {
 }
 function renderTotals(s) {
   const r = last.sections.find(x => x.uid === s.uid), box = $('tot_' + s.uid); if (!box || !r) return;
-  const spreads = s.optional ? [0, 5000, 10000, 15000] : [10000, 15000, 20000, 25000];
+  if (r.mode === 'items') {
+    const ex = r.role === 'unit' ? [0, 2000, 3000, 5000] : [0, 5000, 10000, 15000];
+    box.innerHTML = '<div class="mid">Items add up to <b style="color:var(--text)">' + usd(r.sumLow) + (r.sumHigh > r.sumLow ? ' – ' + usd(r.sumHigh) : '') + '</b></div>'
+      + '<div class="chips" style="margin-top:6px"><span>Extra allowance</span>' + ex.map(n => '<button data-spread="' + n + '" aria-pressed="' + (r.spread === n) + '">' + (n ? '+' + usd(n) : 'None') + '</button>').join('') + '</div>'
+      + '<div class="chips" style="margin-top:6px"><span>Round up to</span>' + [0, 500, 1000].map(n => '<button data-round="' + n + '" aria-pressed="' + (r.roundTo === n) + '">' + (n ? usd(n) : 'No rounding') + '</button>').join('') + '</div>'
+      + '<div class="range" style="margin-top:8px">' + (r.low ? J.span(r.low, r.high) : '$0') + '</div>'
+      + (r.role === 'unit' ? '<div class="mid">Jason: $2K-$5K extra per unit when needed; occupied, well-known units can take less.</div>' : '<div class="mid">Building-wide unknowns go here, not on every unit.</div>')
+      + (r.flags.length ? '<div class="flag">' + r.flags.map(esc).join('<br>') + '</div>' : '');
+    return;
+  }
+  const spreads = r.role === 'optional' ? [0, 5000, 10000, 15000] : [10000, 15000, 20000, 25000];
   box.innerHTML = '<div class="mid">Categories add up to <b style="color:var(--text)">' + usd(r.subtotal) + '</b>, rounded up to ' + usd(r.low) + '</div>'
     + '<div class="chips" style="margin-top:6px"><span>Round up to</span>' + [1000, 5000].map(n => '<button data-round="' + n + '" aria-pressed="' + (r.roundTo === n) + '">' + usd(n) + '</button>').join('') + '</div>'
     + '<div class="chips" style="margin-top:6px"><span>High end adds</span>' + spreads.map(n => '<button data-spread="' + n + '" aria-pressed="' + (r.spread === n) + '">' + usd(n) + '</button>').join('') + '</div>'
-    + '<div class="range" style="margin-top:8px">' + (r.low ? usd(r.low) + ' – ' + usd(r.high) : '$0') + '</div>'
+    + '<div class="range" style="margin-top:8px">' + (r.low ? J.span(r.low, r.high) : '$0') + '</div>'
     + (r.low >= 100000 && r.spread <= 15000 ? '<div class="mid">Over $100K: add more if finishes or selections are uncertain.</div>' : '')
     + (r.flags.length ? '<div class="flag">' + r.flags.map(esc).join('<br>') + '</div>' : '');
 }
 $('sections').addEventListener('click', e => {
   const t = e.target, card = t.closest('[data-sec]'); if (!card) return;
   const s = D.sections.find(x => x.uid === card.dataset.sec);
-  if (t.dataset.add) { const l = newLine(t.dataset.add); s.lines.push(l); touch(); renderSections(); update(); const el = document.querySelector('[data-line="' + l.uid + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+  if (t.dataset.add) { const l = newLine(t.dataset.add, s); s.lines.push(l); touch(); renderSections(); update(); const el = document.querySelector('[data-line="' + l.uid + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (t.dataset.del) { const { l } = findLine(t.dataset.del); if (l && (l.photos.length || l.notes) && !confirm('Remove ' + (l.label || 'this line') + ' and its notes and photos?')) return; s.lines = s.lines.filter(x => x.uid !== t.dataset.del); touch(); renderSections(); update(); return; }
   if (t.dataset.sdel) { if (s.lines.length && !confirm('Remove the section "' + s.name + '"?')) return; D.sections = D.sections.filter(x => x.uid !== s.uid); touch(); renderSections(); update(); return; }
-  if (t.dataset.round) { s.roundTo = Number(t.dataset.round); touch(); refresh(s); return; }
+  if (t.dataset.round !== undefined) { s.roundTo = Number(t.dataset.round); touch(); refresh(s); return; }
   if (t.dataset.spread !== undefined) { s.spread = Number(t.dataset.spread); touch(); refresh(s); }
 });
 function refresh(s) { last = J.hipshot(D, rateOver); renderTotals(s); update(); }
@@ -229,22 +265,24 @@ $('sections').addEventListener('input', e => {
   const t = e.target, card = t.closest('[data-sec]'); if (!card) return;
   const s = D.sections.find(x => x.uid === card.dataset.sec);
   if (t.dataset.s === 'name') { s.name = t.value; touch(); update(); return; }
+  if (t.dataset.s === 'role') { s.role = t.value; s.spread = ''; s.roundTo = ''; touch(); renderSections(); update(); return; }
   const box = t.closest('[data-line]'); if (!box) return;
   const { l } = findLine(box.dataset.line); if (!l) return;
   if (t.dataset.o) l.opts[t.dataset.o] = t.type === 'checkbox' ? t.checked : t.value;
-  else if (t.dataset.f) l[t.dataset.f] = t.dataset.f === 'amount' ? t.value.replace(/[$,\s]/g, '') : t.value;
+  else if (t.dataset.f) l[t.dataset.f] = /^amount/.test(t.dataset.f) ? t.value.replace(/[$,\s]/g, '') : t.value;
   touch();
   last = J.hipshot(D, rateOver);
   const v = last.sections[D.sections.indexOf(s)].lines[s.lines.indexOf(l)];
   const c = $('calc_' + l.uid); if (c) c.innerHTML = calcHtml(v);
-  const a = box.querySelector('[data-f=amount]'); if (a) a.placeholder = v.suggested ? Math.round(v.suggested) : '0';
+  const a = box.querySelector('[data-f=amount]'); if (a) a.placeholder = v.eachLow ? Math.round(v.eachLow) : '0';
+  const ah = box.querySelector('[data-f=amountHigh]'); if (ah) ah.placeholder = v.ranged ? Math.round(v.each) : '';
   renderTotals(s); update();
 });
 $('sections').addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.f === 'group' || t.dataset.o === 'counter') renderSections();
 });
-$('addSection').onclick = () => { D.sections.push(newSection('Optional work', true)); touch(); renderSections(); update(); };
+$('addSection').onclick = () => { D.sections.push(newSection('Optional work', 'optional')); touch(); renderSections(); update(); };
 
 // ── Photos ───────────────────────────────────────────────────────────
 const isVid = p => /^video\//.test(p && p.type || '');
@@ -300,20 +338,32 @@ function update() {
   last = J.hipshot(D, rateOver);
   const opt = last.sections.filter(s => s.optional && s.low);
   $('range').textContent = last.low ? usd(last.low) + ' – ' + usd(last.high) : '$0';
-  $('sub').textContent = last.low ? 'Base renovation' + (opt.length ? ' · plus ' + opt.length + ' optional' : '') + ' · buy on the high end' : 'Add a category to start';
+  const nu = last.summary ? last.summary.length : 0;
+  $('sub').textContent = last.low ? (nu ? 'All ' + nu + ' unit' + (nu > 1 ? 's' : '') + ' + building · one unit ' + usd(last.summary[0].low) + '–' + usd(last.summary[0].high) : 'Base renovation') + (opt.length ? ' · plus ' + opt.length + ' optional' : '') : 'Add a category to start';
   $('leadHint').hidden = !last.leadHint;
   if (!$('sheet').contains(document.activeElement)) renderSheet();
+}
+function wording(s, g, text, edited, editable) {
+  return editable ? '<div><textarea data-gt="' + s.uid + '" data-g="' + esc(g) + '">' + esc(text) + '</textarea>' + (edited ? '<button class="small" style="color:#1f2937;background:#e5e7eb;border-color:#d1d5db;min-height:30px" data-gtreset="' + s.uid + '" data-g="' + esc(g) + '">Back to automatic wording</button>' : '') + '</div>' : '<div>' + esc(text) + '</div>';
 }
 function sheetHtml(editable) {
   const secs = last.sections.filter(s => s.low);
   if (!secs.length) return '<p style="color:#6b7280">The sheet fills in as you add categories.</p>';
-  return '<h3>' + esc(sheetTitle()) + '</h3><div class="st">Preliminary renovation budget' + (D.contact.name ? ' · Prepared for ' + esc(D.contact.name) : '') + ' · ' + new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '</div>'
-    + secs.map((s, i) => '<h4>' + String(i + 1).padStart(2, '0') + ' ' + esc(s.name || (s.optional ? 'Optional work' : 'Base renovation')) + '</h4>'
-      + s.groups.filter(g => g.text || editable).map(g => '<div class="row"><b>' + esc(g.name) + '</b>' + (editable
-        ? '<div><textarea data-gt="' + s.uid + '" data-g="' + esc(g.name) + '">' + esc(g.text) + '</textarea>' + (g.edited ? '<button class="small" style="color:#1f2937;background:#e5e7eb;border-color:#d1d5db;min-height:30px" data-gtreset="' + s.uid + '" data-g="' + esc(g.name) + '">Back to automatic wording</button>' : '') + '</div>'
-        : '<div>' + esc(g.text) + '</div>') + '</div>').join('')
-      + '<div class="tot"><span>Section total</span><span>' + usd(s.low) + ' - ' + usd(s.high) + '</span></div>').join('')
-    + '<div class="fine">We recommend using the high end of this range when evaluating your purchase. This is a preliminary estimate subject to an on-site evaluation, confirmed scope and final selections. JTXD Contracting.</div>';
+  let n = 0;
+  const block = s => '<h4>' + String(++n).padStart(2, '0') + ' ' + esc(s.name || (s.optional ? 'Optional work' : 'Base renovation')) + '</h4>'
+    + s.groups.filter(g => g.text || editable).map(g => '<div class="row"><b>' + esc(g.name) + '</b>' + wording(s, g.name, g.text, g.edited, editable) + '</div>').join('')
+    + '<div class="tot"><span>Section total</span><span>' + J.span(s.low, s.high) + '</span></div>';
+  const bases = secs.filter(s => s.role === 'base'), units = secs.filter(s => s.role === 'unit'), opts = secs.filter(s => s.role === 'optional');
+  let body = '';
+  if (bases.length) body += block(bases[0]);
+  if (units.length) body += '<h4>' + String(++n).padStart(2, '0') + ' Individual unit renovation budgets</h4>'
+    + units.map(u => '<div class="urow"><div><b>' + esc(u.name || 'Unit') + '</b>' + wording(u, '__all', u.allText, u.allEdited, editable) + '</div><span>' + J.span(u.low, u.high) + '</span></div>').join('');
+  bases.slice(1).forEach(s => { body += block(s); });
+  opts.forEach(s => { body += block(s); });
+  if (last.summary) body += '<h4>' + String(++n).padStart(2, '0') + ' Budget summary - cumulative project costs</h4>'
+    + last.summary.map((x, i) => '<div class="urow' + (i === last.summary.length - 1 ? ' last' : '') + '"><div>' + esc(x.label) + '</div><span>' + J.span(x.low, x.high) + '</span></div>').join('');
+  return '<h3>' + esc(sheetTitle()) + '</h3><div class="st">Preliminary renovation budget' + (units.length ? ' | Building and individual units' : '') + (D.contact.name ? ' · Prepared for ' + esc(D.contact.name) : '') + ' · ' + new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '</div>'
+    + body + '<div class="fine">We recommend using the high end of this range when evaluating your purchase. This is a preliminary estimate subject to an on-site evaluation, confirmed scope and final selections. JTXD Contracting.</div>';
 }
 function fit(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
 function renderSheet() { $('sheet').innerHTML = sheetHtml(true); $('sheet').querySelectorAll('textarea').forEach(fit); }
@@ -345,17 +395,18 @@ $('save').onclick = async () => {
   const allPhotos = [...D.photos, ...D.sections.flatMap(s => s.lines.flatMap(l => l.photos))];
   const hipshot = {
     version: 2, method: 'jason', house: r.house, notes: D.notes.slice(0, 4000), photos: strip(D.photos),
-    sections: D.sections.map(s => ({ uid: s.uid, name: String(s.name || '').slice(0, 80), optional: !!s.optional, spread: s.spread, roundTo: s.roundTo, groupText: s.groupText || {},
-      lines: s.lines.map(l => ({ uid: l.uid, kind: l.kind, label: String(l.label || '').slice(0, 80), group: String(l.group || '').slice(0, 40), opts: l.opts || {}, amount: l.amount, times: l.times, scope: String(l.scope || '').slice(0, 300), notes: String(l.notes || '').slice(0, 2000), photos: strip(l.photos) })) })),
-    result: { low: r.low, high: r.high, sections: r.sections.map(s => ({ uid: s.uid, name: s.name, optional: s.optional, subtotal: s.subtotal, low: s.low, high: s.high, spread: s.spread,
-      groups: s.groups.map(g => ({ name: g.name, text: g.text })), lines: s.lines.map(l => ({ uid: l.uid, label: l.label, group: l.group, scope: l.scope, each: l.each, times: l.times, total: l.total })) })) },
+    sections: D.sections.map(s => ({ uid: s.uid, name: String(s.name || '').slice(0, 80), role: s.role || (s.optional ? 'optional' : 'base'), spread: s.spread, roundTo: s.roundTo, groupText: s.groupText || {},
+      lines: s.lines.map(l => ({ uid: l.uid, kind: l.kind, label: String(l.label || '').slice(0, 80), group: String(l.group || '').slice(0, 40), opts: l.opts || {}, amount: l.amount, amountHigh: l.amountHigh || '', times: l.times, scope: String(l.scope || '').slice(0, 300), notes: String(l.notes || '').slice(0, 2000), photos: strip(l.photos) })) })),
+    result: { low: r.low, high: r.high, summary: r.summary || null, sections: r.sections.map(s => ({ uid: s.uid, name: s.name, role: s.role, optional: s.optional, mode: s.mode, subtotal: s.subtotal, low: s.low, high: s.high, spread: s.spread,
+      groups: s.groups.map(g => ({ name: g.name, text: g.text })), lines: s.lines.map(l => ({ uid: l.uid, label: l.label, group: l.group, scope: l.scope, each: l.each, eachLow: l.eachLow, times: l.times, total: l.total, low: l.low, high: l.high })) })) },
     customerText: J.customerText(r, sheetTitle() + ' · Preliminary renovation budget'), savedMs: Date.now(), savedBy: me()
   };
   const optional = r.sections.filter(s => s.optional && s.low).map(s => ({ name: s.name, low: s.low, high: s.high }));
+  hipshot.house.type = D.house.type || 'single';
   $('save').disabled = true; msg('Saving…');
   try {
     const ref = leads.doc(D.leadId), base = { companyId: CID, name, phone: D.contact.phone.trim(), email: D.contact.email.trim(), address: D.contact.address.trim(),
-      hipLow: r.low, hipHigh: r.high, hipOptional: optional, photoUrls: allPhotos.filter(p => !isVid(p)).map(p => p.url).slice(0, 500), hipVideos: strip(allPhotos.filter(isVid)).slice(0, 100), hipshot, lastTouchMs: Date.now() };
+      hipLow: r.low, hipHigh: r.high, hipOptional: optional, hipSummary: r.summary || null, photoUrls: allPhotos.filter(p => !isVid(p)).map(p => p.url).slice(0, 500), hipVideos: strip(allPhotos.filter(isVid)).slice(0, 100), hipshot, lastTouchMs: Date.now() };
     const snap = await ref.get(), note = 'Hipshot ' + usd(r.low) + '–' + usd(r.high) + (optional.length ? ' + ' + optional.length + ' optional' : '');
     if (snap.exists) {
       const cur = snap.data(), first = !cur.hipshot, early = ['new', 'attempted', 'contacted', 'appt'].includes(cur.stage) && !cur.jobId;
@@ -395,8 +446,8 @@ async function openLead(id) {
   const l = s.data(), h = l.hipshot || {};
   const ph = list => (list || []).map(p => isVid(p) ? { url: p.url, path: p.path, type: p.type, name: p.name || '' } : { url: p.url, path: p.path });
   D = { leadId: id, existing: true, contact: { name: l.name || '', phone: l.phone || '', email: l.email || '', address: l.address || '' },
-    house: { sqft: (h.house && h.house.sqft) || 1400, year: (h.house && h.house.year) || '' }, notes: h.notes || '', photos: ph(h.photos), dirty: false,
-    sections: h.version === 2 && h.sections && h.sections.length ? h.sections.map(x => Object.assign({}, x, { groupText: x.groupText || {}, lines: (x.lines || []).map(li => Object.assign({}, li, { opts: li.opts || {}, photos: ph(li.photos) })) })) : [newSection('Base renovation')] };
+    house: { sqft: (h.house && h.house.sqft) || 1400, year: (h.house && h.house.year) || '', type: (h.house && h.house.type) || 'single' }, notes: h.notes || '', photos: ph(h.photos), dirty: false,
+    sections: h.version === 2 && h.sections && h.sections.length ? h.sections.map(x => Object.assign({}, x, { groupText: x.groupText || {}, role: x.role || (x.optional ? 'optional' : 'base'), lines: (x.lines || []).map(li => Object.assign({ amountHigh: '' }, li, { opts: li.opts || {}, photos: ph(li.photos) })) })) : [newSection('Base renovation')] };
   saveDraft(); fill(); msg(l.jobId ? 'This one already has job ' + (l.jobNumber || '') + '. Changes here update the lead only.' : (h.version !== 2 ? 'This lead had no hipshot yet. Build it here and save.' : ''));
   history.replaceState(null, '', '?lead=' + id);
 }

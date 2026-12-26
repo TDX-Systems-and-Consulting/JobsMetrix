@@ -52,3 +52,32 @@ test('pre-1971 house without a lead line gets the hint', () => {
   assert.ok(J.hipshot({ house: { year: 1955 }, sections: [{ lines: [] }] }).leadHint);
   assert.ok(!J.hipshot({ house: { year: 1955 }, sections: [{ lines: [{ kind: 'lead' }] }] }).leadHint);
 });
+
+// HIPSHOT_MULTI_V1: Jason's follow-up answers (Dec 26) — multifamily adds item lows and highs,
+// keeps building-wide uncertainty in the building section, and adds a small allowance per unit.
+test('6958 Chippewa rebuilt the way Jason priced it', () => {
+  const c = (label, amount, high, group) => ({ kind: 'custom', label, amount, amountHigh: high, group, scope: label.toLowerCase() });
+  const r = J.hipshot({ house: { type: 'multi', sqft: 3200 }, sections: [
+    { uid: 'b', name: 'Exterior, common stairwells & basement', role: 'base', roundTo: 0, lines: [
+      c('Tuckpointing', 2500, '', 'Exterior'), c('Outlets', 70, '', 'Common stairwells (2)'), c('Stairwell paint', 4000, '', 'Common stairwells (2)'), c('Drywall patching', 2000, '', 'Common stairwells (2)'),
+      c('Basement paint', 4000, '', 'Basement'), { kind: 'stack', group: 'Basement' }, { kind: 'waterHeater', amount: 2400, times: 2, group: 'Basement' }, c('Lighting', 400, '', 'Basement'), { kind: 'panel', times: 2, group: 'Basement' }] },
+    { uid: 'u', name: 'Unit 2W', role: 'unit', roundTo: 0, lines: [c('Paint', 6000, '', 'Unit'), c('Lighting', 2000, '', 'Unit'), c('Tile resurfacing', 500, '', 'Unit'), c('Inspection items', 800, '', 'Unit'), { kind: 'bathPart', opts: { surround: 'ceiling' }, group: 'Unit' }] },
+    { uid: 'h', name: 'Additional HVAC considerations', role: 'base', roundTo: 0, lines: [{ kind: 'hvac', amount: 14000, amountHigh: 27000, scope: 'two to three furnace and A/C systems approaching replacement age', group: 'Mechanical' }] },
+    { uid: 'u2', name: 'Unit 1E', role: 'unit', spread: 0, roundTo: 0, lines: [{ kind: 'unitAllow', amount: 29200, amountHigh: 34200, scope: 'standard scope plus full kitchen, bathroom and flooring renovation allowance' }] }] });
+  const [b, u, h, u2] = r.sections;
+  assert.deepEqual([b.low, b.high, b.spread], [35770, 37770, 0], 'building = his handwritten items, stack $8K-$10K');
+  assert.deepEqual([u.low, u.high], [13300, 15300], 'unit items + $2K unit allowance');
+  assert.deepEqual([h.low, h.high], [14000, 27000]);
+  assert.deepEqual(r.summary.map(x => [x.low, x.high]), [[63070, 80070], [92270, 114270]]);
+  assert.match(r.summary[0].label, /One unit \(Unit 2W\) \+ building/);
+  const txt = J.customerText(r, '6958 Chippewa');
+  assert.match(txt, /01 Exterior, common stairwells & basement[\s\S]*02 Individual unit renovation budgets[\s\S]*Unit 2W: .*\$13,300 - \$15,300[\s\S]*03 Additional HVAC[\s\S]*04 Budget summary/);
+});
+test('multifamily paint needs a typed amount; whole-house minimum is not applied to a unit', () => {
+  const v = J.lineValue({ kind: 'paint' }, J.normalizeHouse({ type: 'multi', sqft: 3200 }), R);
+  assert.deepEqual([v.total, /size/.test(v.flag)], [0, true]);
+});
+test('single-family is unchanged: ranged items count at their top, then round up + $10K', () => {
+  const s = J.sectionValue({ lines: [{ kind: 'stack' }, { kind: 'hvac' }] }, J.normalizeHouse(H), R);
+  assert.deepEqual([s.subtotal, s.low, s.high], [19000, 20000, 30000]);
+});
