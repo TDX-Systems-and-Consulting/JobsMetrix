@@ -20,4 +20,4 @@ jobs:
         run: |
           cp ../../firestore.rules ../../storage.rules .
           npm install --no-audit --no-fund
-          npx --yes firebase-tools@13 emulators:exec --only auth,firestore,storage --project demo-jm "for f in *.test.mjs; do node $f || exit 1; done"
+          npx --yes firebase-tools@13 emulators:exec --only auth,firestore,storage --project demo-jm 'for f in *.test.mjs; do node $f || exit 1; done'
