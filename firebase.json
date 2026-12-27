@@ -2,9 +2,9 @@
   "firestore": {
     "rules": "firestore.rules"
   },
-  "storage": {
-    "rules": "storage.rules"
-  },
+  "storage": [
+    { "bucket": "kytrac-72d91.firebasestorage.app", "rules": "storage.rules" }
+  ],
   "hosting": {
     "public": ".",
     "ignore": [
