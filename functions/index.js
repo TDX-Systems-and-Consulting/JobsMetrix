@@ -213,6 +213,17 @@ exports.crewManage = functions.https.onCall(async (data, context) => {
   return { ok: true, member };
 });
 
+// MONEY_LOCK_V1: crew and superintendents can't open invoices, but "no deposit, no
+// start date" still has to work for them. Answers yes or no only, never an amount.
+exports.jobDepositPaid = functions.https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  const companyId = context.auth.token.companyId, jobId = String((data && data.jobId) || '');
+  if (!companyId) throw new functions.https.HttpsError('permission-denied', 'No company on this account.');
+  if (!jobId || jobId.includes('/')) throw new functions.https.HttpsError('invalid-argument', 'Missing job.');
+  const s = await admin.firestore().collection('companies').doc(companyId).collection('jobs').doc(jobId).collection('invoices').get();
+  return { paid: s.docs.some((d) => { const i = d.data(); return i.status === 'Paid' ? (Number(i.amtPaid) || Number(i.total) || 0) > 0 : (Number(i.amtPaid) || 0) > 0; }) };
+});
+
 exports.syncMyClaims = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Must be signed in.');

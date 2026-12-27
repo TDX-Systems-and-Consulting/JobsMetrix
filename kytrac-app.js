@@ -795,6 +795,7 @@ window.subPayStepLines = subPayStepLines;
 // "enter and pay" to-do if no sub amount was ever entered. Once per job.
 async function finalSubPayTodo(j) {
   if (!j || j.finalSubTodoAt) return;
+  if (!canOpenMoneyRecords()) return; // MONEY_LOCK_V1: the office's next visit makes this to-do (14-day catch-up)
   j.finalSubTodoAt = Date.now();
   try {
     const ref = coll('jobs').doc(j.id);
@@ -2114,7 +2115,8 @@ function conRenderStats() {
     // recorded by Stripe on the change order itself, not on its invoice.
     // Count that money as collected, and don't keep its invoice in
     // Outstanding. Never count the same dollars twice.
-    const invPromises = conJobs.map(j => Promise.all([
+    const seeMoney = canOpenMoneyRecords(); // MONEY_LOCK_V1
+    const invPromises = (seeMoney ? conJobs : []).map(j => Promise.all([
       coll('jobs').doc(j.id).collection('invoices').get(),
       coll('jobs').doc(j.id).collection('changeorders').get().catch(() => null),
     ]).then(([s, coSnap]) => {
@@ -2145,6 +2147,7 @@ function conRenderStats() {
       });
     }).catch(() => {}));
     Promise.all(invPromises).then(() => {
+      if (!seeMoney) return; // never show or save a made-up $0
       const outColor = outstanding === 0 ? '#1dbb87' : outstanding <= 10000 ? '#f59e0b' : '#ef5350';
       setTile('statOutstanding', 'statOutstandingTile',
         outstanding > 0 ? '$' + Math.round(outstanding).toLocaleString() : '$0', outColor);
@@ -2223,6 +2226,7 @@ function conRenderStats() {
         }).catch(() => 0)
     )).then(arr => arr.reduce((a,b) => a+b, 0)).catch(() => 0);
     Promise.all([billsPromise, materialsPromise, subPayPromise]).then(([billsSpent, materialsSpent, subPaySpent]) => {
+      if (!canOpenMoneyRecords()) throw new Error('office only'); // MONEY_LOCK_V1: a partial total would be wrong
       const spent = billsSpent + materialsSpent + subPaySpent;
       setTile('statSpentMTD', 'statSpentTile',
         '$' + Math.round(spent).toLocaleString(), '#f59e0b');
@@ -7279,6 +7283,13 @@ function canViewFinancialsTab() {
 // tab -- surfaces where Owner/PM/Office Manager/Accounting reasonably need
 // visibility, but Field Technicians, Team Leads, Sales, and Marketing/
 // Office Staff should not see cost, payment, or subcontractor-pay data.
+// MONEY_LOCK_V1 (Travis 12/27/26): who the database lets open invoices and sub
+// payments. Matches moneyTeam() in firestore.rules; ignores "View as".
+function canOpenMoneyRecords() {
+  if (currentUserTeamData?.fullAccessOverride) return true;
+  return ['Owner', 'Project Manager', 'Accounting', 'Office Manager'].includes(currentUserRole);
+}
+window.canOpenMoneyRecords = canOpenMoneyRecords;
 function canViewJobMoney() {
   if (currentUserTeamData?.fullAccessOverride) return true;
   if (currentUserRole === 'Owner') return true;
@@ -13045,6 +13056,9 @@ function loadJobInvoices(jobId) {
       const invs = [];
       snap.forEach(doc => invs.push({ id: doc.id, ...doc.data() }));
       renderJobInvoiceList(jobId, invs);
+    }, () => {
+      const el = document.getElementById('jobInvoiceList');
+      if (el) el.innerHTML = '<p class="muted">Invoices are for the office. Ask an Owner or the Office Manager.</p>';
     });
 }
 
@@ -40180,7 +40194,10 @@ async function depositGateOk(job, newStatus) {
   if (DEPOSIT_GATE_PAST.includes(job.status)) return true; // already working -- not a new start
   if (job.depositOverride) return true;
   let info = null;
-  try { info = await jobDepositInfo(job.id); } catch (e) { console.warn('deposit check', e); }
+  try {
+    if (canOpenMoneyRecords()) info = await jobDepositInfo(job.id);
+    else info = (await conFunctions.httpsCallable('jobDepositPaid')({ jobId: job.id })).data.paid ? { paid: 1 } : { paid: 0 }; // MONEY_LOCK_V1: yes or no only
+  } catch (e) { console.warn('deposit check', e); }
   if (info && info.paid > 0) return true;
   const label = ((job.jobNumber || '') + ' ' + (typeof jobLabelParts === 'function' ? jobLabelParts(job) : '')).trim() || 'this job';
   if (canViewFinancialsTab()) {
