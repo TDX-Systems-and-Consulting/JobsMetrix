@@ -1,7 +1,6 @@
 // ============================================================
 // JOB_REGISTER_V1 (Travis 12/20/26): a check register for every job.
 // "If we get $20,000 from Hilgard, $32,000 from Mayapple and $2,500 from
-// Droste, how does Julia know which job actually has money?"
 // Regular Checking is one pile of money. This splits it back out by job:
 //   + every customer payment on the job
 //   - the buckets' share of each payment (from the bucket-transfer to-dos)

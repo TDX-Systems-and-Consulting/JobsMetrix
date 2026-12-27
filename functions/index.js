@@ -6197,7 +6197,6 @@ exports.ownerCashPullNow = functions.runWith({ secrets: QBO_SECRETS_LIST, timeou
 //    settings/ownerCash.bankMatch, default 3457) goes onto the Owner cash board
 //    with updatedBy "Bluevine (Plaid)", so QuickBooks' book balance never
 //    overwrites it.
-//  • bankMorningReport: Mon–Sat 6:30 AM CT to Travis + the office hat (Julia),
 //    only when settings/bankReport.enabled is true.
 // Read-only: nothing here can move money.
 // ─────────────────────────────────────────────────────────────────────────────

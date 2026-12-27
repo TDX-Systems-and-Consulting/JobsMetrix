@@ -48,7 +48,6 @@ const JTXD_LOCKED_RATES = {
   ownerW2Share: 0.50,
   employerPayrollTaxPct: 0.09, // flat employer payroll tax on the W-2 part
   materialsMarkupPct: 0.15,   // (PRICING_V2 jobs back out at 20%) fallback only when real materials cost is unknown; markup + Flex = operating Checking
-  // STRIPE_FEES_V3 (2026-10-19 per Travis): "if I invoice 10,000 I don't make 10,000." Every line's 15%
   // markup has 5% set aside for card fees + 10% for overages. The fee is split by where the money was
   // billed: labor's share off Labor Billed before the Pool, materials' share out of the materials markup.
   // Estimate = 2.9% of the whole price; Actual = real Stripe fees recorded + 2.9% of what's unpaid.
@@ -72,7 +71,6 @@ const JTXD_LOCKED_RATES = {
 //  • Lines marked isFee (design fee) are JTXD income: they go straight to the
 //    pool instead of sitting in materials markup.
 // ════════════════════════════════════════════════════
-// PRIVATE_PAY_V1 (Travis 12/27/26): nobody's pay is in this public code. The monthly costs
 // and pay shares live in the company's private data:
 //   officeLists/pricing    each cost line and team share (office roles only)
 //   settings/pricingRates  only the two per-crew-day totals every estimate needs (team only)
@@ -114,7 +112,6 @@ function isPricingV2(job) {
 }
 window.isPricingV2 = isPricingV2;
 
-// MARKUP_V2 (Travis 12/9/26): materials cost +20%, labor cost +17%.
 function jtxdGuidedPrice(item, cost) {
   const isLabor = /labor/i.test(item) && !/materials\s*\+\s*labor/i.test(item);
   return Math.round(cost * (isLabor ? 1.17 : 1.20) * 100) / 100;
@@ -243,7 +240,6 @@ async function setJobCrewSize(n, jobId) {
 }
 window.setJobCrewSize = setJobCrewSize;
 
-// JOB_STREET_V1 (2026-10-10): street-only address for labels ("707 Karon Drive"),
 // same rule the Kanban cards use: text before the first comma, trimmed at the
 // street suffix so city text glued onto the street is dropped.
 function jobStreet(job) {
@@ -252,8 +248,6 @@ function jobStreet(job) {
   const beforeComma = addr.includes(',') ? addr.split(',')[0].trim() : addr;
   const m = beforeComma.match(/^(.*?\b(?:St|Street|Ave|Avenue|Dr|Drive|Ct|Court|Ln|Lane|Rd|Road|Blvd|Boulevard|Way|Pl|Place|Cir|Circle|Pkwy|Parkway|Ter|Terrace|Trl|Trail|Loop|Hwy|Highway)\.?)\b/i);
   let street = m ? m[1] : beforeComma;
-  // UNIT_V1 (Travis 12/16/26, 4-plex at 4984 Mardel): keep the unit so two jobs at
-  // one building never look the same — "4984 Mardel Ave Unit 2", "… Upstairs".
   const UNIT_RE = /^[\s,\-]*((?:unit|apt\.?|apartment|suite|ste\.?|upstairs|downstairs|upper|lower|ground\s*floor|(?:1st|2nd|3rd|4th|first|second|third|top|main)\s*floor|garden\s*level|basement|front|rear|bldg\.?|building)\b(?:\s*(?:unit|#)?\s*(?:\d{1,4}[A-Za-z]?|[A-Za-z])(?=\s|,|$))?|#\s*[\w-]{1,5})/i;
   if (m) { const u = beforeComma.slice(m[1].length).match(UNIT_RE); if (u) street += ' ' + u[1].trim(); }
   if (job && job.unit && !street.toLowerCase().includes(String(job.unit).toLowerCase())) street += ' ' + String(job.unit).trim();
@@ -265,8 +259,6 @@ function jobLabelParts(job) {
   const num = (job && job.jobNumber) || '';
   const custom = String((job && job.name) || '').replace(num, '').replace(/^[\s\u2014\u2013:\-\u00b7]+/, '').trim();
   const street = jobStreet(job);
-  // "707 Karon Dr" as the name + "707 Karon Drive" as the address = same place, show it once
-  // UNIT_V1: same house number but a different unit ("4984 Mardel Ave · Upstairs") still shows
   const sameHouse = custom && street && (custom.toLowerCase() === street.toLowerCase() || street.toLowerCase().startsWith(custom.toLowerCase()));
   return [street, sameHouse ? '' : custom].filter(Boolean).join(' \u00b7 ');
 }
@@ -335,7 +327,6 @@ async function uploadToStorage(path, blob) {
 // Storage path and the Firestore doc it belongs to, retries on the
 // browser's 'online' event and on a periodic timer (some flaky-signal
 // situations never fire a clean online/offline transition), and drives
-// a small pending-count badge so Gonzalo/Shane can see "3 photos
 // pending upload" instead of wondering if a photo silently vanished.
 const PHOTO_QUEUE_DB = 'jobsmetrix-offline';
 const PHOTO_QUEUE_STORE = 'photoQueue';
@@ -938,7 +929,6 @@ function renderJobsBoard() {
         ? `<div class="kt-job-meta" style="color:${col.color};font-weight:700;font-size:.7rem">${esc(job.status)}</div>`
         : '';
       // Street only. Comma presence alone doesn't guarantee clean
-      // street/city/state separation — e.g. "7950 Aldershot Dr. St
       // Louis, MO 63123" has exactly ONE comma, and it splits off the
       // state+zip, not the city. So: take everything before the first
       // comma (drops trailing state/zip when present, or is a no-op
@@ -3638,9 +3628,7 @@ function syncCurrentJobEstimateCost() {
 //   sub labor  = agreed sub amounts (Subs tab / payments), else 60% of labor billed,
 //                plus any hourly (W-2) labor clocked on the job
 //   materials  = what's been spent, or the estimate's cost if more
-//   Jason      = sales 6% + superintendent 2% + consultant 2%, all before the Pool
 // Previously the top bar ran a different formula (computeLockedBucketSplit:
-// no Jason commission, materials at marked-up price) and the Estimate tab
 // ran a third (live items, always 60% sub placeholder).
 let _jmRefreshTimer = null;
 function refreshJobFinancials(job) {
@@ -4057,7 +4045,6 @@ function openJobDetail(jobId, defaultTab) {
   if (finTabBtn) finTabBtn.style.display = canViewFinancialsTab() ? '' : 'none';
 
   // Subs tab button — same treatment. Subcontractor contract amounts
-  // (including what Kyle/Simon/other field-level 1099 payees are each
   // paid) are visible on this tab, so anyone without canViewJobMoney()
   // (Field Technicians, Team Leads, Sales, Marketing/Office Staff) never
   // sees the button. switchDetailTab() hard-blocks the content itself
@@ -7906,7 +7893,6 @@ function fhRenderSubPayments() {
   fhLoadSubcontractorHours(conCurrentJobId);
 }
 
-// The actual reason to have Domingo, Rosario, AND Francisco all
 // clocking in individually (not just the crew lead): true man-hours
 // for comparing against what the estimate assumed (e.g. "3-man crew,
 // 8hrs, 10 days = 240 man-hours"). One person's clock only ever
@@ -8377,7 +8363,6 @@ function fhRenderTotals(job) {
   // invented calculation: materials backed the 15% markup OUT (wrong --
   // the locked formula keeps it in), and labor was a fabricated flat
   // $100/hr x 3-man x estimated-days guess that ignored the real signed
-  // subcontractor payment ($27,360 Agreed on 707 Karon Drive) entirely.
   // Travis: "I want it done right" -- one formula, real data, same
   // number everywhere on this page instead of three different ones.
   if (conCurrentJobId) {
@@ -9768,7 +9753,6 @@ async function markCOPaid(coId) {
   const amt = Number(co.amount || 0);
   // CO_PAID_MONEY_V1 (Travis 11/10/26): "Paid" must carry the money. Before,
   // this only flipped the status, so the payment never counted as collected
-  // and the job showed a balance that wasn't real (707 Karon).
   if (co.invoiceId) {
     alert('This change order has its own invoice. Mark that invoice paid (Invoices tab) so the payment is counted once.');
     return;
@@ -10361,7 +10345,6 @@ function conInitFirebase() {
     conDb = firebase.firestore();
 
     // ── Offline persistence ──────────────────────────────────────────
-    // Queues reads/writes in IndexedDB so Gonzalo/Shane on job sites can
     // keep working (clock in/out, task updates, daily logs) with no
     // signal — writes sit locally and auto-sync the moment connectivity
     // returns, with zero app-code changes needed at each call site.
@@ -13802,7 +13785,6 @@ window.pushProposalToQuickBooks = pushProposalToQuickBooks;
 async function computeLockedBucketSplit(job) {
   // JOB_MONEY_V1: same single calculation as the job's top bar and the
   // Job Margin Calculator's Actual column, so every screen agrees. (The
-  // old version here skipped Jason's commission and used the marked-up
   // materials price as cost.)
   const r = v => Math.round((Number(v) || 0) * 100) / 100;
   const b = await getJobMarginBoth(job.id, true);
@@ -13841,7 +13823,6 @@ window.getJobStripeFeesTotal = getJobStripeFeesTotal;
 // "I see $34,000 in the bank but have zero idea how much is rent, how much
 // is to pay people." Every payment that lands in Regular Checking gets
 // split the moment it's marked paid: the company's share (Overhead,
-// Payroll = Jason's pay, Marketing, Taxes, Retained Earnings) is moved out
 // to its own Bluevine account by the Office Manager (urgent to-do with the
 // exact amounts), and the job-cost share (subs, materials, Flex, card
 // fees) stays in checking. Travis's dashboard then shows, per job, how much
@@ -14330,7 +14311,6 @@ async function commitMarkPaid(jobId, invId, total) {
     if (job && total > 0) syncBucketTodo(jobId, coll('jobs').doc(jobId).collection('invoices').doc(invId), total, 'Invoice ' + (invData.number || '')).catch(e => console.warn('bucket to-do:', e.message));
 
     // 1c. For every subcontractor payment logged on this job that isn't
-    // marked Paid yet, create a To-Do ("Pay Domingo Handyman LLC...")
     // and push a PlannerXD notification, same as the proposal-signed
     // flow — always logs its outcome to Activity (sent/skipped/failed)
     // rather than swallowing errors, since a silent failure here was
@@ -23504,7 +23484,6 @@ function renderPipelineReport(el) {
 // ── EOS: Rocks / Scorecard / Issues ──
 // Company-wide leadership tooling (Traction-style), living in Reports so
 // every team member with report access can VIEW it — unlike KYTHROS
-// (single-user), this needs to be visible to Jason, Shane, Gonzalo, etc.
 // Editing (adding Rocks, entering weekly Scorecard numbers, managing
 // Issues) is gated to leadership-level roles (Superintendent and up,
 // role level >= 55) since that's who'd actually run a Level 10 meeting;
@@ -25776,7 +25755,6 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   const realLaborCost = (preAggregated && preAggregated.realLaborCost != null)
     ? preAggregated.realLaborCost : subLaborEstimate(laborBilled); // SUB_LABOR_PRE_MARKUP_V1
 
-  // Jason's SALES commission -- locked 2026-09-25 (this specific piece was
   // 5% earlier the same day, corrected down to 4% once Superintendent and
   // Consultant became their own separate pieces below). Same tier as
   // realLaborCost above: a real cost subtracted from Labor Billed before
@@ -25802,10 +25780,8 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // JTXD Actual = Labor Billed minus Real Labor Cost minus Jason's
   // commission, direct. Both are real costs taken off Labor Billed
   // before the pool that funds Overhead/Marketing/Flex/Taxes exists.
-  // STRIPE_FEES_V3 (Travis 10/19/26): every line carries the 15% markup, 5% of
   // it set aside for card fees. So each side pays its own share of the fee
   // from its own markup: the labor share comes off Labor Billed before the
-  // Pool (like Jason's commission), the materials share comes out of the
   // materials markup in operating Checking.
   const processingFees = (preAggregated && preAggregated.processingFees != null)
     ? preAggregated.processingFees : revenue * JTXD_LOCKED_RATES.processingFeePct;
@@ -25813,7 +25789,6 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   const feeMaterialsShare = processingFees - feeLaborShare;
   // OVERHEAD_PROTECT_V1 (2026-11-16, Travis): Jason's superintendent and
   // consultant pay come off labor billed BEFORE the Pool, like his sales
-  // pay. Overhead is for rent and bills only; Jason's total is unchanged.
   const superintendentPay = v2 ? 0 : laborBilled * JTXD_LOCKED_RATES.superintendentPct;
   const consultantPay = v2 ? 0 : laborBilled * JTXD_LOCKED_RATES.consultantPct;
   const supervisionPay = v2 ? laborBilled * SUPERVISION_PCT : 0;   // SUPERVISION_V1: Shane
@@ -25829,7 +25804,6 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   const marketing = v2 ? crewDays * _bpd.marketing : jtxdActual * JTXD_LOCKED_RATES.marketing;
   const rem1 = jtxdActual - overhead - marketing;
   const flex = rem1 * JTXD_LOCKED_RATES.flex;
-  // MAT_MARKUP_SPLIT_V1 (Travis 12/16/26, "use the 5% and 5%"): the materials
   // markup (after its card fee) keeps a cushion of 5% of materials cost in
   // Checking for overruns; the rest counts as profit, taxed like the rest.
   // Go/No-Go floor stays 5%. JTXD (pricing v2) only.
@@ -25843,8 +25817,6 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
 
   const trueMarginPct = revenue > 0 ? (retainedEarnings / revenue) * 100 : 0;
 
-  // Travis's Owner Draw -- locked 2026-09-29, 19% of Retained Earnings,
-  // same mechanism as Jason's pay (a straight percentage), replacing an
   // earlier fixed $5,000/$8,333 monthly draw. Checked BEFORE this draw:
   // the Go/No-Go 10%-of-revenue floor, since whether a job is worth
   // doing at all comes before how the resulting profit gets split.
@@ -25855,7 +25827,6 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // and where every dollar lands. Materials markup = real price minus real
   // cost when the cost is known, else backed out at 15%. Markup + Flex are
   // the overrun float in operating Checking; what's left of Retained
-  // Earnings after Travis's pay and the employer tax goes to Savings.
   const ownerW2 = travisDraw * JTXD_LOCKED_RATES.ownerW2Share;
   const ownerDraw = travisDraw - ownerW2;
   const employerPayrollTax = ownerW2 * JTXD_LOCKED_RATES.employerPayrollTaxPct;
@@ -26075,7 +26046,6 @@ async function getJobActualInputs(job, est, opts) {
   let subsTab = 0;
   if (subsSnap) subsSnap.forEach(d => { const s = d.data(); if (!/declin|cancel/i.test(s.status || '') && !/7\s*pillars\s*contracting/i.test(s.name || '')) subsTab += num(s.amount); });
   // PARTNER_PAY_NOT_SUB_V1 (Travis 12/11/26): payments to 7 Pillars Contracting
-  // LLC are Jason's pay (already shown as Jason Total Pay), not subcontractor
   // labor -- counting them here double-counted Jason on every job.
   const isPartnerPay = nm => /7\s*pillars\s*contracting/i.test(nm || '');
   const partnerIds = new Set((Array.isArray(allContractors) ? allContractors : []).filter(c => isPartnerPay(c.name)).map(c => c.id));
@@ -26260,7 +26230,6 @@ function buildJobMarginBuckets(tm) {
 }
 
 // LICENSED_TENANT_V1: the margin panel's line names are written for JTXD
-// (Jason's three pay lines, Travis's pay, the JTXD Pool). In another
 // company those become role names.
 function coreScrub(html) {
   if (!(typeof isCoreTenant === 'function' && isCoreTenant())) return html;
@@ -26316,8 +26285,6 @@ function _buildJobMarginHtml(job, tmE, forPrint, tmA, info) {
       <span style="flex:1;min-width:0">${esc(b[0])}${b[1] ? `<div style="color:${muted};font-size:.75rem">${esc(b[1])}</div>` : ''}</span>
       <b style="font-variant-numeric:tabular-nums">${money(b[2])}</b>
       <span style="width:46px;text-align:right;color:${muted};font-size:.78rem">${tmA.revenue ? Math.round(b[2] / tmA.revenue * 1000) / 10 + '%' : ''}</span></div>`).join('');
-  // MARGIN_TILES_V2 (2026-10-09, per Travis): header = Go/No-Go, Jason pay,
-  // Travis pay, Subcontractor pay, Materials -- Actual (live) values.
   const tile = (label, v) => `<div style="flex:1 1 150px;padding:10px 12px;border-radius:10px;border:1px solid ${line}"><div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:${muted}">${esc(label)}</div><div style="font-size:1.3rem;font-weight:900">${money(v)}</div></div>`;
   const notes = (info && info.notes || []).map(n => `<div>• ${esc(n)}</div>`).join('');
   return `
@@ -26494,7 +26461,6 @@ window.exportEstimateBreakdown = exportEstimateBreakdown;
 // an Actual figure to compare from day one.
 // Uses the LOCKED formula from the "consultant hat" session, not the
 // earlier 15/12/3-of-revenue model this function used before that —
-// Materials is raw billed (the ~15% markup is Travis's own deliberate
 // overrun float, staying IN the bucket, never backed out), Overhead
 // is 18% of revenue, Marketing is 6% (both read from JTXD_LOCKED_RATES,
 // corrected 2026-09-14 -- this comment previously said 1.5%, which was
@@ -26682,7 +26648,6 @@ async function computeRealJobCost(jobId) {
   // $5 receipt) completely REPLACE the full estimate-derived materials
   // figure, which understated total projected cost (and therefore
   // inflated Profit/Margin) on every in-progress job the moment its
-  // first material purchase was logged. Confirmed live on 707 Karon
   // Drive: $304.95 actually spent vs. $22,943.06 in the signed
   // proposal's materials line -- Cost to Complete was reading ~$22.6K
   // too low, Profit ~$22.6K too high, Margin 59.2% instead of ~25.9%.
@@ -26700,7 +26665,6 @@ async function computeRealJobCost(jobId) {
   // field -- a completely separate collection from subcontractorPayments
   // below. Real gap found: signing an agreement flips a sub's status to
   // 'Contracted' but never creates a subcontractorPayments record, so
-  // real signed contracts (707 Karon Drive: Kyle Martin $8,000 + Truedom
   // Contracting $10,000 + 7 Pillars $12,000 = $30,000) sat there while
   // this function fell through to a clocked-hours estimate or the Labor
   // Budget placeholder, missing the real committed cost entirely --
@@ -26768,7 +26732,6 @@ async function computeRealJobCost(jobId) {
   // placeholder and got labor=$0, silently understating Cost to
   // Complete down to materials-only.
   const { laborAndOther: billedLabor } = await fetchEstimateCostSplitFresh(jobId);
-  // Corrected 2026-09-19 per Travis: this must be 60% of Labor Billed
   // ONLY (the real $180/$300 sub pay ratio) -- NOT 40% of full Revenue
   // (the 2026-09-14 version). Materials dollars have nothing to do with
   // what a subcontractor is paid, and mixing them in drags this number
@@ -26778,7 +26741,6 @@ async function computeRealJobCost(jobId) {
 }
 
 // Delegates to computeLockedBucketSplit (the real formula locked
-// directly with Travis, already verified live against 707 Karon
 // tonight) instead of the earlier gross-margin-ratio model this
 // function used before that -- Overhead 18%/Marketing 1.5% of
 // REVENUE (not ratio-weighted off gross margin), Flex 20% of the
@@ -29660,7 +29622,6 @@ window.rcCheckNewReceiptTodos = rcCheckNewReceiptTodos;
 // estimate, which stays untouched. The proposal shows each room's
 // range with its scope items listed (no per-item $), plus a total
 // range, rounded to the nearest $500. Never feeds job financials,
-// Jason's pay, or the detailed proposal.
 let _reData = null;
 let _reJobId = null;
 let _reSaveTimer = null;
@@ -30347,7 +30308,6 @@ function clearUnitPriceOverride() {
   // When cost or markup changes, clear any manual Unit Price override
   // so the field recalculates from unitCost × markup instead of staying
   // stuck — EXCEPT in flat-rate mode, where cost and price are both
-  // independently known (e.g. Jason quoted a flat $1,600 for labor he
   // costs out separately) and typing one shouldn't wipe the other.
   if (document.getElementById('estItemFlatRateToggle')?.checked) return;
   const priceEl = document.getElementById('estItemUnitPrice');
@@ -32251,7 +32211,6 @@ function printPunchList() {
   // same calcTrueMargin() the main dashboard uses -- previously this summed
   // each labor line item's raw quantity (sqft, linear feet, "ea" counts)
   // as if every unit were hours, which inflated the total by 20-50x on a
-  // real job (Cleveland: real efficiencyHours ~27, broken sum ~1,080+,
   // since a 1,000 sqft paint-labor line and a 50 lf fascia-labor line both
   // got added in as "1000 hours" and "50 hours").
   let allItemsFlat = [];
@@ -33508,7 +33467,6 @@ const TIERED_BUNDLES = {
         ]},
       }
     },
-    // Dimensional lumber labor rate confirmed directly by Jason: $100 cost
     // per 8ft piece (2x4 reference), applied flat per-piece to the other
     // dimensional lumber sizes below since he didn't specify length-scaling
     // — this is his real number, not a proportional estimate.
@@ -36481,7 +36439,6 @@ const ROOM_WALKTHROUGHS = {
 // ============================================================
 // EVERY_ROOM_WALKTHROUGH_V1 (Travis 12/12/26): every room on the house
 // gets the full question list -- built from the four full flips
-// (Hilgard, Karon, Riverwood, Flicker) so nothing gets forgotten.
 // Each category is a yes/no gate (No = N/A for this room). Every price
 // comes from the Cost Catalog by name; anything the catalog doesn't
 // carry (permits, lockbox, garage door...) asks for a dollar amount.
@@ -37151,8 +37108,6 @@ window.guidedPickCategory = guidedPickCategory;
 //
 // Built on the exact same pattern as BQ_PRICE / BATHROOM_GUIDED_FLOW /
 // bqComputePricing / bqCommit. All rates below are pulled directly from real
-// line items across 6 real jobs (Hilgard, Milan, 707 Karon, Belmont, Lee St,
-// Cleveland) -- not invented.
 //
 // INTEGRATION NOTES:
 //   1. Paste RQ_PRICE and BEDROOM_GUIDED_FLOW near BQ_PRICE/BATHROOM_GUIDED_FLOW.
@@ -38635,7 +38590,6 @@ async function loadJobWeather(address, job) {
   try {
     // FT_MAP_WEATHER_V1: use the job's real map coordinates when we can.
     // The old lookup sent only "address, city" to a city-name search, so an
-    // address with no commas (e.g. "707 Karon Dr Pevely MO") fell back to
     // downtown St. Louis weather.
     const jc = job ? await getJobCoords(job) : null;
     if (jc) { return renderDetailWeather(el, jc.lat, jc.lon); }
@@ -40648,7 +40602,6 @@ window.renderWeeklyNumbers = renderWeeklyNumbers;
 // LICENSED_TENANT_V1 (Travis 11/9/26): JobsMetrix for companies other
 // than JTXD. JTXD keeps everything; every other company gets the core
 // product with its own name, its own owner access, and nothing that is
-// specific to JTXD (Jason's pay lines, the EOS Owner Portal).
 // ════════════════════════════════════════════════════
 function applyTenantMode() {
   const core = isCoreTenant();
@@ -40979,7 +40932,6 @@ window.xactImport = xactImport;
 
 // FIN_SNAPSHOT_V1 (Travis 12/7/26): one-tap Financial Snapshot -- every job's
 // contract value, invoiced / collected / still owed, cost, and the locked
-// waterfall (JTXD Pool, Retained Earnings, Travis pay) -- as a PDF plus a CSV,
 // so the numbers can be handed to an outside tool (or an accountant) without
 // giving anyone a login.
 async function openFinancialSnapshot(btn) {

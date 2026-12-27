@@ -637,7 +637,6 @@ function klHipshotPhotoNames(h) {
   return out;
 }
 // Starts the estimate from the hipshot: one estimate group per section group (Interior, Unit 1...),
-// one $0 line per category holding Jason's allowance, scope and notes for the estimator to price.
 async function klHipshotEstimate(jobRef, h) {
   const money = n => '$' + Math.round(Number(n) || 0).toLocaleString();
   const ts = () => firebase.firestore.FieldValue.serverTimestamp();

@@ -77,7 +77,6 @@ test('exterior paint = interior formula; some-rooms flooring at $8/sq ft; Hickor
   const L = q.state.sections[0].lines;
   assert.ok(L.some(l => l.label === 'Exterior painting' && l.amount === 14000));
   assert.ok(L.some(l => l.label === 'Flooring' && l.amount === 5000));
-  // 2141 Hickory (Jason: $75,000-$85,000; deck sealing, fence and office still not priced here)
   const h = Q.quote({ type: 'single', sqft: 1600, year: 1890, stories: 3, goal: 'flip', finish: 'M', roof: 'good', hvac: 'new', waterHeater: 'new', panel: 'fuses', knob: 'no', stack: 'castok', lateral: 'good',
     kitchen: 'full', cabinets: 14, counterFt: 16, fullBathReno: 1, bathUpdate: 1, paint: true, extPaint: true, floorScope: 'some', floorSqft: 600, notPriced: ['deck', 'fence', 'extraRoom'] });
   assert.deepEqual([h.low, h.high], [75000, 85000]);

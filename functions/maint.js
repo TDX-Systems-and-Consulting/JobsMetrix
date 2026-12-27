@@ -5,7 +5,6 @@
 //      Signing moves the service-call job from Sales (Submitted) to Operations (To Be Scheduled).
 //   2. Master Service Agreement (MSA): repeat clients sign once a year. Every call after that
 //      is a work order under the MSA: no new signature, the job goes straight to Operations.
-// Terms (Travis 12/15/26): $100/hr per tech, 2-hour minimum; materials at cost + 20%;
 // stop and call before the bill passes $500; in an emergency, stop the damage first, then call.
 // Signing happens on /sign.html through svcDocGet / svcDocSign (Admin SDK, key checked here),
 // so no Firestore rules change and the customer never touches the database directly.

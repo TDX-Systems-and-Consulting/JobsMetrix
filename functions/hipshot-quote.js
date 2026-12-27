@@ -195,7 +195,6 @@ function quote(raw) {
   const notIncluded = b.answers.notPriced.map(k => NOT_PRICED[k]);
   const r = J.hipshot(b.state);
   let low = r.low, high = r.high;
-  // Single-family: Jason's round up + $10K ($15K at $100K+). Smells, trash or heavy damage take it
   // to the top of his $10K-$15K hidden-condition allowance (one bump, not one per worry).
   if (b.answers.type === 'single' && low) high = low + J.defaultSpread(low, 'base', 'flat') + (b.hidden ? 5000 : 0);
   const scope = r.sections.filter(s => s.low).flatMap(s => s.role === 'unit' ? [s.name + ': ' + s.allText] : s.groups.filter(g => g.text).map(g => g.name + ': ' + g.text)).filter(Boolean);
