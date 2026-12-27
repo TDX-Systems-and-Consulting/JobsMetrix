@@ -1,11 +1,6 @@
 # Run by hand. Counts accounts with company access but no proven email. Prints totals only.
 name: Account check (counts only)
-on:
-  workflow_dispatch:
-    inputs:
-      remove:
-        description: 'Leave blank to only count. A number removes access from accounts on no team, only if exactly that many are found.'
-        default: ''
+on: { workflow_dispatch: }
 permissions: { contents: read }
 jobs:
   check:
@@ -21,8 +16,3 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KYTRAC_72D91 }}
       - run: node scripts/account-check.js
         working-directory: functions
-      - if: ${{ github.event.inputs.remove != '' }}
-        run: node scripts/remove-orphan-access.js && node scripts/account-check.js
-        working-directory: functions
-        env:
-          EXPECTED: ${{ github.event.inputs.remove }}

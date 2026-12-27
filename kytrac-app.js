@@ -39,14 +39,14 @@ const JTXD_LOCKED_RATES = {
   // The whole 15% labor markup stays with JTXD. Use subLaborEstimate() everywhere.
   laborMarkupPct: 0.15,
   realLaborCostPct: 0.60, // $180/$300 real subcontractor pay ratio, applied to LABOR BILLED ONLY (never Revenue/materials) -- corrected 2026-09-19 per Travis: subs are paid on billed-equivalent hours (Labor Billed / $300/hr) regardless of actual hours worked; the 0.77 efficiency factor exists ONLY to set the customer-facing days estimate and never touches what a sub is paid or what the company nets. See calcTrueMargin.
-  jasonCommissionPct: 0.06, // Raised 4% -> 6% on 2026-10-09 per Travis (MARGIN_CALC_V2). Original note: // Locked 2026-09-25, SUPERSEDES the earlier 5% same-day lock: Jason's pay is now split three ways -- Sales commission (this rate, 4% of Labor Billed, same tier as realLaborCostPct, subtracted before the JTXD Pool), plus Superintendent and Consultant pay (both below), which come out of the Overhead allocation instead, since that role is ongoing field/advisory work across every job, not a per-sale event. Checked against real jobs before locking: at today's real 3-crew volume (~$135K/mo Labor Billed), 4/2/2 nets Jason $10,800/mo total, with the Overhead bucket still covering the real ~$2,800/mo overhead bill plus both new pieces with ~$548/mo to spare. Honest caveat: at only 2 crews running, Overhead runs about $568/mo short of covering everything -- this structure isn't fully self-sufficient in a slow month, same as every version tried tonight.
-  superintendentPct: 0.02, // Locked 2026-09-25: Jason's ongoing acting-superintendent role, 2% of Labor Billed, before the Pool since 2026-11-16 (OVERHEAD_PROTECT_V1) (see calcTrueMargin) -- not an additional cut from Labor Billed before the Pool.
-  consultantPct: 0.02, // Locked 2026-09-25: Jason's owner-consultant/mentorship role, 2% of Labor Billed, also paid OUT OF Overhead alongside superintendentPct above.
+  jasonCommissionPct: 0.06,   // the original (v1) formula: sales, superintendent and consultant shares of labor billed, before the Pool
+  superintendentPct: 0.02,
+  consultantPct: 0.02,
   // Added 2026-10-09 per Travis (MARGIN_CALC_V2):
   laborEfficiency: 0.72,      // was 0.77 -- customer-facing timeline only; never touches sub pay or the Pool
-  ownerPayPct: 0.20,          // Travis's pay = 20% of Retained Earnings (was 19%), checked AFTER Go/No-Go
-  ownerW2Share: 0.50,         // accountant: 50% of owner pay as W-2 salary, 50% as owner draw
-  employerPayrollTaxPct: 0.09, // 2026-10-11 per Travis: 7.65% FICA match + ~0.95% federal/Missouri unemployment, rounded up to a flat 9% of the W-2 half, paid from Retained Earnings
+  ownerPayPct: 0.20,          // v1 formula: owner pay as a share of Retained Earnings, checked after Go/No-Go
+  ownerW2Share: 0.50,
+  employerPayrollTaxPct: 0.09, // flat employer payroll tax on the W-2 part
   materialsMarkupPct: 0.15,   // (PRICING_V2 jobs back out at 20%) fallback only when real materials cost is unknown; markup + Flex = operating Checking
   // STRIPE_FEES_V3 (2026-10-19 per Travis): "if I invoice 10,000 I don't make 10,000." Every line's 15%
   // markup has 5% set aside for card fees + 10% for overages. The fee is split by where the money was
@@ -64,50 +64,46 @@ const JTXD_LOCKED_RATES = {
 // PRICING_V2 (Travis 12/9/26) — applies to every job NOT already signed on
 // 12/9/26 (signed/closed jobs were stamped pricingModel:'v1' and keep the
 // old math, so nothing Jason was promised changes):
-//  • Jason is overhead now: no 6% sales / 2% super / 2% consultant per job.
-//  • Travis is a $100K salary in overhead: no 20%-of-retained-earnings pay.
-//  • Overhead and Marketing are the REAL monthly costs below, charged to each
+//  • No per-job commissions: that pay is part of overhead.
+//  • No owner's share of retained earnings: also part of overhead.
+//  • Overhead and Marketing are the REAL monthly costs, charged to each
 //    job per crew-day it uses (3 crews x 21 workdays a month).
 //  • Go/No-Go floor is 5% of the price (all jobs).
 //  • Lines marked isFee (design fee) are JTXD income: they go straight to the
 //    pool instead of sitting in materials markup.
 // ════════════════════════════════════════════════════
-const JTXD_BUDGET_V2 = {
-  overheadMonthly: [
-    ['Jason salary', 100000 / 12], ['Travis salary', 100000 / 12], ['Julia salary', 50000 / 12],
-    ['Payroll tax (9% of W-2 pay)', (100000 + 50000 + 50000) * 0.09 / 12],
-    ['Office lease', 2000], ['Electric', 150], ['Gas', 200], ['Phone, internet, insurance, software', 450],
-    ['Jason coaching', 1500],
-    // Shane $100K: teams fund their hours out of their agreed pay (Team 1 8h, Team 2 16h, Team 3 8h a week); the office's 8h (20%) + all of his payroll tax is overhead.
-    ['Shane salary, office share (8 of 40 hrs)', 100000 * 0.20 / 12], ['Payroll tax on Shane (9% of $100K)', 100000 * 0.09 / 12],
-
-  ],
-  marketingMonthly: [
-    ['Alicia salary', 50000 / 12], ['Payroll tax (9%)', 50000 * 0.09 / 12], ['Sponsorship', 250],
-  ],
-  crews: 3, workdaysPerMonth: 21,
-};
+// PRIVATE_PAY_V1 (Travis 12/27/26): nobody's pay is in this public code. The monthly costs
+// and pay shares live in the company's private data:
+//   officeLists/pricing    each cost line and team share (office roles only)
+//   settings/pricingRates  only the two per-crew-day totals every estimate needs (team only)
+let _pricing = null, _pricingRates = null;
+async function loadPricing() {
+  _pricing = null; _pricingRates = null;
+  if (!isJTXDCompany()) return;
+  const get = async (c, d) => { for (let i = 0; ; i++) { try { const s = await coll(c).doc(d).get(); return s.exists ? s.data() : null; } catch (e) { if (i >= 2 || e.code === 'permission-denied') throw e; await new Promise(r => setTimeout(r, 700)); } } };
+  const [rates, full] = await Promise.all([get('settings', 'pricingRates').catch(() => null), canOpenMoneyRecords() ? get('officeLists', 'pricing').catch(() => null) : null]);
+  _pricingRates = rates; _pricing = full;
+  if (!rates) { // never guess a margin: say so instead
+    const b = document.createElement('div'); b.id = 'pricingMissing'; b.setAttribute('role', 'alert');
+    b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#7f1d1d;color:#fff;padding:10px 14px;text-align:center;font-size:.85rem;font-weight:700';
+    b.textContent = 'Overhead numbers did not load, so profit and Go/No-Go are wrong right now. Reload the page.'; document.getElementById('pricingMissing')?.remove(); document.body.appendChild(b);
+  } else document.getElementById('pricingMissing')?.remove();
+}
 const GO_NO_GO_FLOOR = 0.05;
 const MAT_CUSHION_PCT = 0.05; // MAT_MARKUP_SPLIT_V1: overrun cushion kept in Checking, as a share of materials cost
-// SUPERVISION_V1 (Travis 12/9/26): Shane's $100K + 9% payroll tax ($109K/yr) is
-// carried by every job like Jason's commission was: a % of labor billed taken
-// before the Pool. 6.1% covers $109K when the 3 teams bill all 747 crew-days of
-// 2027 ($1.79M labor billed). Teams keep their full 60%.
-const SUPERVISION_PCT = 0;   // TEAM_FUNDED_SHANE (12/9/26): teams fund Shane from their agreed pay, so no company line here
-// Share of each team's pay that goes to Shane (hours a week ÷ 40 crew-hours at $180):
-// Team 1 (Kyle) 8h, Team 2 (Troy) 16h, Team 3 (Gonzalo) 8h of Shane's $48.08/hr.
-const SHANE_TEAM_SHARE = { kyle: 8 * (100000 / 2080) / (40 * 180), troy: 16 * (100000 / 2080) / (40 * 180), gonzalo: 8 * (100000 / 2080) / (40 * 180) };
+const SUPERVISION_PCT = 0;   // TEAM_FUNDED_SHANE (12/9/26): teams fund supervision from their agreed pay, so no company line here
+// Share of each team's pay that goes to supervision (from officeLists/pricing; 0 for anyone who can't open it).
 function shaneShareForJob(job) {
+  const T = (_pricing && _pricing.teamShare) || {}, keys = Object.keys(T);
+  if (!keys.length) return { pct: 0, team: '' };
   const s = String([job && job.teamLead, job && job.crew, job && job.superintendent].filter(Boolean).join(' ')).toLowerCase();
-  for (const k of Object.keys(SHANE_TEAM_SHARE)) if (s.includes(k)) return { pct: SHANE_TEAM_SHARE[k], team: k };
-  return { pct: (SHANE_TEAM_SHARE.kyle + SHANE_TEAM_SHARE.troy + SHANE_TEAM_SHARE.gonzalo) / 3, team: '' };
+  for (const k of keys) if (s.includes(k)) return { pct: T[k].pct, team: k };
+  return { pct: _pricing.teamShareAverage, team: '' };
 }
 window.shaneShareForJob = shaneShareForJob;
 function jtxdBudgetPerCrewDay() {
-  const sum = a => a.reduce((t, x) => t + x[1], 0);
-  const days = JTXD_BUDGET_V2.crews * JTXD_BUDGET_V2.workdaysPerMonth;
-  const oh = sum(JTXD_BUDGET_V2.overheadMonthly), mk = sum(JTXD_BUDGET_V2.marketingMonthly);
-  return { overheadMonthly: oh, marketingMonthly: mk, crewDays: days, overhead: oh / days, marketing: mk / days };
+  const R = _pricingRates; // NaN until loaded: a missing cost must never look like a free one
+  return { overheadMonthly: R ? R.overheadMonthly : NaN, marketingMonthly: R ? R.marketingMonthly : NaN, crewDays: R ? R.crewDays : NaN, overhead: R ? R.overhead : NaN, marketing: R ? R.marketing : NaN };
 }
 window.jtxdBudgetPerCrewDay = jtxdBudgetPerCrewDay;
 function isPricingV2(job) {
@@ -2322,28 +2318,10 @@ function detectImportType(headers) {
   return null;
 }
 
-// Burdened hourly rates (Standard / Overtime) from JobTread team rate cards.
-// Editable later via Settings; missing people fall back to LABOR_DEFAULT_RATE.
+// Hourly rates per person come from officeLists/pricing; anyone missing uses this blended default.
 const LABOR_DEFAULT_RATE = 36.91; // blended, derived from JobTread ground truth
-let LABOR_RATES = {
-  'Gonzalo Domingo': { std: 40.42, ot: 60.63 },
-  'Shane Martin':    { std: 45.07, ot: 67.61 },
-  'Jason Hudson':    { std: 51.80, ot: 77.70 },
-  'Eric Leezy':      { std: 37.90, ot: 56.84 },
-  'Kam Bradley':     { std: 37.90, ot: 56.84 },
-  'Lucas Martin':    { std: 34.36, ot: 51.55 },
-  'Troy Miller':     { std: 49.15, ot: 73.73 },
-  'Dave Howell':     { std: 31.70, ot: 47.56 },
-  // Field techs — burdened rates derived from JobTread labor totals (no rate card on file).
-  // Ordering per Travis: Mike Morris paid above Rosalio/Francisco; Tyler treated as base tech.
-  'Rosalio Tomas':   { std: 22.00, ot: 33.00, derived: true },
-  'Francisco Tomas': { std: 22.00, ot: 33.00, derived: true },
-  'Tyler Rallo':     { std: 22.00, ot: 33.00, derived: true },
-  'Mike Morris':     { std: 26.00, ot: 39.00, derived: true }
-};
-
 function laborRateFor(user, type) {
-  const card = LABOR_RATES[user];
+  const card = ((_pricing && _pricing.laborRates) || {})[user]; // PRIVATE_PAY_V1
   const isOT = (type||'').toLowerCase().startsWith('over');
   if (!card) return { rate: LABOR_DEFAULT_RATE, estimated: true };
   return { rate: isOT ? (card.ot || card.std) : card.std, estimated: !!card.derived };
@@ -16687,7 +16665,7 @@ function loadUserRole(user, callback) {
       }
       // Apply role-based permissions to UI
       setTimeout(applyRolePermissions, 100);
-      if (callback) callback();
+      return loadPricing().catch(() => {}).then(() => { if (callback) callback(); });
     })
     .catch(() => {
       // Firestore not ready yet — allow as owner for initial setup
@@ -26182,14 +26160,14 @@ function buildJobMarginRowsV2(tm) {
 
     ['Off the top of labor billed', null, '', 'sec'],
     ['Real labor cost (subs)', tm.realLaborCost, 'Estimate: ' + pct(R.realLaborCostPct) + ' of labor before the 15% markup · Actual: agreed sub amounts', 'minus', 'down'],
-    ['  of which goes to Shane (from team pay)', tm.shaneFromTeams || 0, (tm.shaneTeam ? 'Team ' + ({kyle:'1 (Kyle) 8 hrs/wk',troy:'2 (Troy) 16 hrs/wk',gonzalo:'3 (Gonzalo) 8 hrs/wk'})[tm.shaneTeam] : 'Team not set on the job: average of the 3 teams') + ' — withheld from the team\'s pay as agreed, not an extra cost', 'indent'],
+    ['  of which goes to Shane (from team pay)', tm.shaneFromTeams || 0, (tm.shaneTeam ? (((_pricing || {}).teamShare || {})[tm.shaneTeam] || {}).label : 'Team not set on the job: average of the 3 teams') + ' — withheld from the team\'s pay as agreed, not an extra cost', 'indent'],
     ['  Team keeps', (tm.realLaborCost || 0) - (tm.shaneFromTeams || 0), 'Pay the team this; the rest goes to Shane\'s salary', 'indent'],
     ['Card fee on labor (Stripe)', tm.feeLaborShare || 0, pct(R.processingFeePct) + ' of labor billed', 'minus', 'down'],
     ['JTXD Pool', tm.jtxdActual, 'Labor billed − subs − supervision − card fee on labor + fees', 'total', 'up'],
 
     ['The buckets', null, '', 'sec'],
-    ['Overhead', tm.overhead, m0(bpd.overhead) + ' per crew-day: Jason, Travis, Julia, payroll tax, lease, utilities, phone, insurance (' + m0(bpd.overheadMonthly) + '/mo)', 'minus', 'up'],
-    ['Marketing', tm.marketing, m0(bpd.marketing) + ' per crew-day: Alicia + sponsorship (' + m0(bpd.marketingMonthly) + '/mo)', 'minus', 'up'],
+    ['Overhead', tm.overhead, m0(bpd.overhead) + ' per crew-day: salaries, payroll tax, lease, utilities, phone, insurance (' + m0(bpd.overheadMonthly) + '/mo)', 'minus', 'up'],
+    ['Marketing', tm.marketing, m0(bpd.marketing) + ' per crew-day: marketing pay + sponsorship (' + m0(bpd.marketingMonthly) + '/mo)', 'minus', 'up'],
     ['Flex → stays in Regular Checking', tm.flex, pct(R.flex) + ' of what\'s left; overrun money', 'minus'],
     ['+ Materials markup to profit', tm.markupToProfit || 0, 'Markup after its card fee, minus a ' + p(MAT_CUSHION_PCT) + '-of-materials overrun cushion (' + fhMoney(tm.materialsCushion || 0) + ') that stays in Checking', 'plus', 'up'],
     ['Taxes', tm.taxes, pct(R.taxes) + ' of what\'s left after Flex + markup to profit', 'minus'],
@@ -26259,8 +26237,8 @@ function buildJobMarginBuckets(tm) {
     ['Subcontractors', 'Paid out', tm.realLaborCost, '#4f6db8'],
     ['Fee costs', 'Permits, coordination', Math.max(0, (tm.feePrice || 0) - (tm.feeIncome || 0)), '#a78bfa'],
     ['Stripe', 'Card processing fees', tm.processingFees || 0, '#635bff'],
-    ['Overhead account', 'Salaries (Jason, Travis, Julia), lease, bills', tm.overheadNet, '#2f8f9d'],
-    ['Marketing account', 'Alicia + sponsorship', tm.marketing, '#d0498a'],
+    ['Overhead account', 'Salaries, lease, bills', tm.overheadNet, '#2f8f9d'],
+    ['Marketing account', 'Marketing pay + sponsorship', tm.marketing, '#d0498a'],
     ['Taxes account', '', tm.taxes, '#6b7280'],
     ['Regular Checking', 'Overrun cushion ' + fhMoney(tm.materialsCushion || 0) + ' + Flex ' + fhMoney(tm.flex), tm.checking, '#1dbb87'],
     ['Retained Earnings', 'Real profit', tm.retainedEarnings, '#0f766e'],
