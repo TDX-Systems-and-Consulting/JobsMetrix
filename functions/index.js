@@ -6982,6 +6982,7 @@ exports.quickCaptureFile = functions.runWith({ timeoutSeconds: 60 }).https.onCal
 
 // MAINT_V1 (12/15/26): Maintenance section (service call authorizations + master service agreements)
 Object.assign(exports, require('./maint'));
+Object.assign(exports, require('./jaxed-todo')); // JAXED_TODO_V1
 
 // HIPSHOT_PRICES_V2 (Travis 12/24/26): public, read-only price ranges for the free Hipshot page
 // (kytalyst.com/hipshot.html). Reads JTXD's own estimates with the Admin SDK and returns ONLY a

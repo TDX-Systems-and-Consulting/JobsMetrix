@@ -1,0 +1,24 @@
+// JAXED_TODO_V1: Jaxed's server can add a to-do to a person's own list in their own company, and nothing else.
+import { createRequire } from 'node:module';
+process.env.GCLOUD_PROJECT = 'demo-jm';
+const require = createRequire(new URL('../../functions/index.js', import.meta.url));
+const admin = require('firebase-admin'); if (!admin.apps.length) admin.initializeApp({ projectId: 'demo-jm' });
+const { _handle } = require('./jaxed-todo.js'); const db = admin.firestore();
+const JAXED = { email: '395144178352-compute@developer.gserviceaccount.com', email_verified: true };
+let pass = 0, fail = 0; const t = async (n, f) => { try { await f(); pass++; console.log('PASS', n); } catch (e) { fail++; console.log('FAIL', n, '::', e.message); } };
+const eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`got ${JSON.stringify(a)}, wanted ${JSON.stringify(b)}`); };
+const call = (body, { who = JAXED, auth = 'Bearer t', method = 'POST', bad } = {}) => new Promise((ok) => { let c = 200; const res = { status(x) { c = x; return res; }, json(b) { ok({ code: c, ...b }); } };
+  _handle({ method, body, get: () => auth }, res, async () => { if (bad) throw new Error('forged'); return who; }); });
+const id = 'a'.repeat(24), ok = { companyId: 'tacme', email: 'pat@acme.test', id, text: 'Call the supplier', dueDate: '2026-12-28', priority: 'high', bot: 'Life CEO' };
+await db.doc('companies/tacme').set({ ownerEmail: 'pat@acme.test', memberEmails: ['crew@acme.test', 'ghost@acme.test'] });
+await db.doc('companies/tacme/settings/team').set({ members: { 'crew@acme_test': { name: 'Cam', role: 'Field Technician' }, 'pat@acme_test': { name: 'Pat', role: 'Owner' } } });
+await db.doc('companies/tbeta').set({ ownerEmail: 'bo@beta.test', memberEmails: [] });
+const all = async (c) => (await db.collection(`companies/${c}/todos`).get()).docs.map((d) => d.data());
+for (const d of (await db.collection('companies/tacme/todos').get()).docs) await d.ref.delete();
+await t('refused: no pass, a forged pass, another Google service, an unverified one', async () => { for (const o of [{ auth: '' }, { bad: true }, { who: { email: 'someone@else.iam.gserviceaccount.com', email_verified: true } }, { who: { ...JAXED, email_verified: false } }]) eq((await call(ok, o)).code, 403); eq((await all('tacme')).length, 0); });
+await t('refused: a person who is not on that company\'s team', async () => { for (const x of [{ companyId: 'tbeta' }, { email: 'bo@beta.test' }, { email: 'ghost@acme.test' }, { companyId: 'nope' }]) eq((await call({ ...ok, ...x })).code, 403); eq((await all('tbeta')).length, 0); });
+await t('refused: bad ids, empty text, odd dates, paths', async () => { for (const x of [{ id: '../x' }, { text: ' ' }, { dueDate: 'soon' }, { companyId: 'tacme/jobs/j1' }, { companyId: '' }]) eq((await call({ ...ok, ...x })).code, 400); });
+await t('added once, to that person only, marked as from the bot', async () => { eq((await call({ ...ok, assignee: 'crew@acme.test', done: true })).ok, true); eq((await call(ok)).already, true); const l = await all('tacme'); eq(l.length, 1);
+  const { createdAt, ...x } = l[0]; eq(x, { text: 'Call the supplier', dueDate: '2026-12-28', priority: 'high', assignee: 'pat@acme.test', assigneeName: 'Pat', done: false, companyId: 'tacme', createdBy: 'pat@acme.test', createdByName: 'Life CEO (Jaxed)', source: 'jaxed' }.constructor === Object && Object.fromEntries(Object.keys(x).map((k) => [k, { text: 'Call the supplier', dueDate: '2026-12-28', priority: 'high', assignee: 'pat@acme.test', assigneeName: 'Pat', done: false, companyId: 'tacme', createdBy: 'pat@acme.test', createdByName: 'Life CEO (Jaxed)', source: 'jaxed' }[k]]))); });
+await t('GET does nothing', async () => eq((await call(ok, { method: 'GET' })).code, 405));
+console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
