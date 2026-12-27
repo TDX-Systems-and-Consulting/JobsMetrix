@@ -25,6 +25,12 @@ service cloud.firestore {
         request.auth.token.fullAccessOverride == true
       );
     }
+    // MONEY_LOCK_V1 (Travis 12/27/26): invoices and subcontractor payments are for
+    // Owners, Project Managers, Accounting and the Office Manager (plus anyone an
+    // Owner gave full access). Crew, superintendents and sales can't open them.
+    function moneyTeam(companyId) {
+      return inCompany(companyId) && (hasFullAccess() || myRole() == 'Office Manager');
+    }
     function inCompany(companyId) {
       return teamSignIn() && myCompanyId() == companyId;
     }
@@ -347,8 +353,8 @@ service cloud.firestore {
           // Portal displays invoices when share is enabled - read open to
           // anonymous for the same reason as the job doc above; writes
           // (marking paid, etc.) stay team-only.
-          allow read: if inCompany(companyId) && hasFullAccess() || request.auth == null;
-          allow write: if inCompany(companyId) && hasFullAccess();
+          allow read: if moneyTeam(companyId) || request.auth == null;
+          allow write: if moneyTeam(companyId);
           // SEC_PORTAL_LOCK_V1: the portal only records that the customer saw it.
           allow update: if request.auth == null
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt']);
@@ -366,7 +372,7 @@ service cloud.firestore {
           // (needs a formal vendor account) and from clock-in/out hours
           // (for a flat-rate person, informational only, not what's
           // owed). Same access tier as expenses above.
-          allow read, write: if inCompany(companyId) && hasFullAccess();
+          allow read, write: if moneyTeam(companyId);
         }
         match /changeorders/{coId} {
           allow read: if inCompany(companyId) && hasFullAccess() || request.auth == null;
@@ -439,7 +445,10 @@ service cloud.firestore {
         // (phases, logs) and writes (messages) here anonymously, same
         // bearer-token caveat as above.
         match /{subcollection}/{docId} {
-          allow read, write: if !(jobId in ['_owner', '_company']) && inCompany(companyId);
+          // MONEY_LOCK_V1: rules add up, so this open one must leave the money records
+          // out or it undoes the stricter rules above.
+          allow read, write: if !(jobId in ['_owner', '_company']) && inCompany(companyId)
+            && !(subcollection in ['invoices', 'subcontractorPayments']);
           // SEC_PORTAL_LOCK_V1 (12/7/26): anonymous portal visitors can read only
           // the timeline (phases), activity (logs) and messages, and can only ADD
           // a log entry or a customer message. They can no longer write to

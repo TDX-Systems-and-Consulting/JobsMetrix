@@ -82,6 +82,9 @@ await t('owner signs in with Google: full access', async () => { eq((await sync(
 await t('owner can still manage crew', async () => { eq((await fn.crewManage.run({ companyId: 'acme', email: 'new@acme.test', name: 'New Person' }, await ctx(ownerIn))).ok, true); });
 await t('crew member signs in with Google: sees the work', async () => { const s = await google('crew@acme.test'); eq((await sync(s)).role, 'Field Technician'); const d = await dbAs(await refresh(s));
   await assertSucceeds(getDocs(collection(d, 'companies/acme/todos'))); });
+await t('crew can ask "is the deposit in?" and only get yes or no', async () => { const c = await ctx(await refresh(await google('crew@acme.test'))); const ask = () => fn.jobDepositPaid.run({ jobId: 'j1' }, c);
+  eq(await ask(), { paid: false }); await env.withSecurityRulesDisabled((x) => setDoc(doc(x.firestore(), 'companies/acme/jobs/j1/invoices/dep'), { status: 'Paid', total: 900, amtPaid: 900 })); eq(await ask(), { paid: true });
+  await refused(fn.jobDepositPaid.run({ jobId: 'j1' }, await ctx(await passwordIn('shopper@home.test').catch(() => signUp('noone@home.test'))))); });
 await t('the invited person whose email was squatted still gets in with Google', async () => { const s = await google('invited@acme.test'); eq((await sync(s)).companyId, 'acme');
   await assertSucceeds(getDocs(collection(await dbAs(await refresh(s)), 'companies/acme/todos'))); });
 await t('first Google visit can find its company before access is set', async () => { const s = await google('boss@other.test'); await assertSucceeds(getDocs(query(collection(await dbAs(s), 'companies'), where('ownerEmail', '==', 'boss@other.test')))); });
