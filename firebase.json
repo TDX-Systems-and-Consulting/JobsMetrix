@@ -15,6 +15,13 @@
       "tests/**",
       ".git/**",
       "node_modules/**",
+      "**/.*",
+      "**/*.bak*",
+      "**/*.orig",
+      "**/*.sh",
+      "**/*.py",
+      "firestore.indexes.json",
+      "CNAME",
       "*.md"
     ],
     "headers": [
