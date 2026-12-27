@@ -8,7 +8,9 @@ service firebase.storage {
     // security boundary rather than a copy of the client-side check.
     function signedIn() { return request.auth != null; }
     function inCompany(companyId) {
-      return signedIn() && request.auth.token.companyId == companyId;
+      return signedIn() && request.auth.token.email_verified == true // TEAM_AUTH_V1, see firestore.rules
+        && request.auth.token.firebase.sign_in_provider != 'password'
+        && request.auth.token.companyId == companyId;
     }
 
     // Job photos/files, uploaded via uploadJobFiles() in kytrac-app.js.

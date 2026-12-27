@@ -9,12 +9,16 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'diff or deploy'
+        description: 'diff, deploy (database rules) or deploy-photos'
         required: true
         default: 'diff'
 
 jobs:
+  # TEAM_AUTH_V1: rules only go live if the access tests pass.
+  tests:
+    uses: ./.github/workflows/security-tests.yml
   rules:
+    needs: tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +43,22 @@ jobs:
           echo "===== DIFF live -> repo ====="
           diff -u --strip-trailing-cr -w live.rules firestore.rules || true
           echo "===== END DIFF ====="
+
+      - name: Diff live photo (storage) rules vs repo
+        run: |
+          TOKEN=$(gcloud auth print-access-token)
+          REL=$(curl -s -H "Authorization: Bearer $TOKEN" https://firebaserules.googleapis.com/v1/projects/kytrac-72d91/releases/firebase.storage/kytrac-72d91.firebasestorage.app)
+          RS=$(echo "$REL" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("rulesetName",""))')
+          if [ -z "$RS" ]; then echo "Could not read the live photo rules:"; echo "$REL" | head -c 400; exit 0; fi
+          curl -s -H "Authorization: Bearer $TOKEN" "https://firebaserules.googleapis.com/v1/$RS" \
+            | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d["source"]["files"][0]["content"], end="")' > live-storage.rules
+          echo "===== STORAGE DIFF live -> repo ====="
+          diff -u --strip-trailing-cr -w live-storage.rules storage.rules || true
+          echo "===== END STORAGE DIFF ====="
+
+      - name: Deploy photo (storage) rules
+        if: ${{ github.event.inputs.mode == 'deploy-photos' }}
+        run: npx --yes firebase-tools@13 deploy --only storage --project kytrac-72d91 --non-interactive
 
       - name: Deploy firestore.rules
         if: ${{ github.event.inputs.mode == 'deploy' }}

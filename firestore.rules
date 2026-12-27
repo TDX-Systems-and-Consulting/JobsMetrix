@@ -8,24 +8,32 @@ service cloud.firestore {
     // itself at rule-evaluation time - that's what makes this the real
     // security boundary instead of another copy of the client-side check.
     function signedIn() { return request.auth != null; }
+    // TEAM_AUTH_V1 (12/27/26): the public can make email + password accounts on
+    // the Hipshot page without proving they own the email, so company access
+    // needs a verified email from a real (Google) sign-in. Same check as
+    // functions/team-auth.js.
+    function teamSignIn() {
+      return signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider != 'password';
+    }
     function myEmail() { return request.auth.token.email; }
     function myCompanyId() { return request.auth.token.companyId; }
     function myRole() { return request.auth.token.role; }
     function hasFullAccess() {
-      return signedIn() && (
+      return teamSignIn() && (
         myRole() in ['Owner', 'Project Manager', 'Accounting'] ||
         request.auth.token.fullAccessOverride == true
       );
     }
     function inCompany(companyId) {
-      return signedIn() && myCompanyId() == companyId;
+      return teamSignIn() && myCompanyId() == companyId;
     }
     // Only these domains may create a new company doc (onboarding).
     // Keep in sync with SIGNUP_ALLOWED_DOMAINS in kytrac-app.js.
     // matches() is a full-string match (RE2), so patterns cover the
     // whole email; [.] avoids escape ambiguity.
     function allowedSignupDomain() {
-      return signedIn() && (
+      return teamSignIn() && (
         myEmail().lower().matches('.*@7pillarsgroup[.]org') ||
         myEmail().lower().matches('.*@jtxdgroup[.]com')
         || myEmail().lower().matches('.*@tdx-group[.]com')
@@ -58,7 +66,7 @@ service cloud.firestore {
     // so this checks email match directly against the doc as a fallback
     // in addition to the claim check.
     match /companies/{companyId} {
-      allow read: if signedIn() && (
+      allow read: if teamSignIn() && (
         resource.data.ownerEmail == myEmail().lower() ||
         myEmail().lower() in resource.data.memberEmails ||
         inCompany(companyId)
@@ -452,7 +460,7 @@ service cloud.firestore {
 
     // ── User Read State (notification tracking) ──
     match /userReadState/{userEmail}/{type}/{docId} {
-      allow read, write: if signedIn() && myEmail().lower().replace('.','_') == userEmail;
+      allow read, write: if teamSignIn() && myEmail().lower().replace('.','_') == userEmail;
     }
     // ── Customer Portal (anonymous, bearer-token model) ─────────────
     // Portal visitors are NOT signed in - access is by knowing the
@@ -473,13 +481,14 @@ service cloud.firestore {
       // SEC_PORTAL_LOCK_V1: anyone holding a token can GET it; nobody can LIST
       // all tokens without signing in (that leaked every job id).
       allow get: if true;
-      allow list: if signedIn();
+      // TEAM_AUTH_V1: "signed in" now includes the public, so listing needs a company.
+      allow list: if teamSignIn() && myCompanyId() != null;
       // shareCustomerPortal() in kytrac-app.js writes these directly from
       // the browser when a team member generates a share link - NOT via
       // a Cloud Function as originally assumed here, which is what broke
       // link generation on first deploy. Any authenticated team member
       // can create/update a token for their own company's job.
-      allow create, update: if signedIn() && request.resource.data.companyId == myCompanyId();
+      allow create, update: if teamSignIn() && request.resource.data.companyId == myCompanyId();
       allow delete: if false;
     }
 
