@@ -12,6 +12,7 @@
       "firestore.rules",
       "storage.rules",
       "functions/**",
+      "tests/**",
       ".git/**",
       "node_modules/**",
       "*.md"

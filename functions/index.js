@@ -37,7 +37,8 @@
 // computed and shown in the UI ("📲 Texting so-and-so") - they just won't
 // actually receive a text until this function is live.
 
-const functions = require('firebase-functions');
+const { teamToken, withTeamAuth } = require('./team-auth'); // TEAM_AUTH_V1
+const functions = withTeamAuth(require('firebase-functions'));
 const admin = require('firebase-admin');
 admin.initializeApp();
 
@@ -220,6 +221,13 @@ exports.syncMyClaims = functions.https.onCall(async (data, context) => {
   const uid = context.auth.uid;
   const db = admin.firestore();
 
+  // TEAM_AUTH_V1: an email nobody proved they own gets no company, and loses any it was given before.
+  if (!context.auth.teamSignIn) {
+    const rec = await admin.auth().getUser(uid);
+    if (!rec.emailVerified && rec.customClaims && rec.customClaims.companyId) await admin.auth().setCustomUserClaims(uid, null);
+    throw new functions.https.HttpsError('permission-denied', 'Sign in with Google to open your company.');
+  }
+
   let companyId = null;
   let isOwner = false;
 
@@ -337,7 +345,7 @@ exports.gcalOAuthStart = functions.https.onRequest(async (req, res) => {
 
   let decoded;
   try {
-    decoded = await admin.auth().verifyIdToken(idToken);
+    decoded = teamToken(await admin.auth().verifyIdToken(idToken));
   } catch (e) {
     res.status(401).send('Invalid or expired session - please reload JOBSpan and try again.');
     return;
@@ -345,6 +353,7 @@ exports.gcalOAuthStart = functions.https.onRequest(async (req, res) => {
 
   const companyId = req.query.companyId;
   if (!companyId) { res.status(400).send('Missing companyId'); return; }
+  if (decoded.companyId !== companyId) { res.status(403).send('You are not a member of this company.'); return; }
 
   const state = Buffer.from(JSON.stringify({ companyId, uid: decoded.uid })).toString('base64');
   const authUrl = oauth2Client.generateAuthUrl({
@@ -415,6 +424,7 @@ exports.gcalDisconnect = functions.https.onCall(async (data, context) => {
   if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Must be signed in.');
   const companyId = data.companyId;
   if (!companyId) throw new functions.https.HttpsError('invalid-argument', 'Missing companyId.');
+  if (context.auth.token.companyId !== companyId) throw new functions.https.HttpsError('permission-denied', 'Not your company.');
   const uid = context.auth.uid;
   const db = admin.firestore();
   await db.collection('companies').doc(companyId).collection('googleCalendarTokens').doc(uid).delete();
@@ -906,7 +916,7 @@ exports.qbOAuthStart = functions.runWith({ secrets: ['QBO_CLIENT_ID', 'QBO_CLIEN
 
   let decoded;
   try {
-    decoded = await admin.auth().verifyIdToken(idToken);
+    decoded = teamToken(await admin.auth().verifyIdToken(idToken));
   } catch (e) {
     res.status(401).send('Invalid or expired session - please reload JOBSpan and try again.');
     return;
@@ -1815,7 +1825,7 @@ exports.xeroOAuthStart = functions.runWith({ secrets: XERO_SECRETS }).https.onRe
   const companyId = req.query.companyId;
   if (!idToken || !companyId) { res.status(400).send('Missing token or companyId'); return; }
   let decoded;
-  try { decoded = await admin.auth().verifyIdToken(String(idToken)); }
+  try { decoded = teamToken(await admin.auth().verifyIdToken(String(idToken))); }
   catch (e) { res.status(401).send(xeroPage('Session expired', 'Reload JOBSMETRIX and try again.', false)); return; }
   if (decoded.companyId !== companyId) { res.status(403).send('You are not a member of this company.'); return; }
   if (!isQboFullAccess(decoded)) { res.status(403).send(xeroPage('Not allowed', 'Only Owner, Project Manager, or Accounting can connect Xero.', false)); return; }
@@ -7073,7 +7083,7 @@ exports.hipshotAccount = functions.runWith({ maxInstances: 5 }).https.onRequest(
 exports.hipshotCustomerList = functions.runWith({ maxInstances: 3 }).https.onRequest(async (req, res) => {
   hqCors(req, res); res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).send('');
-  const u = await hqUser(req); if (!u || !u.email) return res.status(401).json({ error: 'Sign in first.' });
+  const u = teamToken(await hqUser(req)); if (!u || !u.email) return res.status(401).json({ error: 'Sign in with Google first.' });
   try {
     const co = (await admin.firestore().collection('companies').doc(JTXD_COMPANY_ID).get()).data() || {};
     const email = String(u.email).toLowerCase();

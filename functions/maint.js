@@ -9,7 +9,7 @@
 // stop and call before the bill passes $500; in an emergency, stop the damage first, then call.
 // Signing happens on /sign.html through svcDocGet / svcDocSign (Admin SDK, key checked here),
 // so no Firestore rules change and the customer never touches the database directly.
-const functions = require('firebase-functions');
+const functions = require('./team-auth').withTeamAuth(require('firebase-functions')); // TEAM_AUTH_V1
 const admin = require('firebase-admin');
 const crypto = require('crypto');
 

@@ -10401,7 +10401,7 @@ function conInitFirebase() {
     // onAuthStateChanged with null — meaning no active session.
     // Firebase always fires once on init. Removing the timer means
     // the loading spinner shows until the answer arrives, no flash.
-    conAuth.onAuthStateChanged(user => {
+    conAuth.onAuthStateChanged(async user => {
       // Skip the ENTIRE internal team-auth flow while the customer
       // portal is active. This listener fires on any ambient/cached
       // Google session in the browser regardless of what page/mode is
@@ -10413,6 +10413,15 @@ function conInitFirebase() {
       // guard alone wasn't enough -- this stops the problem at the
       // source instead of patching one symptom of it.
       if (new URLSearchParams(window.location.search).get('portal')) return;
+
+      // TEAM_AUTH_V1: a Hipshot customer login (email + password) can't open the
+      // team app; the server refuses it. Show the Google sign-in button instead.
+      if (user) {
+        let how = '';
+        try { how = (await user.getIdTokenResult()).signInProvider; } catch (e) {}
+        if ((conAuth.currentUser || {}).uid !== user.uid) return; // signed out or switched while we checked
+        if (how === 'password') { conAuth.signOut().catch(() => {}); return; }
+      }
 
       if (user) {
         conCurrentUser = user;
