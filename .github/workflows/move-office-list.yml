@@ -1,0 +1,18 @@
+# Run by hand, once. Moves the office checklist into the private database. Prints counts only.
+name: Move office checklist
+on: { workflow_dispatch: }
+permissions: { contents: read }
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --silent
+        working-directory: functions
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KYTRAC_72D91 }}
+      - run: node scripts/move-office-list.js
+        working-directory: functions

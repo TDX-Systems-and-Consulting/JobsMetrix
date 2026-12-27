@@ -106,6 +106,11 @@ service cloud.firestore {
         allow read: if inCompany(companyId);
         allow write: if inCompany(companyId) && myRole() == 'Owner';
       }
+      // OFFICE_LISTS_V1 (Travis 12/27/26): the company's own office checklist (pay days, bills).
+      match /officeLists/{listId} {
+        allow read: if moneyTeam(companyId);
+        allow write: if inCompany(companyId) && (myRole() == 'Owner' || request.auth.token.fullAccessOverride == true);
+      }
       match /settings/company {
         // Portal reads this anonymously for branding (logo, name, phone).
         allow read: if inCompany(companyId) || request.auth == null;
