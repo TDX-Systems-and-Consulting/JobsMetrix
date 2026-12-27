@@ -364,7 +364,7 @@ service cloud.firestore {
           // Home Depot on the company debit card) — job-scoped, no
           // vendor account involved. Same access tier as invoices/COs
           // since it's money-sensitive.
-          allow read, write: if inCompany(companyId) && hasFullAccess();
+          allow read, write: if moneyTeam(companyId); // MONEY_LOCK_V2
         }
         match /subcontractorPayments/{payId} {
           // Flat-rate 1099 job payments (e.g. Domingo Handyman LLC paid
@@ -374,9 +374,34 @@ service cloud.firestore {
           // owed). Same access tier as expenses above.
           allow read, write: if moneyTeam(companyId);
         }
+        // MONEY_LOCK_V2 (Travis 12/27/26): receipts, change orders and sub agreements follow
+        // the invoice rule. Crew can still hand things in; they can't open what others did.
+        match /receipts/{receiptId} {
+          allow read, write: if moneyTeam(companyId) && !(jobId in ['_owner', '_company']);
+          // Your own receipts: hand one in, see it, and tie its to-do to it. Never change the money.
+          allow create: if inCompany(companyId) && !(jobId in ['_owner', '_company'])
+            && request.resource.data.uploadedBy == myEmail() && request.resource.data.status == 'New'
+            && request.resource.data.companyId == companyId && !('expenseId' in request.resource.data);
+          allow read: if inCompany(companyId) && !(jobId in ['_owner', '_company']) && resource.data.uploadedBy == myEmail();
+          allow update: if inCompany(companyId) && !(jobId in ['_owner', '_company']) && resource.data.uploadedBy == myEmail()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['todoId']);
+        }
+        match /subAgreements/{agreementId} {
+          allow read, write: if moneyTeam(companyId);
+          // The signing link: whoever holds it can open that one agreement and sign or decline it once.
+          // The list stays closed, and nothing but the signature can change.
+          allow get: if inCompany(companyId);
+          allow update: if inCompany(companyId) && resource.data.status == 'pending'
+            && request.resource.data.status in ['signed', 'declined']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'signedByName', 'signatureDataUrl', 'signerIp', 'signedAt', 'signedAtMs', 'lastPortalToken', 'declineReason']);
+        }
         match /changeorders/{coId} {
-          allow read: if inCompany(companyId) && hasFullAccess() || request.auth == null;
-          allow write: if inCompany(companyId) && hasFullAccess();
+          allow read: if moneyTeam(companyId) || request.auth == null;
+          allow write: if moneyTeam(companyId);
+          // Team Leads, Superintendents and Sales can send one in for the office to price.
+          allow create: if inCompany(companyId) && myRole() in ['Team Lead', 'Superintendent', 'Sales']
+            && request.resource.data.status == 'Submitted' && request.resource.data.createdBy == myEmail()
+            && request.resource.data.companyId == companyId && !('invoiceId' in request.resource.data);
           // SEC_PORTAL_LOCK_V1: customer can view, approve (sign) or decline -- no price/scope edits.
           allow update: if request.auth == null
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt', 'lastPortalToken', 'status', 'signedByName', 'signatureDataUrl', 'respondedAt', 'declineReason'])
@@ -448,7 +473,7 @@ service cloud.firestore {
           // MONEY_LOCK_V1: rules add up, so this open one must leave the money records
           // out or it undoes the stricter rules above.
           allow read, write: if !(jobId in ['_owner', '_company']) && inCompany(companyId)
-            && !(subcollection in ['invoices', 'subcontractorPayments']);
+            && !(subcollection in ['invoices', 'subcontractorPayments', 'expenses', 'receipts', 'changeorders', 'changeOrders', 'subAgreements']);
           // SEC_PORTAL_LOCK_V1 (12/7/26): anonymous portal visitors can read only
           // the timeline (phases), activity (logs) and messages, and can only ADD
           // a log entry or a customer message. They can no longer write to
