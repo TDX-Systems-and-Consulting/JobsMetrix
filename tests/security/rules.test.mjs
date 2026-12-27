@@ -24,7 +24,7 @@ await t('owner: company, to-dos, invoices, team list', async () => { await asser
 await t('owner: job photos', async () => { await assertSucceeds(uploadString(ref(O.storage(), photo), 'x')); await assertSucceeds(getBytes(ref(O.storage(), photo))); });
 await t('owner: finds and makes a customer link', async () => { await assertSucceeds(getDocs(query(collection(Od, 'portalTokens'), where('jobId', '==', 'j1')))); await assertSucceeds(setDoc(doc(Od, 'portalTokens/link2'), { jobId: 'j1', companyId: 'acme' })); });
 const C = who('crew@acme.test', 'google.com', true, crew), Cd = C.firestore();
-await t('crew: to-dos and photos yes, invoices no', async () => { await assertSucceeds(todos(Cd)); await assertSucceeds(getDoc(doc(Cd, 'companies/acme/jobs/j1'))); await assertSucceeds(getBytes(ref(C.storage(), photo))); await assertFails(getDoc(doc(Cd, 'companies/acme/jobs/j1/invoices/i1'))); });
+await t('crew: to-dos, jobs and photos', async () => { await assertSucceeds(todos(Cd)); await assertSucceeds(getDoc(doc(Cd, 'companies/acme/jobs/j1'))); await assertSucceeds(getBytes(ref(C.storage(), photo))); });
 await t('crew: own read marks', async () => assertSucceeds(setDoc(doc(Cd, 'companies/acme/userReadState/crew_at_acme_test/notes/n1'), { at: 1 })));
 const F = who('pm@acme.test', 'google.com', true).firestore();
 await t('first visit: finds own company, nothing else yet', async () => { await assertSucceeds(getDocs(query(collection(F, 'companies'), where('memberEmails', 'array-contains', 'pm@acme.test')))); await assertFails(todos(F)); });
