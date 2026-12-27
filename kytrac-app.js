@@ -2040,6 +2040,7 @@ function conRenderStats() {
         })).catch(() => {})
     );
     Promise.all(coPromises).then(() => {
+      if (!canOpenMoneyRecords()) return; // MONEY_LOCK_V2: don't show or save a made-up 0
       const coColor = unprocessed === 0 ? '#1dbb87' : unprocessed <= 2 ? '#f59e0b' : '#ef5350';
       setTile('statUnprocessedCO', 'statUnprocessedCOTile', unprocessed, coColor);
       setNavBadge('navCOBadge', unprocessed);
@@ -4085,7 +4086,7 @@ function openJobDetail(jobId, defaultTab) {
   // too, so this isn't the only line of defense, just avoids a dead
   // button sitting in the nav for everyone else.
   const subsTabBtn = document.querySelector('#jobDetailModal .con-subtab[onclick*="\'subs\'"]');
-  if (subsTabBtn) subsTabBtn.style.display = canViewJobMoney() ? '' : 'none';
+  if (subsTabBtn) subsTabBtn.style.display = canViewJobMoney() || hasPermission('subs') ? '' : 'none';
 
   // Change Orders button — Team Lead's level and above only (carries $
   // deltas, same reasoning as Financials/Subs).
@@ -7293,6 +7294,7 @@ window.canOpenMoneyRecords = canOpenMoneyRecords;
 function canViewJobMoney() {
   if (currentUserTeamData?.fullAccessOverride) return true;
   if (currentUserRole === 'Owner') return true;
+  if (!canOpenMoneyRecords()) return false; // MONEY_LOCK_V2: half the numbers would be missing
   return hasPermission('costing') || hasPermission('invoicing') || hasPermission('subs');
 }
 
@@ -7341,7 +7343,7 @@ function switchDetailTab(tab, btn) {
     tab = 'dashboard';
     btn = document.querySelector('#jobDetailModal .con-subtab');
   }
-  if (tab === 'subs' && !canViewJobMoney()) {
+  if (tab === 'subs' && !canViewJobMoney() && !hasPermission('subs')) {
     tab = 'dashboard';
     btn = document.querySelector('#jobDetailModal .con-subtab');
   }
@@ -8671,6 +8673,7 @@ window.markAllMessagesRead = markAllMessagesRead;
 async function loadGlobalChangeOrders() {
   const el = document.getElementById('globalCOList');
   if (!el || !conDb) return;
+  if (!canOpenMoneyRecords()) { el.innerHTML = '<div style="text-align:center;padding:32px;color:var(--muted)">Change orders are handled by the office. Send a new one from the job\'s Change Orders tab.</div>'; return; }
   el.innerHTML = '<div class="small muted" style="text-align:center;padding:32px">Loading…</div>';
 
   const allCOs = [];
@@ -9214,6 +9217,7 @@ let conEditingCOId = null;
 
 function conLoadCOs(jobId) {
   if (!conDb) return;
+  if (!canOpenMoneyRecords()) { conCOs = []; renderCOList(); return; } // MONEY_LOCK_V2
   coll('jobs').doc(jobId).collection('changeorders')
     .orderBy('date', 'desc').onSnapshot(snap => {
       conCOs = [];
@@ -9269,7 +9273,7 @@ function renderCOList() {
   const el = document.getElementById('coList');
   const sumEl = document.getElementById('coSummaryLine');
   if (!el) return;
-  if (!conCOs.length) { el.innerHTML = '<p class="muted">No change orders yet.</p>'; if(sumEl)sumEl.textContent=''; return; }
+  if (!conCOs.length) { el.innerHTML = canOpenMoneyRecords() ? '<p class="muted">No change orders yet.</p>' : '<p class="muted">Tap + New CO to send one in. The office prices it and works it out with the customer.</p>'; if(sumEl)sumEl.textContent=''; return; }
 
   const approvedTotal = conCOs.filter(c => ['Customer Approved','Invoiced','Paid'].includes(normalizeCOStatus(c.status))).reduce((s, c) => s + Number(c.amount || 0), 0);
   const pendingTotal = conCOs.filter(c => ['Submitted','Priced'].includes(normalizeCOStatus(c.status))).reduce((s, c) => s + Number(c.amount || 0), 0);
@@ -9666,12 +9670,13 @@ function saveCO() {
       .then(() => { kClose('addCOModal'); switchDetailTab('changeorders', null); })
       .catch(e => alert('Error: ' + e.message));
   } else {
-    data.coNumber = 'CO-' + String(conCOs.length + 1).padStart(3, '0');
+    if (canOpenMoneyRecords()) data.coNumber = 'CO-' + String(conCOs.length + 1).padStart(3, '0'); // else the server numbers it (coNumberAssign)
     data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
     data.createdBy = conCurrentUser ? conCurrentUser.email : 'unknown';
     col.add({...data, companyId: currentCompanyId})
       .then(ref => {
         kClose('addCOModal');
+        if (!canOpenMoneyRecords()) alert('Sent to the office. They\'ll price it and take it from there.');
         switchDetailTab('changeorders', null);
         // Auto-create To-Do for Owner and Team Lead, refresh CO badge
         autoCreateCOTodo(conCurrentJobId, ref.id, title, total);
@@ -15238,6 +15243,7 @@ function buildSubAgreementText(sub, job, co, scopeExhibit) {
 
 async function sendSubAgreement(jobId, subId) {
   if (!conDb || !jobId || !subId) return;
+  if (!canOpenMoneyRecords()) { alert('The office sends subcontractor agreements. Ask an Owner or the Office Manager.'); return; } // MONEY_LOCK_V2
 
   const job = conJobs.find(j => j.id === jobId);
   if (!job) { alert('Job not found.'); return; }
@@ -27948,11 +27954,15 @@ function loadJobReceipts(jobId) {
   const list = document.getElementById('rcList');
   if (list) list.innerHTML = '<div class="small muted">Loading receipts…</div>';
   rcResetForm();
-  _rcUnsub = coll('jobs').doc(jobId).collection('receipts').orderBy('createdAt', 'desc')
+  // MONEY_LOCK_V2: the office sees every receipt; everyone else sees the ones they handed in.
+  const rcCol = coll('jobs').doc(jobId).collection('receipts');
+  const rcMine = !canOpenMoneyRecords();
+  _rcUnsub = (rcMine ? rcCol.where('uploadedBy', '==', conCurrentUser?.email || '') : rcCol.orderBy('createdAt', 'desc'))
     .onSnapshot(snap => {
       if (jobId !== conCurrentJobId) return;
       _rcReceipts = [];
       snap.forEach(d => _rcReceipts.push({ id: d.id, ...d.data() }));
+      if (rcMine) _rcReceipts.sort((a, b) => (b.createdAt?.toMillis ? b.createdAt.toMillis() : 9e15) - (a.createdAt?.toMillis ? a.createdAt.toMillis() : 9e15));
       renderJobReceipts();
     }, e => { if (list) list.innerHTML = '<div class="small muted">Could not load receipts: ' + esc(e.message) + '</div>'; });
 }
@@ -28078,7 +28088,7 @@ function renderJobReceipts() {
   if (sum) sum.textContent = _rcReceipts.length
     ? `${_rcReceipts.length} receipt${_rcReceipts.length === 1 ? '' : 's'} · ${rcMoney(_rcReceipts.reduce((s, r) => s + (r.amount || 0), 0))} total · ${open.length} waiting on review`
     : '';
-  if (!_rcReceipts.length) { list.innerHTML = '<div class="small muted">No receipts uploaded for this job yet.</div>'; return; }
+  if (!_rcReceipts.length) { list.innerHTML = canOpenMoneyRecords() ? '<div class="small muted">No receipts uploaded for this job yet.</div>' : '<div class="small muted">You haven\'t handed in any receipts on this job yet.</div>'; return; }
   const manage = rcCanManage();
   const badge = s => {
     const c = { New: '#f59e0b', Logged: '#3b82f6', Reimbursed: '#1dbb87', Reconciled: '#1dbb87', Return: '#1dbb87' }[s] || '#8ea3c8';

@@ -2511,6 +2511,17 @@ async function autoEmailInvoice(companyId, jobId, invoiceId, xeroOnlineUrl, opts
 }
 function invNum0(id) { return '#' + String(id || '').slice(-6).toUpperCase(); }
 
+// MONEY_LOCK_V2: crew can send in a change order but can't see the others, so the
+// server gives it the next number.
+exports.coNumberAssign = functions.firestore
+  .document('companies/{companyId}/jobs/{jobId}/changeorders/{coId}')
+  .onCreate(async (snap) => {
+    if ((snap.data() || {}).coNumber) return null;
+    const all = await snap.ref.parent.get(); let top = 0;
+    all.forEach((d) => { const m = String(d.data().coNumber || '').match(/^CO-(\d+)$/); if (m) top = Math.max(top, Number(m[1])); });
+    return snap.ref.update({ coNumber: 'CO-' + String(Math.max(top, all.size - 1) + 1).padStart(3, '0') });
+  });
+
 exports.changeOrderAutoInvoice = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'GMAIL_SERVICE_ACCOUNT_KEY', 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'], timeoutSeconds: 180 }).firestore
   .document('companies/{companyId}/jobs/{jobId}/changeorders/{coId}')
   .onWrite(async (change, context) => {
