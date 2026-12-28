@@ -443,9 +443,46 @@ function renderCust() {
   const q = $('custSearch').value.trim().toLowerCase();
   const rows = custCache.filter(c => !q || (c.name + ' ' + c.email + ' ' + c.lastAddress).toLowerCase().includes(q));
   $('custList').innerHTML = rows.length ? '<p class="mid">' + rows.length + ' customer' + (rows.length === 1 ? '' : 's') + '</p><table>' + rows.map(c => '<tr><td><b>' + esc(c.name || '(no name)') + '</b>' + (c.bidRequested ? ' <span class="np">bid requested</span>' : '') + '<div class="desc">' + esc(c.email) + (c.phone ? ' · ' + esc(c.phone) : '') + (c.marketingOk ? '' : ' · no emails') + '</div>'
-    + (c.lastAddress ? '<div class="desc">' + esc(c.lastAddress) + '</div>' : '') + '</td><td class="n">' + (c.quoteCount ? usd(c.lastLow) + '–' + usd(c.lastHigh) + '<div class="desc">' + c.quoteCount + ' estimate' + (c.quoteCount === 1 ? '' : 's') + '</div>' : '<span class="desc">no estimate yet</span>') + '<div class="desc">joined ' + new Date(c.createdMs).toLocaleDateString() + '</div></td></tr>').join('') + '</table>' : '<p class="mid">No customers yet.</p>';
+    + (c.lastAddress ? '<div class="desc">' + esc(c.lastAddress) + '</div>' : '') + (c.quoteCount ? '<button type="button" class="small" style="margin-top:6px" data-price="' + esc(c.email) + '">See pricing</button><div id="pr_' + esc(c.email).replace(/[^a-z0-9]/gi, '_') + '"></div>' : '') + '</td><td class="n">' + (c.quoteCount ? usd(c.lastLow) + '–' + usd(c.lastHigh) + '<div class="desc">' + c.quoteCount + ' estimate' + (c.quoteCount === 1 ? '' : 's') + '</div>' : '<span class="desc">no estimate yet</span>') + '<div class="desc">joined ' + new Date(c.createdMs).toLocaleDateString() + '</div></td></tr>').join('') + '</table>' : '<p class="mid">No customers yet.</p>';
 }
 $('custSearch').addEventListener('input', renderCust);
+// HIPSHOT_DETAIL_V1: every line of a customer's Hipshot, and the same answers on Jason's current rates.
+let prCache = {};
+$('custList').addEventListener('click', async e => {
+  const op = e.target.closest('[data-openq]'); if (op) { openQuote(op.dataset.openq); return; }
+  const b = e.target.closest('[data-price]'); if (!b) return;
+  const em = b.dataset.price, box = $('pr_' + em.replace(/[^a-z0-9]/gi, '_'));
+  if (box.innerHTML) { box.innerHTML = ''; b.textContent = 'See pricing'; return; }
+  box.innerHTML = '<p class="mid">Loading…</p>';
+  try {
+    const r = await fetch('https://us-central1-kytrac-72d91.cloudfunctions.net/hipshotQuoteDetail?email=' + encodeURIComponent(em), { headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken() } });
+    const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Could not load');
+    b.textContent = 'Hide pricing';
+    const rng = (l, h) => l === h ? usd(l) : usd(l) + '–' + usd(h);
+    box.innerHTML = d.quotes.map(q => { prCache[q.id] = Object.assign({ email: em }, q);
+      const jl = {}; (q.jason ? q.jason.sections : []).forEach(x => x.lines.forEach((l, i) => { jl[x.name + '|' + i] = l; }));
+      return '<div style="border-top:1px solid #ddd;margin-top:8px;padding-top:8px"><b>' + esc(q.address || '(no address)') + '</b> <span class="desc">' + new Date(q.createdMs).toLocaleString() + '</span>'
+        + '<div>Customer saw <b>' + rng(q.savedLow, q.savedHigh) + '</b>' + (q.jason ? ' · on your current rates: <b>' + rng(q.jason.low, q.jason.high) + '</b>' : '') + '</div>'
+        + '<table style="margin-top:6px"><tr><th style="text-align:left">Line</th><th class="n">Customer page</th>' + (q.jason ? '<th class="n">Your rates</th>' : '') + '</tr>'
+        + q.sections.map(x => '<tr><td colspan="3" style="padding-top:6px"><b>' + esc(x.name) + '</b> <span class="desc">section ' + rng(x.low, x.high) + '</span></td></tr>'
+          + x.lines.map((l, i) => { const k = (J.KINDS[l.kind] || {}).name || l.kind, j = jl[x.name + '|' + i], diff = j && (j.low !== l.low || j.high !== l.high);
+            return '<tr><td>' + esc(l.label || k) + (l.times > 1 ? ' ×' + l.times : '') + '<div class="desc">' + esc(l.scope || '') + '</div></td><td class="n">' + rng(l.low, l.high) + '</td>'
+              + (q.jason ? '<td class="n"' + (diff ? ' style="color:#b45309;font-weight:700"' : '') + '>' + (j ? rng(j.low, j.high) : '') + '</td>' : '') + '</tr>'; }).join('')).join('')
+        + '</table>' + ((q.notIncluded || []).length ? '<div class="desc">Not included: ' + esc(q.notIncluded.join('; ')) + '</div>' : '')
+        + (q.state ? '<button type="button" class="small primary" style="margin-top:6px" data-openq="' + q.id + '">Open in Hipshot to compare and adjust</button>' : '') + '</div>'; }).join('') || '<p class="mid">No estimates found.</p>';
+  } catch (err) { box.innerHTML = '<p class="warn">' + esc(err.message) + '</p>'; }
+});
+function openQuote(id) {
+  const q = prCache[id]; if (!q || !q.state) return;
+  if (D && D.dirty && !D.existing && (D.sections.some(s => s.lines.length) || D.contact.name) && !confirm('Replace this unsaved hipshot with the customer estimate?')) return;
+  const c = custCache.find(x => x.email === q.email) || {};
+  D = blank(); D.contact = { name: c.name || '', phone: c.phone || '', email: q.email, address: q.address || '' };
+  D.house = Object.assign(D.house, q.state.house || {});
+  D.sections = q.state.sections.map(x => Object.assign(newSection(x.name, x.role), x, { uid: uid(), groupText: {}, lines: (x.lines || []).map(li => Object.assign({ uid: uid(), label: '', group: '', notes: '', amountHigh: '', times: 1, opts: {}, photos: [] }, li)) }));
+  D.notes = 'Built from the customer Hipshot (' + new Date(q.createdMs).toLocaleDateString() + '), on your current rates.';
+  D.dirty = true; saveDraft(); fill();
+  msg('Loaded the customer estimate on your current rates. Nothing is saved unless you tap Save.');
+}
 $('copyEmails').onclick = async () => { const list = custCache.filter(c => c.marketingOk).map(c => c.email).join(', '); try { await navigator.clipboard.writeText(list); $('copyEmails').textContent = 'Copied ' + custCache.filter(c => c.marketingOk).length; } catch (_) { prompt('Copy these emails:', list); } setTimeout(() => $('copyEmails').textContent = 'Copy emails', 2000); };
 $('csv').onclick = () => {
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';

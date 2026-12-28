@@ -7268,6 +7268,35 @@ exports.hipshotCustomerList = functions.runWith({ maxInstances: 3 }).https.onReq
     return res.status(200).json({ ok: true, customers: docs.map(d => ({ name: d.name || '', email: d.email || '', phone: d.phone || '', createdMs: d.createdMs || 0, lastSeenMs: d.lastSeenMs || 0, quoteCount: d.quoteCount || 0, lastLow: d.lastLow || 0, lastHigh: d.lastHigh || 0, lastAddress: d.lastAddress || '', marketingOk: d.marketingOk !== false, bidRequested: !!d.bidRequested })) });
   } catch (e) { console.error('hipshotCustomerList failed:', e.message); return res.status(500).json({ error: e.message }); }
 });
+// HIPSHOT_DETAIL_V1 (Travis 12/28/26): line-by-line pricing of a customer's Hipshot for the team,
+// re-run from the saved answers, plus the same answers on Jason's current saved rates.
+exports.hipshotQuoteDetail = functions.runWith({ maxInstances: 3 }).https.onRequest(async (req, res) => {
+  hqCors(req, res); res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') return res.status(204).send('');
+  const u = teamToken(await hqUser(req)); if (!u || !u.email) return res.status(401).json({ error: 'Sign in with Google first.' });
+  try {
+    const coRef = admin.firestore().collection('companies').doc(JTXD_COMPANY_ID);
+    const co = (await coRef.get()).data() || {};
+    const me = String(u.email).toLowerCase();
+    if (!((co.memberEmails || []).map(x => String(x).toLowerCase()).includes(me) || String(co.ownerEmail || '').toLowerCase() === me)) return res.status(403).json({ error: 'JTXD team only.' });
+    const email = String(req.query.email || '').toLowerCase().slice(0, 160);
+    if (!email) return res.status(400).json({ error: 'Which customer?' });
+    const rs = await coRef.collection('settings').doc('hipshotPricing').get();
+    const jasonRates = (rs.exists && rs.data().jasonRates) || null;
+    const J = require('./hipshot-jason.js');
+    const docs = (await coRef.collection('hipshotQuotes').where('email', '==', email).get()).docs
+      .sort((a, b) => (b.data().createdMs || 0) - (a.data().createdMs || 0)).slice(0, 10);
+    const lines = r => (r.sections || []).filter(x => x.low || x.high).map(x => ({ name: x.name, low: x.low, high: x.high,
+      lines: (x.lines || []).map(l => ({ label: l.label || '', kind: l.kind || '', group: l.group, scope: l.scope, times: l.times, each: l.each, eachLow: l.eachLow, total: l.total, low: l.low, high: l.high })) }));
+    const quotes = docs.map(d => { const x = d.data(); let q = null, w = null;
+      try { q = HIPSHOT_QUOTE.quote(x.answers || {}); } catch (e) {}
+      try { if (q && jasonRates) w = J.hipshot(q.state, jasonRates); } catch (e) {}
+      return { id: d.id, createdMs: x.createdMs || 0, address: x.address || '', savedLow: x.low, savedHigh: x.high,
+        low: q ? q.low : null, high: q ? q.high : null, sections: q ? lines(q.result) : [], review: q ? q.review : [], notIncluded: q ? q.notIncluded : [],
+        state: q ? q.state : null, jason: w ? { low: w.low, high: w.high, sections: lines(w) } : null }; });
+    return res.status(200).json({ ok: true, hasJasonRates: !!jasonRates, quotes });
+  } catch (e) { console.error('hipshotQuoteDetail failed:', e.message); return res.status(500).json({ error: e.message }); }
+});
 exports.hipshotQuote = functions.runWith({ maxInstances: 5 }).https.onRequest(async (req, res) => {
   hqCors(req, res); res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).send('');
