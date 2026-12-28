@@ -29,7 +29,8 @@
     appliances: 5000,
     bath: { C: [7000, 8000], M: [9000, 12000], H: [12000, 18000] },
     halfBath: { C: [3000, 4000], M: [4000, 5000], H: [5000, 6000] }, // Travis 12/28/26
-    bathPart: { toilet: 400, vanityC: 500, vanityM: 800, floor: 500, surround: 3000, surroundCeiling: 4000, mirror: 0, light: 0, roundTo: 1000 }, // mirror/light: 0 until Jason sets a price
+    lighting: { C: 5000, M: 5000, H: 7500 }, // Jason 12/28/26: lighting + mirrors, whole house
+    bathPart: { toilet: 400, vanityC: 500, vanityM: 800, floor: 500, surround: 3000, surroundCeiling: 4000, mirror: 0, light: 0, roundTo: 1000 }, // mirrors and lights are in the whole-house Lighting & mirrors line
     paintFloor: { min: 8000, minSqft: 1000, step: 1000, perSqft: 100, plateau: 16000, plateauEnd: 2000 },
     hardwoodPer1000: 2000,
     roof: { standard: [10000, 10000], complex: [15000, 20000] },
@@ -93,6 +94,10 @@
       const g = GRADE[o.grade] ? o.grade : 'C', guide = (R.halfBath || DEFAULT_RATES.halfBath)[g];
       const what = { C: 'half bathroom renovation, contractor-grade finishes', M: 'half bathroom renovation, midgrade finishes', H: 'half bathroom renovation, higher-end finishes' }[g];
       return { amount: guide[1], guide, scope: what, single: true };
+    } },
+    lighting: { name: 'Lighting & mirrors', group: 'Interior', calc(o, h, R) {
+      const g = GRADE[o.grade] ? o.grade : 'C';
+      return { amount: num((R.lighting || DEFAULT_RATES.lighting)[g]), scope: 'new light fixtures and mirrors' };
     } },
     bathPart: { name: 'Bathroom updates', group: 'Interior', calc(o, h, R) {
       const p = R.bathPart; let a = 0; const bits = [];

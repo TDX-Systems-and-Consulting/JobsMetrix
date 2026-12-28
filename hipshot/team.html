@@ -96,7 +96,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-<script src="jason.js?v=202612281355"></script>
+<script src="jason.js?v=202612281400"></script>
 <script>
 firebase.initializeApp({ apiKey: 'AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ', authDomain: 'kytrac-72d91.firebaseapp.com', projectId: 'kytrac-72d91', storageBucket: 'kytrac-72d91.firebasestorage.app' });
 const db = firebase.firestore(), auth = firebase.auth(), storage = firebase.storage(), CID = 'mtOiSAzppjVbxKdHRJBH';
@@ -165,7 +165,7 @@ $('addLead').onclick = () => { D.sections[0].lines.push(newLine('lead')); touch(
 
 // ── Sections and lines ───────────────────────────────────────────────
 const ADD = [
-  ['Interior', ['paint', 'floor', 'kitchen', 'bath', 'halfBath', 'bathPart', 'drywall', 'cleanout', 'lead']],
+  ['Interior', ['paint', 'floor', 'kitchen', 'bath', 'halfBath', 'bathPart', 'lighting', 'drywall', 'cleanout', 'lead']],
   ['Mechanical', ['hvac', 'waterHeater', 'panel', 'rewire', 'stack']],
   ['Exterior', ['roof', 'lateral', 'foundation']],
 ];
@@ -173,7 +173,7 @@ const ADD_UNIT = ['unitAllow', 'paint', 'floor', 'kitchen', 'bath', 'halfBath', 
 function newLine(kind, sec) {
   const k = J.KINDS[kind];
   const opts = kind === 'kitchen' ? { grade: 'C', cabinets: '', counter: 'laminate', laminate: '', counterSqft: '', backsplash: false, appliances: true, repaint: false }
-    : kind === 'bath' || kind === 'halfBath' ? { grade: 'C' } : kind === 'bathPart' ? { toilet: true, vanity: 'C', floor: true, mirror: false, light: false, surround: '' }
+    : kind === 'bath' || kind === 'halfBath' || kind === 'lighting' ? { grade: 'C' } : kind === 'bathPart' ? { toilet: true, vanity: 'C', floor: true, mirror: false, light: false, surround: '' }
     : kind === 'roof' ? { type: 'standard' } : kind === 'hvac' ? { what: 'both' } : {};
   return { uid: uid(), kind, label: kind === 'custom' ? '' : k.name, group: sec && sec.role === 'unit' ? 'Unit' : k.group, opts, amount: '', amountHigh: '', times: 1, scope: '', notes: '', photos: [] };
 }
@@ -192,6 +192,7 @@ function optsHtml(l) {
       + cb(o, 'backsplash', 'Backsplash') + cb(o, 'appliances', 'Appliances $5K');
     case 'bath': return '<label class="f">Grade' + sel(o, 'grade', [['C', 'Contractor $7-8K'], ['M', 'Midgrade, tile surround $9-12K'], ['H', 'Higher-end, tile floor + walls $12-18K']]) + '</label>';
     case 'halfBath': return '<label class="f">Grade' + sel(o, 'grade', [['C', 'Contractor $3-4K'], ['M', 'Midgrade $4-5K'], ['H', 'Higher-end $5-6K']]) + '</label>';
+    case 'lighting': return '<label class="f">Grade' + sel(o, 'grade', [['C', 'Contractor $5K'], ['M', 'Midgrade $5K'], ['H', 'Higher-end $7.5K']]) + '</label>';
     case 'bathPart': return cb(o, 'toilet', 'Toilet $400') + '<label class="f">Vanity' + sel(o, 'vanity', [['', 'None'], ['C', 'Contractor $500'], ['M', 'Midgrade $800']]) + '</label>' + cb(o, 'floor', 'Flooring') + '<label class="f">Tile surround' + sel(o, 'surround', [['', 'None'], ['std', 'New surround $3K'], ['ceiling', 'To the ceiling $4K']]) + '</label>' + cb(o, 'mirror', 'Mirror') + cb(o, 'light', 'Light fixture');
     case 'unitAllow': return '<label class="f" style="flex:2">What the investor reads<input data-f="scope" value="' + esc(l.scope) + '" placeholder="e.g. full kitchen, bathroom and flooring renovation allowance"></label>';
     case 'roof': return '<label class="f">Roof' + sel(o, 'type', [['standard', 'Standard peaked $10K'], ['complex', 'Flat or multilevel $15-20K']]) + '</label>';

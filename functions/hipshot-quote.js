@@ -156,8 +156,8 @@ function buildState(raw) {
     if (a.fullBathReno) add({ kind: 'bath', opts: { grade: a.finish }, times: a.fullBathReno });
     if (a.bathUpdate) add({ kind: 'bathPart', opts: { toilet: true, vanity: a.finish === 'C' ? 'C' : 'M', floor: true }, times: a.bathUpdate });
     if (a.halfBathReno) add({ kind: 'halfBath', opts: { grade: a.finish }, times: a.halfBathReno });
-    if (a.halfBathUpdate) add({ kind: 'bathPart', label: 'Half bath updates', opts: { toilet: true, vanity: a.finish === 'C' ? 'C' : 'M', floor: true, mirror: true, light: true }, times: a.halfBathUpdate });
-    if (a.lighting) add(c('Lighting', lighting(a, a.sqft), 'Interior', 'lighting'));
+    if (a.halfBathUpdate) add({ kind: 'bathPart', label: 'Half bath updates', opts: { toilet: true, vanity: a.finish === 'C' ? 'C' : 'M', floor: true }, times: a.halfBathUpdate });
+    if (a.lighting) add({ kind: 'lighting', opts: { grade: a.finish } }); // Jason 12/28/26: $5K low/mid, $7.5K high, covers mirrors
     if (a.doors) add(c('Doors', PROVISIONAL.doorsPerUnit, 'Interior', 'new doors'));
     basementLines(a, add);
     if (a.openWalls) add(c('Open walls', PROVISIONAL.openWallEach * a.openWalls, 'Interior', 'opening ' + (a.openWalls > 1 ? a.openWalls + ' walls' : 'a wall') + ' to improve the layout'));
