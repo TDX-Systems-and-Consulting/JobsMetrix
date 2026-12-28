@@ -812,6 +812,11 @@
       .est-kpi { overflow: hidden; padding: 5px 8px; }
       .est-kpi-val { font-size: .88rem; overflow-wrap: break-word; word-break: break-word; }
     }
+    /* EST_LANDSCAPE_V1: a big phone turned sideways is wider than 900px but very
+       short, so the pinned estimate header filled the screen. Let it scroll away. */
+    @media (max-height: 600px) {
+      .est-sticky-header { position: static !important; box-shadow: none !important; }
+    }
     @media (max-width: 500px) {
       .kt-topbar { padding: 0 14px; }
       .kt-page { padding: 14px; }
@@ -4421,9 +4426,9 @@
 
 <!-- ── Add Change Order Modal ── -->
   <div id="addCOModal" class="modal-overlay">
-    <div class="modal-box" style="max-width:640px">
+    <div class="modal-box" style="max-width:760px">
       <div class="modal-head"><h3 style="margin:0" id="coModalTitle">New Change Order</h3><button class="btn" onclick="kClose('addCOModal')">Close</button></div>
-      <div class="modal-body">
+      <div class="modal-body" style="padding:16px 22px">
         <div class="form-grid">
           <input type="hidden" id="coId" />
           <div class="full"><label class="small muted">Title *</label><input id="coTitle" placeholder="e.g. Owner-directed drywall upgrade" /></div>
@@ -4456,7 +4461,7 @@
             <div id="coCatalogResults" style="margin-top:8px;max-height:220px;overflow-y:auto"></div>
             <div class="small muted" style="margin-top:6px;font-size:.7rem">Picking a result with both a materials and labor price adds both lines automatically.</div>
           </div>
-          <div class="small muted" style="font-size:.7rem;margin-bottom:4px">↔️ Swipe left/right to see Qty, Type, Cost &amp; Price</div>
+          <div class="small muted" style="font-size:.7rem;margin-bottom:4px">Type your cost and the price fills in with your markup. On a phone, swipe left/right to see every column.</div>
           <!-- Line items are a fixed-width grid (real dollar-figure
                columns need a real minimum width to stay readable/
                editable) that's wider than a phone screen -- this scrolls
@@ -5434,7 +5439,7 @@
 <div class="photo-queue-badge" style="display:none;position:fixed;bottom:18px;right:18px;z-index:9999;background:#d97706;color:#fff;border-radius:999px;padding:8px 16px;font-size:.8rem;font-weight:700;box-shadow:var(--shadow);align-items:center;gap:6px"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="kytrac-app.js?v=202612281100"></script>
+<script src="kytrac-app.js?v=202612281130"></script>
 <script src="rooms.js?v=202612281115"></script>
 <script src="kytlead.js?v=202612271950"></script>
 <script src="senior.js?v=202612121911"></script>

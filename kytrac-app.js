@@ -9392,6 +9392,45 @@ function renderCOList() {
 
 let _coLineItems = [];
 
+// CO_MARKUP_V1 (Travis 12/28/26): type a cost and the price fills itself in, using the
+// same Settings markups the estimate and catalog use. Each line shows its markup and can
+// be changed. line._keep = a price that was set by hand with no cost, or already agreed
+// with the customer: a cost typed later never moves it.
+const CO_COST_TYPES = ['Labor', 'Materials', 'Subcontractor', 'Equipment', 'Permits & Fees', 'Overhead', 'Other'];
+const CO_AGREED = ['Customer Approved', 'Invoiced', 'Paid'];
+const coNum = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+function coMarkup(item) { // the markup % a line carries now
+  if (item.markup !== undefined && item.markup !== '' && isFinite(item.markup)) return Number(item.markup);
+  if (coNum(item.unitCost) > 0 && coNum(item.unitPrice) > 0) return Math.round((item.unitPrice / item.unitCost - 1) * 10000) / 100;
+  return getDefaultMarkupForCostType(item.costType || 'Materials');
+}
+function coLineEdit(item, field, value) {
+  if (field === 'unitPrice') {
+    item.unitPrice = coNum(value);
+    item._keep = item.unitPrice > 0 && !(coNum(item.unitCost) > 0);
+    delete item.markup;
+    if (coNum(item.unitCost) > 0 && item.unitPrice > 0) item.markup = coMarkup(item);
+    return item;
+  }
+  if (field === 'unitCost') { if (!item._keep) item.markup = coMarkup(item); item.unitCost = coNum(value); }
+  if (field === 'costType') { item.costType = value; if (!item._keep) item.markup = getDefaultMarkupForCostType(value); }
+  if (field === 'markup') { item.markup = value === '' ? 0 : coNum(value); item._keep = false; }
+  if (item._keep) { delete item.markup; if (coNum(item.unitCost) > 0) item.markup = coMarkup(item); return item; }
+  if (coNum(item.unitCost) > 0 || field === 'unitCost') item.unitPrice = Math.round(coNum(item.unitCost) * (1 + coMarkup(item) / 100) * 1000) / 1000;
+  return item;
+}
+function coLineInput(i, field, el) {
+  const item = _coLineItems[i]; if (!item) return;
+  coLineEdit(item, field, el.value);
+  const row = el.closest('[data-coline]');
+  if (row) for (const [f, v] of [['markup', coMarkup(item)], ['unitPrice', item.unitPrice || 0]]) {
+    const box = row.querySelector(`[data-cof="${f}"]`);
+    if (box && box !== el) box.value = v;
+  }
+  calcCOTotal();
+}
+window.coLineInput = coLineInput;
+
 function renderCOLineItems() {
   const container = document.getElementById('coLineItemsContainer');
   if (!container) return;
@@ -9400,22 +9439,22 @@ function renderCOLineItems() {
   if (!_coLineItems.length) {
     container.innerHTML = '<div class="small muted" style="padding:10px 0;font-style:italic">No line items yet.</div>';
   } else {
-    container.innerHTML = _coLineItems.map((item, i) => `
-      <div style="display:grid;grid-template-columns:2fr 55px 60px 90px 80px 80px 22px;gap:6px;align-items:center;margin-bottom:6px;min-width:600px">
-        <input value="${esc(item.desc||'')}" placeholder="Description" style="font-size:.8rem;padding:6px;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)"
-          onchange="_coLineItems[${i}].desc=this.value" />
-        <input type="number" value="${item.qty||1}" min="0" step="any" style="font-size:.8rem;padding:6px;text-align:right;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)"
-          onchange="_coLineItems[${i}].qty=parseFloat(this.value)||1;calcCOTotal()" />
-        <input value="${esc(item.unit||'ea')}" placeholder="unit" style="font-size:.8rem;padding:6px;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)"
-          onchange="_coLineItems[${i}].unit=this.value" />
-        <input value="${esc(item.costType||'Materials')}" placeholder="type" style="font-size:.8rem;padding:6px;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)"
-          onchange="_coLineItems[${i}].costType=this.value" />
-        <input type="number" value="${item.unitCost||0}" min="0" step="0.01" style="font-size:.8rem;padding:6px;text-align:right;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)" ${canPrice?'':'disabled title="Owner/PM only"'}
-          onchange="_coLineItems[${i}].unitCost=parseFloat(this.value)||0;calcCOTotal()" />
-        <input type="number" value="${item.unitPrice||0}" min="0" step="0.01" style="font-size:.8rem;padding:6px;text-align:right;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)" ${canPrice?'':'disabled title="Owner/PM only"'}
-          onchange="_coLineItems[${i}].unitPrice=parseFloat(this.value)||0;calcCOTotal()" />
-        <button onclick="_coLineItems.splice(${i},1);renderCOLineItems();calcCOTotal()" style="background:none;border:none;color:#ef5350;cursor:pointer;font-size:1rem;padding:0">✕</button>
-      </div>`).join('');
+    const box = 'font-size:.8rem;padding:6px;width:100%;box-sizing:border-box;background:var(--input-bg);border:1px solid rgba(110,145,210,.15);border-radius:6px;color:var(--text)';
+    const num = box + ';text-align:right', lock = canPrice ? '' : 'disabled title="Owner/PM only"';
+    const grid = 'display:grid;grid-template-columns:minmax(150px,2fr) 55px 55px 110px 78px 68px 82px 22px;gap:6px;align-items:center;min-width:680px';
+    container.innerHTML = `<div class="small muted" style="${grid};font-size:.68rem;margin-bottom:4px"><span>Description</span><span style="text-align:right">Qty</span><span>Unit</span><span>Type</span><span style="text-align:right">Cost</span><span style="text-align:right">Markup %</span><span style="text-align:right">Price</span><span></span></div>` + _coLineItems.map((item, i) => {
+      const type = item.costType || 'Materials', types = CO_COST_TYPES.includes(type) ? CO_COST_TYPES : [type, ...CO_COST_TYPES];
+      return `
+      <div data-coline="${i}" style="${grid};margin-bottom:6px">
+        <input value="${esc(item.desc||'')}" placeholder="Description" aria-label="Description" style="${box}" oninput="_coLineItems[${i}].desc=this.value" />
+        <input type="number" value="${item.qty||1}" min="0" step="any" aria-label="Quantity" style="${num}" oninput="_coLineItems[${i}].qty=parseFloat(this.value)||1;calcCOTotal()" />
+        <input value="${esc(item.unit||'ea')}" placeholder="unit" aria-label="Unit" style="${box}" oninput="_coLineItems[${i}].unit=this.value" />
+        <select aria-label="Type" style="${box}" onchange="coLineInput(${i},'costType',this)">${types.map(t => `<option value="${esc(t)}"${t === type ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
+        <input type="number" inputmode="decimal" data-cof="unitCost" value="${item.unitCost||''}" placeholder="0" min="0" step="any" aria-label="Cost" style="${num}" ${lock} oninput="coLineInput(${i},'unitCost',this)" />
+        <input type="number" inputmode="decimal" data-cof="markup" value="${coMarkup(item)}" step="any" aria-label="Markup percent" style="${num}" ${lock} oninput="coLineInput(${i},'markup',this)" />
+        <input type="number" inputmode="decimal" data-cof="unitPrice" value="${item.unitPrice||0}" min="0" step="any" aria-label="Price" style="${num}" ${lock} oninput="coLineInput(${i},'unitPrice',this)" />
+        <button onclick="_coLineItems.splice(${i},1);renderCOLineItems();calcCOTotal()" aria-label="Remove line" style="background:none;border:none;color:#ef5350;cursor:pointer;font-size:1rem;padding:0">✕</button>
+      </div>`; }).join('');
   }
   const lockNote = document.getElementById('coPricingLockedNote');
   if (lockNote) lockNote.style.display = canPrice ? 'none' : 'block';
@@ -9672,6 +9711,7 @@ function openEditCO(id) {
   document.getElementById('coCustomerDecisionBy').value = co.customerDecisionBy || '';
   document.getElementById('deleteCOBtn').style.display = 'inline-flex';
   _coLineItems = co.lineItems ? JSON.parse(JSON.stringify(co.lineItems)) : [];
+  _coLineItems.forEach(l => { if (coNum(l.unitPrice) > 0 && (CO_AGREED.includes(status) || !(coNum(l.unitCost) > 0))) l._keep = true; });
   const catWrap2 = document.getElementById('coCatalogSearchWrap');
   if (catWrap2) catWrap2.style.display = 'none';
   document.getElementById('coCatalogSearch').value = '';
@@ -9699,7 +9739,7 @@ function saveCO() {
     title,
     date: document.getElementById('coDate').value,
     status,
-    lineItems: _coLineItems,
+    lineItems: _coLineItems.map(({ _keep, ...l }) => l),
     amount: total,
     days: parseInt(document.getElementById('coDays').value) || 0,
     reason: document.getElementById('coReason').value.trim(),
