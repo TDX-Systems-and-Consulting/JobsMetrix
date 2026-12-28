@@ -121,14 +121,15 @@
   window.addEventListener('pagehide', flushAll);
 
   const cell = 'padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums';
+  const lineText = c => c.ok ? `${N(c.floor)} floor · ${N(c.wall)} walls · ${N(c.trim)} lf` : '';
   function rowHtml(r) {
     const c = rmCalc(r);
-    const inp = (f, v, ph, label) => `<input data-rm="${f}" value="${E(v)}" placeholder="${ph}" aria-label="${label} of ${E(r.name || 'room')}" inputmode="${f === 'name' ? 'text' : 'decimal'}" autocomplete="off" style="width:100%;min-width:${f === 'name' ? 130 : 62}px;box-sizing:border-box;padding:7px 8px;font-size:.86rem;text-align:${f === 'name' ? 'left' : 'right'}">`;
+    const inp = (f, v, ph, label) => `<input data-rm="${f}" value="${E(v)}" placeholder="${ph}" aria-label="${label} of ${E(r.name || 'room')}" inputmode="${f === 'name' ? 'text' : 'decimal'}" autocomplete="off" style="width:100%;min-width:${f === 'name' ? 96 : 54}px;box-sizing:border-box;padding:7px 8px;font-size:.86rem;text-align:${f === 'name' ? 'left' : 'right'}">`;
     return `<tr data-rmrow="${E(r.id)}">
-      <td style="${cell};text-align:left">${r.fromEstimate ? `<span style="font-weight:600;white-space:normal">${E(r.name)}</span>` : inp('name', r.name, 'Room name', 'Name')}</td>
+      <td style="${cell};text-align:left">${r.fromEstimate ? `<span style="font-weight:600;white-space:normal">${E(r.name)}</span>` : inp('name', r.name, 'Room name', 'Name')}<div class="rm-phone small muted" data-out="line" style="white-space:normal;padding-top:3px">${lineText(c)}</div></td>
       <td style="${cell}">${inp('l', r.l, 'ft', 'Length')}</td><td style="${cell}">${inp('w', r.w, 'ft', 'Width')}</td>
       <td style="${cell}">${inp('h', r.h, String(RM_HEIGHT), 'Ceiling height')}</td>
-      <td style="${cell}" data-out="floor">${c.ok ? N(c.floor) : '—'}</td><td style="${cell}" data-out="wall">${c.ok ? N(c.wall) : '—'}</td><td style="${cell}" data-out="trim">${c.ok ? N(c.trim) : '—'}</td>
+      <td class="rm-wide" style="${cell}" data-out="floor">${c.ok ? N(c.floor) : '—'}</td><td class="rm-wide" style="${cell}" data-out="wall">${c.ok ? N(c.wall) : '—'}</td><td class="rm-wide" style="${cell}" data-out="trim">${c.ok ? N(c.trim) : '—'}</td>
       <td style="${cell}"><button type="button" class="btn" data-rmdel="1" title="${r.fromEstimate ? 'Not a room: hide it from this list' : 'Remove this room'}" aria-label="Remove ${E(r.name || 'room')}" style="padding:3px 8px;font-size:.74rem">✕</button></td></tr>`;
   }
   const totalText = t => t.count ? `${N(t.floor)} sq ft floor · ${N(t.wall)} sq ft walls · ${N(t.trim)} lf trim` : 'No sizes entered yet';
@@ -141,15 +142,15 @@
       const a = document.activeElement, tr = a && box.contains(a) && a.closest('[data-rmrow]');
       const keep = tr ? { id: tr.dataset.rmrow, f: a.dataset.rm, s: a.selectionStart } : null;
       _sig = sig;
-      box.innerHTML = `<div style="border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden">
+      box.innerHTML = `<style>.rm-phone{display:none}@media(max-width:700px){#roomSizes .rm-wide{display:none}#roomSizes .rm-phone{display:block}#roomSizes td,#roomSizes th{padding-left:3px!important;padding-right:3px!important}}</style><div style="border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden">
         <button type="button" onclick="rmToggle()" aria-expanded="${_open}" style="width:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:11px 14px;background:rgba(37,99,235,.08);border:0;color:var(--text);font-size:.88rem;text-align:left;cursor:pointer">
           <b>📐 Room Sizes</b><span id="rmTop" class="small muted"></span><span style="margin-left:auto">${_open ? '▲' : '▼'}</span></button>
         ${_open ? `<div style="padding:12px 14px">
           <div class="small muted" style="margin-bottom:8px;line-height:1.5">Type length and width in feet (12.5 or 12'6"). Estimate rooms show up here on their own. Walls use ${RM_HEIGHT} ft ceilings unless you change it, and doors and windows aren't taken out. You can paste rows straight from a Google Sheet.</div>
           ${_err ? `<div style="color:#ef5350;font-size:.82rem;margin-bottom:8px">${E(_err)}</div>` : ''}
-          ${_ready ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.86rem"><thead><tr>${['Room', 'Length (ft)', 'Width (ft)', 'Ceiling (ft)', 'Floor (sq ft)', 'Walls (sq ft)', 'Trim (lf)', ''].map((h, i) => `<th style="${cell};${i ? '' : 'text-align:left;'}font-size:.72rem;color:var(--muted)">${h}</th>`).join('')}</tr></thead>
+          ${_ready ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.86rem"><thead><tr>${['Room', 'Length', 'Width', 'Ceiling', 'Floor (sq ft)', 'Walls (sq ft)', 'Trim (lf)', ''].map((h, i) => `<th class="${i > 3 && i < 7 ? 'rm-wide' : ''}" style="${cell};${i ? '' : 'text-align:left;'}font-size:.72rem;color:var(--muted)">${h}</th>`).join('')}</tr></thead>
             <tbody>${shown.map(rowHtml).join('') || `<tr><td colspan="8" style="padding:14px;text-align:center;color:var(--muted)">No rooms yet. Add one below.</td></tr>`}</tbody>
-            <tfoot><tr style="font-weight:800"><td style="${cell};text-align:left" colspan="4">Whole house</td><td style="${cell}" id="rmF"></td><td style="${cell}" id="rmW"></td><td style="${cell}" id="rmT"></td><td style="${cell}"></td></tr></tfoot></table></div>
+            <tfoot><tr style="font-weight:800"><td style="${cell};text-align:left" colspan="4">Whole house<div class="rm-phone" id="rmLine" style="white-space:normal;padding-top:3px"></div></td><td class="rm-wide" style="${cell}" id="rmF"></td><td class="rm-wide" style="${cell}" id="rmW"></td><td class="rm-wide" style="${cell}" id="rmT"></td><td style="${cell}"></td></tr></tfoot></table></div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn-amber" onclick="rmAdd()" style="padding:6px 14px;font-size:.82rem">+ Add a room</button>
             ${hidden ? `<button type="button" class="btn" onclick="rmHidden()" style="padding:6px 12px;font-size:.78rem">${_showHidden ? 'Hide' : 'Show'} ${hidden} left out</button>` : ''}<span id="rmState" class="small muted" role="status"></span></div>` : '<div class="small muted">Loading…</div>'}
         </div>` : ''}</div>`;
@@ -165,9 +166,10 @@
     const all = rows();
     all.forEach(r => { const tr = box.querySelector(`[data-rmrow="${CSS.escape(r.id)}"]`); if (!tr) return; const c = rmCalc(r);
       ['floor', 'wall', 'trim'].forEach(k => { tr.querySelector(`[data-out="${k}"]`).textContent = c.ok ? N(c[k]) : '—'; });
+      tr.querySelector('[data-out="line"]').textContent = lineText(c);
       ['l', 'w', 'h'].forEach(f => { const el = tr.querySelector(`[data-rm="${f}"]`); el.style.outline = el.value.trim() && !rmParse(el.value) ? '2px solid #ef5350' : ''; }); });
     const t = rmTotals(all.filter(r => !r.hidden)), set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    set('rmTop', _ready ? totalText(t) : 'Loading…'); set('rmF', N(t.floor)); set('rmW', N(t.wall)); set('rmT', N(t.trim));
+    set('rmTop', _ready ? totalText(t) : 'Loading…'); set('rmF', N(t.floor)); set('rmW', N(t.wall)); set('rmT', N(t.trim)); set('rmLine', totalText(t));
   }
   const newId = () => 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   root.rmToggle = () => { _open = !_open; draw(); };
@@ -195,14 +197,15 @@
     const text = (e.clipboardData && e.clipboardData.getData('text')) || ''; if (!/[\t\n]/.test(text.trim())) return;
     const list = rmPaste(text); if (!list.length) return;
     e.preventDefault();
-    const here = rows(), now = Date.now();
+    const here = rows(), now = Date.now(), tr = e.target.closest('[data-rmrow]');
+    const at = tr && here.find(r => r.id === tr.dataset.rmrow); // an empty row someone pastes into takes the first room
+    let spare = at && !at.fromEstimate && !at.l && !at.w && !String(at.name).trim() ? at.id : null;
     list.forEach((p, i) => { // a pasted name that matches an estimate room fills that room in
       const hit = p.name && here.find(r => String(r.name).trim().toLowerCase() === p.name.toLowerCase() && !r.l && !r.w);
-      if (hit) { hit.l = p.l; save(hit.id, { l: String(p.l), w: String(p.w), hidden: false }, true); }
-      else save(newId(), { name: p.name || 'Room ' + (here.length + i + 1), l: String(p.l), w: String(p.w), h: '', order: now + i }, true);
+      if (hit) { hit.l = p.l; save(hit.id, { name: hit.name, l: String(p.l), w: String(p.w), hidden: false }, true); return; }
+      save(spare || newId(), { name: p.name || 'Room ' + (here.length + i + (spare ? 0 : 1)), l: String(p.l), w: String(p.w), h: '', order: now + i }, true);
+      spare = null;
     });
-    const tr = e.target.closest('[data-rmrow]'), blank = tr && _saved[tr.dataset.rmrow];
-    if (blank && !tr.dataset.rmrow.startsWith('g_') && !blank.name && !blank.l && !blank.w) { const id = tr.dataset.rmrow; delete _saved[id]; ref(_job).update({ ['rooms.' + id]: firebase.firestore.FieldValue.delete() }).catch(() => {}); }
     e.target.blur(); draw(); refreshTree();
   });
 
