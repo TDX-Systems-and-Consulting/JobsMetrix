@@ -96,7 +96,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-<script src="jason.js?v=202612281400"></script>
+<script src="jason.js?v=202612281405"></script>
 <script>
 firebase.initializeApp({ apiKey: 'AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ', authDomain: 'kytrac-72d91.firebaseapp.com', projectId: 'kytrac-72d91', storageBucket: 'kytrac-72d91.firebasestorage.app' });
 const db = firebase.firestore(), auth = firebase.auth(), storage = firebase.storage(), CID = 'mtOiSAzppjVbxKdHRJBH';
@@ -259,7 +259,9 @@ function renderTotals(s) {
 $('sections').addEventListener('click', e => {
   const t = e.target, card = t.closest('[data-sec]'); if (!card) return;
   const s = D.sections.find(x => x.uid === card.dataset.sec);
-  if (t.dataset.add) { const l = newLine(t.dataset.add, s); s.lines.push(l); touch(); renderSections(); update(); const el = document.querySelector('[data-line="' + l.uid + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+  if (t.dataset.add) { const l = newLine(t.dataset.add, s); s.lines.push(l);
+    // Jason 12/28/26: a bathroom remodel brings the Lighting & mirrors line with it (once per section).
+    if ((l.kind === 'bath' || l.kind === 'halfBath') && !s.lines.some(x => x.kind === 'lighting')) { const lt = newLine('lighting', s); lt.opts.grade = l.opts.grade || 'C'; s.lines.push(lt); } touch(); renderSections(); update(); const el = document.querySelector('[data-line="' + l.uid + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (t.dataset.del) { const { l } = findLine(t.dataset.del); if (l && (l.photos.length || l.notes) && !confirm('Remove ' + (l.label || 'this line') + ' and its notes and photos?')) return; s.lines = s.lines.filter(x => x.uid !== t.dataset.del); touch(); renderSections(); update(); return; }
   if (t.dataset.sdel) { if (s.lines.length && !confirm('Remove the section "' + s.name + '"?')) return; D.sections = D.sections.filter(x => x.uid !== s.uid); touch(); renderSections(); update(); return; }
   if (t.dataset.round !== undefined) { s.roundTo = Number(t.dataset.round); touch(); refresh(s); return; }

@@ -189,6 +189,13 @@ function buildState(raw) {
       sections.push({ uid: 'u' + i, name: 'Unit ' + (i + 1), role: 'unit', spread: 2000, roundTo: 1000, lines: ul.map(l => Object.assign({ times: 1, opts: {} }, l)) });
     }
   }
+  // Jason 12/28/26: every bathroom remodel (full or half) carries one Lighting & mirrors line per house
+  // or unit: $5K contractor/midgrade, $7.5K higher-end. It replaces any other lighting line there.
+  sections.forEach(sec => {
+    const b = sec.lines.find(l => l.kind === 'bath' || l.kind === 'halfBath'); if (!b) return;
+    sec.lines = sec.lines.filter(l => l.kind !== 'lighting' && !(l.kind === 'custom' && l.label === 'Lighting'));
+    sec.lines.push({ kind: 'lighting', group: b.group || 'Interior', opts: { grade: a.finish }, times: 1 });
+  });
   return { state: { house: { type: a.type, sqft: a.sqft, year: a.year || '', stories: a.stories }, sections: sections.map(({ hidden, ...x }) => x) }, why, review, hidden, answers: a };
 }
 
