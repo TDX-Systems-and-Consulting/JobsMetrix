@@ -174,8 +174,10 @@
   function peClose() { const m = $('peModal'); if (m) m.remove(); if (peUnsub) { peUnsub(); peUnsub = null; } }
   function peFormHtml() {
     return `<div class="small muted" style="margin-bottom:10px;line-height:1.5">Add all the photos, then talk through the job: each room, its size (like "kitchen 12 by 14"), and the work. Tap the microphone on your keyboard to talk instead of type. JobsMetrix reads the photos, answers the room questions, and prices every line from the catalog.</div>
-      <label class="btn-amber" style="display:block;text-align:center;padding:12px;cursor:pointer">Add photos<input id="peFiles" type="file" accept="image/*" multiple style="display:none" onchange="peAddFiles(this.files)"></label>
-      <div id="peCount" class="small" style="margin:6px 0 10px">No photos yet.</div>
+      <input id="peFiles" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" onchange="peAddFiles(this.files);this.value=''">
+      <button type="button" id="pePick" class="btn-amber" style="display:block;width:100%;text-align:center;padding:12px" onclick="document.getElementById('peFiles').click()">Add photos</button>
+      <div id="peCount" style="margin:8px 0 6px;font-weight:700">No photos added yet.</div>
+      <div id="peThumbs" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px"></div>
       <textarea id="peDesc" rows="8" style="width:100%;font-size:.95rem" placeholder="Example: Kitchen 12 by 14, new cabinets and countertops, design grade, LVP floor. Full bath 1, 5 by 8, gut it, tub surround, new vanity and toilet. Bedroom 1, 11 by 12, paint and carpet…"></textarea>
       <button class="btn-amber" id="peGo" style="width:100%;padding:12px;margin-top:10px;font-size:1rem" onclick="peStart()">Build the estimate</button>
       <div id="peStatus" class="small" style="margin-top:10px"></div>
@@ -198,9 +200,16 @@
     } catch (x) { el.innerHTML = ''; }
   }
   function peAddFiles(list) {
-    const imgs = [...(list || [])].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name));
+    const got = [...(list || [])];
+    const imgs = got.filter(f => !f.type || /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
     peFiles = peFiles.concat(imgs).slice(0, 300);
-    $('peCount').textContent = `${peFiles.length} photo${peFiles.length === 1 ? '' : 's'} ready${peFiles.length >= 300 ? ' (300 max)' : ''}.`;
+    const n = peFiles.length, c = $('peCount'), b = $('pePick');
+    if (!got.length) { c.innerHTML = '<span style="color:#f3b33d">No photos came through from the picker. Tap Add photos and try again; for a shared album, wait for the photos to finish loading before tapping Add.</span>'; return; }
+    c.innerHTML = `<span style="color:#4ade80">✓ ${n} photo${n === 1 ? '' : 's'} added</span>${n >= 300 ? ' (300 max)' : ''}. Next: talk through the rooms below, then tap Build.`;
+    if (b) b.textContent = 'Add more photos';
+    const t = $('peThumbs'); if (t) { t.innerHTML = '';
+      peFiles.slice(0, 24).forEach(f => { const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.style.cssText = 'width:54px;height:54px;object-fit:cover;border-radius:6px'; t.appendChild(im); });
+      if (n > 24) { const m = document.createElement('div'); m.className = 'small muted'; m.style.cssText = 'align-self:center;padding-left:4px'; m.textContent = `+${n - 24} more`; t.appendChild(m); } }
   }
   function peResize(file) {
     return new Promise((res, rej) => {
