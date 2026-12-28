@@ -10789,7 +10789,7 @@ async function deleteJobCompletely(jobId) {
   } catch(e) { console.warn('Estimate tree cleanup error for', jobId, e.message); }
 
   // Other job subcollections
-  for (const sub of ['invoices', 'changeorders', 'changeOrders', 'logs', 'dailyLogs', 'proposals']) {
+  for (const sub of ['invoices', 'changeorders', 'changeOrders', 'logs', 'dailyLogs', 'proposals', 'measurements']) {
     try { await deleteAllDocs(jobRef.collection(sub)); } catch(e) {}
   }
 
@@ -25613,6 +25613,7 @@ function getPaymentScheduleRows(paymentSchedule, grandTotal) {
 
 // ── Render the estimate tree ──
 function renderEstimateTree() {
+  if (window.rmSync) rmSync(); // ROOM_SIZES_V1
   const tree = document.getElementById('estimateTree');
   const emptyState = document.getElementById('estEmptyState');
   if (!tree) return;
@@ -25636,7 +25637,7 @@ function renderGroupHTML(group) {
   return `<div class="est-group" id="estGroup_${group.id}" style="${group.visibleToCustomer===false?'opacity:.55':''}">
     <div class="est-group-head" onclick="toggleGroupCollapse('${group.id}')">
       <span class="est-group-toggle ${isCollapsed?'':'open'}">▶</span>
-      <span class="est-group-name">${esc(group.name)}</span>
+      <span class="est-group-name">${esc(group.name)}${window.rmGroupChip ? rmGroupChip(group.id) : ''}</span>
       <span class="est-group-total-val" style="color:var(--muted);font-size:.76rem">${allItems.length} item${allItems.length!==1?'s':''}</span>
       <span class="est-group-total-val" style="color:var(--muted)">Cost: $${Math.round(totals.cost).toLocaleString()}</span>
       <span class="est-group-total-val" style="color:var(--amber)">Price: $${Math.round(totals.price).toLocaleString()}</span>
@@ -30216,6 +30217,7 @@ function openAddEstItemModal(itemId, groupId, subgroupId, subSubgroupId) {
   { const sc = document.getElementById('estItemSaveToCatalog'); if (sc) sc.checked = !itemId && (typeof isCoreTenant === 'function' && isCoreTenant()); } // SMART_ADD_OWN_V1
   const laborWrapReset = document.getElementById('estItemLaborLineWrap');
   if (laborWrapReset) laborWrapReset.style.display = 'none';
+  if (window.rmFillPicker) rmFillPicker(groupId); // ROOM_SIZES_V1
   _editingEstItemId = itemId || null;
   _editingGroupId = groupId || null;
   _editingSubgroupId = subgroupId || null;
