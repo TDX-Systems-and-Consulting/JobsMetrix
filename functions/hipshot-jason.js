@@ -28,7 +28,8 @@
     stone: { C: 75, M: 75, H: 150 },
     appliances: 5000,
     bath: { C: [7000, 8000], M: [9000, 12000], H: [12000, 18000] },
-    bathPart: { toilet: 400, vanityC: 500, vanityM: 800, floor: 500, surround: 3000, surroundCeiling: 4000, roundTo: 1000 },
+    halfBath: { C: [3000, 4000], M: [4000, 5000], H: [5000, 6000] }, // Travis 12/28/26
+    bathPart: { toilet: 400, vanityC: 500, vanityM: 800, floor: 500, surround: 3000, surroundCeiling: 4000, mirror: 0, light: 0, roundTo: 1000 }, // mirror/light: 0 until Jason sets a price
     paintFloor: { min: 8000, minSqft: 1000, step: 1000, perSqft: 100, plateau: 16000, plateauEnd: 2000 },
     hardwoodPer1000: 2000,
     roof: { standard: [10000, 10000], complex: [15000, 20000] },
@@ -88,13 +89,19 @@
       const what = { C: 'full bathroom renovation, contractor-grade finishes', M: 'full bathroom renovation with tile surround', H: 'full bathroom renovation with tile surround, floor and walls' }[g];
       return { amount: guide[1], guide, scope: what, single: true };
     } },
+    halfBath: { name: 'Half bathroom', group: 'Interior', calc(o, h, R) {
+      const g = GRADE[o.grade] ? o.grade : 'C', guide = (R.halfBath || DEFAULT_RATES.halfBath)[g];
+      const what = { C: 'half bathroom renovation, contractor-grade finishes', M: 'half bathroom renovation, midgrade finishes', H: 'half bathroom renovation, higher-end finishes' }[g];
+      return { amount: guide[1], guide, scope: what, single: true };
+    } },
     bathPart: { name: 'Bathroom updates', group: 'Interior', calc(o, h, R) {
       const p = R.bathPart; let a = 0; const bits = [];
       if (o.toilet) { a += p.toilet; bits.push('toilet'); }
       if (o.vanity === 'C' || o.vanity === 'M') { a += o.vanity === 'M' ? p.vanityM : p.vanityC; bits.push('vanity'); }
       if (o.floor) { a += p.floor; bits.push('flooring'); }
       if (o.surround === 'std' || o.surround === 'ceiling') { a += o.surround === 'ceiling' ? p.surroundCeiling : p.surround; bits.push(o.surround === 'ceiling' ? 'new tile surround to the ceiling' : 'new tile surround'); }
-      if (o.mirror) bits.push('mirror');
+      if (o.mirror) { a += num(p.mirror); bits.push('mirror'); }
+      if (o.light) { a += num(p.light); bits.push('light fixture'); }
       return { amount: ceilTo(a, p.roundTo), scope: 'bathroom updates' + (bits.length ? ' (' + andList(bits) + ')' : ''), flag: a ? '' : 'Pick what is being replaced' };
     } },
     roof: { name: 'Roof', group: 'Exterior', calc(o, h, R) { const t = o.type === 'complex' ? 'complex' : 'standard'; const guide = range(R.roof[t]); return { amount: guide[1], guide: guide[0] === guide[1] ? null : guide, scope: t === 'complex' ? 'roof replacement (flat or multilevel)' : 'roof replacement' }; } },

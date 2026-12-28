@@ -53,7 +53,7 @@ function clean(a) {
     lateral: pick(a.lateral, ['good', 'bad', 'unknown'], 'unknown'),
     foundation: pick(a.foundation, ['none', 'minor', 'major'], 'none'),
     kitchen: pick(a.kitchen, ['keep', 'refresh', 'full'], 'full'), cabinets: n(a.cabinets, 4, 40, 12), counterFt: n(a.counterFt, 0, 80, 16), appliances: a.appliances !== false,
-    fullBathReno: n(a.fullBathReno, 0, 8, 0), bathUpdate: n(a.bathUpdate, 0, 8, 0),
+    fullBathReno: n(a.fullBathReno, 0, 8, 0), bathUpdate: n(a.bathUpdate, 0, 8, 0), halfBathReno: n(a.halfBathReno, 0, 8, 0), halfBathUpdate: n(a.halfBathUpdate, 0, 8, 0),
     paint: a.paint !== false, extPaint: !!a.extPaint,
     floorScope: pick(a.floorScope, ['all', 'some', 'none'], a.flooring === false ? 'none' : 'all'), floorSqft: n(a.floorSqft, 0, 10000, 0),
     flooring: a.flooring !== false, hardwood: !!a.hardwood,
@@ -155,6 +155,8 @@ function buildState(raw) {
     if (a.kitchen === 'refresh') add({ kind: 'kitchen', opts: { repaint: true, cabinets: a.cabinets, counter, laminate: laminate(a.counterFt), counterSqft: Math.max(10, Math.round(a.counterFt * 2)), appliances: a.appliances } });
     if (a.fullBathReno) add({ kind: 'bath', opts: { grade: a.finish }, times: a.fullBathReno });
     if (a.bathUpdate) add({ kind: 'bathPart', opts: { toilet: true, vanity: a.finish === 'C' ? 'C' : 'M', floor: true }, times: a.bathUpdate });
+    if (a.halfBathReno) add({ kind: 'halfBath', opts: { grade: a.finish }, times: a.halfBathReno });
+    if (a.halfBathUpdate) add({ kind: 'bathPart', label: 'Half bath updates', opts: { toilet: true, vanity: a.finish === 'C' ? 'C' : 'M', floor: true, mirror: true, light: true }, times: a.halfBathUpdate });
     if (a.lighting) add(c('Lighting', lighting(a, a.sqft), 'Interior', 'lighting'));
     if (a.doors) add(c('Doors', PROVISIONAL.doorsPerUnit, 'Interior', 'new doors'));
     basementLines(a, add);
