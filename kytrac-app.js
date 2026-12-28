@@ -8172,7 +8172,15 @@ async function subAgreementGate(jobId, subName, subKey) {
   const pending = ags.filter(a => a.status === 'pending');
   const n = norm(subName);
   const mine = a => (subKey && a.subId === subKey) || (n && norm(a.subName) && (norm(a.subName).includes(n) || n.includes(norm(a.subName))));
-  if (signed.some(mine) || (signed.length && !subName)) return { ok: true };
+  const job0 = conJobs.find(x => x.id === jobId) || {};
+  if (signed.some(mine) || (signed.length && !subName)) {
+    // SUB_TEAM_AGREEMENTS_V1 (Travis 12/28/26): on new jobs, EVERYONE on the job
+    // (Subs list + assigned crew) needs a signed agreement with JTXD before anyone
+    // is paid. Team leads can still be the ones who get paid for their crew.
+    const miss = subTeamRuleApplies(job0) ? await subTeamMissing(jobId).catch(() => []) : [];
+    if (!miss.length) return { ok: true };
+    return subGateOverride(jobId, { ok: false, msg: `Everyone on this job needs a signed agreement with JTXD before anyone is paid.\n\nNo signed agreement yet: ${miss.join(', ')}.\n\nAdd them on the job's Subs tab (pick "Who pays them" if their team lead pays them) and tap ✍️ Agreement.` }, subName);
+  }
   // SUB_AGREEMENT_OVERRIDE_V1 (Travis 12/11/26): jobs that started before the
   // rule (flagged subAgreementGrandfathered) can be paid by Travis or the Office
   // Manager with a logged override. Any other job: only Travis can override.
@@ -8184,6 +8192,12 @@ async function subAgreementGate(jobId, subName, subKey) {
   if (!signed.length) return { ok: false, msg: `You have no signed subcontractor agreement on this job.\n\nCannot pay ${subName || 'the subcontractor'} until an agreement is sent and signed. Open the job's Subs tab and tap ✍️ Agreement.` };
   return { ok: false, msg: `There's no signed subcontractor agreement for ${subName} on this job (signed: ${signed.map(a => a.subName).join(', ')}).\n\nCannot pay until ${subName} has a signed agreement. Open the job's Subs tab and tap ✍️ Agreement.` };
   })();
+  return subGateOverride(jobId, r, subName);
+}
+function subGateOverride(jobId, r, subName) {
+  const job = conJobs.find(x => x.id === jobId) || {};
+  const isTravis = (conCurrentUser?.email || '').toLowerCase() === 'travis@7pillarsgroup.org';
+  const canOverride = isTravis || (job.subAgreementGrandfathered && currentUserRole === 'Office Manager');
   if (r.ok || !canOverride) return r;
   const who = isTravis ? 'Travis' : (myName() || 'Office Manager');
   const ok = confirm(r.msg + `\n\n${job.subAgreementGrandfathered ? 'This job started before the agreement rule.' : 'Only Travis can override this.'}\nOverride and pay anyway? (${who}'s override will be logged on the job.)`);
@@ -8193,6 +8207,75 @@ async function subAgreementGate(jobId, subName, subKey) {
   return { ok: true, override: who };
 }
 window.subAgreementGate = subAgreementGate;
+// The whole-team rule covers jobs created from Dec 28, 2026 on (Travis: "starting with all new jobs").
+const SUB_TEAM_RULE_START = Date.parse('2026-12-28T00:00:00-06:00');
+function subTeamRuleApplies(job) {
+  if (!job || job.subAgreementGrandfathered) return false;
+  const c = job.createdAt; const ms = !c ? 0 : typeof c === 'number' ? c : c.toMillis ? c.toMillis() : c.seconds ? c.seconds * 1000 : (Date.parse(c) || 0);
+  return ms >= SUB_TEAM_RULE_START;
+}
+const subNorm = x => String(x || '').toLowerCase().replace(/\b(llc|inc|co|corp)\b/g, '').replace(/[^a-z0-9]/g, '');
+const subSameName = (a, b) => { const x = subNorm(a), y = subNorm(b); return !!(x && y && (x === y || x.includes(y) || y.includes(x))); };
+function jobCrewNames(job) {
+  const out = [];
+  const add = v => { const n = typeof v === 'string' ? v : (v && (v.name || v.displayName)) || ''; if (n && !out.some(o => subSameName(o, n))) out.push(n); };
+  if (job.teamLead) add(job.teamLead);
+  (Array.isArray(job.crew) ? job.crew : []).forEach(add);
+  return out;
+}
+// Names on the job (Subs list + assigned crew) with no signed agreement.
+async function subTeamMissing(jobId) {
+  const job = conJobs.find(x => x.id === jobId) || {};
+  const ref = coll('jobs').doc(jobId);
+  const [ss, as] = await Promise.all([ref.collection('subs').get(), ref.collection('subAgreements').get()]);
+  const signed = as.docs.map(d => d.data()).filter(a => a.status === 'signed');
+  const people = ss.docs.map(d => ({ id: d.id, name: d.data().name || '' })).filter(p => p.name);
+  jobCrewNames(job).forEach(n => { if (!people.some(p => subSameName(p.name, n))) people.push({ name: n }); });
+  return people.filter(p => !signed.some(a => (p.id && a.subId === p.id) || subSameName(a.subName, p.name))).map(p => p.name);
+}
+window.subTeamMissing = subTeamMissing;
+// Pay summary on the Subs tab: what each sub should make, what's paid, what's left.
+async function renderSubPaySummary() {
+  const el = document.getElementById('subPaySummary');
+  const jobId = conCurrentJobId;
+  if (!el || !jobId) return;
+  if (typeof canOpenMoneyRecords === 'function' && !canOpenMoneyRecords()) { el.innerHTML = ''; return; }
+  const job = conJobs.find(x => x.id === jobId) || {};
+  const ref = coll('jobs').doc(jobId);
+  let ags = [], pays = [];
+  try { const [a, p] = await Promise.all([ref.collection('subAgreements').get(), ref.collection('subcontractorPayments').get()]); ags = a.docs.map(d => d.data()); pays = p.docs.map(d => d.data()); } catch (e) { return; }
+  if (jobId !== conCurrentJobId) return;
+  const money = n => '$' + Math.round(n || 0).toLocaleString();
+  const rows = conSubs.map(s => {
+    const mine = ags.filter(a => a.subId === s.id || subSameName(a.subName, s.name));
+    const st = mine.some(a => a.status === 'signed') ? 'signed' : mine.some(a => a.status === 'pending') ? 'sent' : 'none';
+    const signedAmt = (mine.find(a => a.status === 'signed') || {}).amount;
+    const agreed = Number(signedAmt || s.amount || s.contract || 0);
+    const paid = pays.filter(p => p.status === 'Paid' && subSameName(p.subName, s.name)).reduce((t, p) => t + (Number(p.amount) || 0), 0);
+    return { name: s.name, via: s.paidThroughName || '', st, agreed, paid };
+  });
+  jobCrewNames(job).forEach(n => { if (!rows.some(r => subSameName(r.name, n))) rows.push({ name: n, via: '', st: ags.some(a => a.status === 'signed' && subSameName(a.subName, n)) ? 'signed' : 'none', agreed: 0, paid: 0, crewOnly: true }); });
+  if (!rows.length) { el.innerHTML = ''; return; }
+  const direct = rows.filter(r => !r.via && !r.crewOnly);
+  const tot = direct.reduce((t, r) => t + r.agreed, 0), totPaid = direct.reduce((t, r) => t + r.paid, 0);
+  const badge = st => st === 'signed' ? '<span style="color:#1dbb87;font-weight:700">✓ Signed</span>' : st === 'sent' ? '<span style="color:#f3b33d;font-weight:700">Sent, not signed</span>' : '<span style="color:#ef5350;font-weight:700">No agreement</span>';
+  const missing = rows.filter(r => r.st !== 'signed').length;
+  el.innerHTML = `<div class="kt-card" style="padding:12px 14px;margin-bottom:12px">
+    <div style="font-weight:800;margin-bottom:6px">What each sub makes on this job</div>
+    ${subTeamRuleApplies(job) && missing ? `<div class="small" style="color:#ef5350;margin-bottom:6px">${missing} ${missing === 1 ? 'person needs' : 'people need'} a signed agreement before anyone on this job can be paid.</div>` : ''}
+    <div style="overflow-x:auto"><table class="kt-table" style="width:100%;font-size:.82rem">
+      <thead><tr><th style="text-align:left">Sub</th><th style="text-align:left">Agreement</th><th style="text-align:right">Agreed</th><th style="text-align:right">Paid</th><th style="text-align:right">Left to pay</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td>${esc(r.name)}${r.via ? `<div class="small muted">Paid by ${esc(r.via)}, out of their amount</div>` : r.crewOnly ? '<div class="small muted">On the crew, not on the Subs list</div>' : ''}</td><td>${badge(r.st)}</td>
+        <td style="text-align:right">${r.agreed ? money(r.agreed) : '—'}</td><td style="text-align:right">${r.via || r.crewOnly ? '—' : money(r.paid)}</td><td style="text-align:right;font-weight:700">${r.via || r.crewOnly ? '—' : money(r.agreed - r.paid)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="2" style="font-weight:800">Paid by JTXD</td><td style="text-align:right;font-weight:800">${money(tot)}</td><td style="text-align:right;font-weight:800">${money(totPaid)}</td><td style="text-align:right;font-weight:800">${money(tot - totPaid)}</td></tr></tfoot>
+    </table></div></div>`;
+}
+window.renderSubPaySummary = renderSubPaySummary;
+function populateSubPaidThrough(current) {
+  const sel = document.getElementById('subPaidThrough'); if (!sel) return;
+  const others = conSubs.filter(s => s.id !== conEditingSubId);
+  sel.innerHTML = '<option value="">JTXD pays them directly</option>' + others.map(s => `<option value="${s.id}" ${s.id === current ? 'selected' : ''}>Paid by ${esc(s.name)} (team lead)</option>`).join('');
+}
 
 async function saveSubcontractorPayment() {
   const jobId = conCurrentJobId;
@@ -9800,6 +9883,7 @@ function conLoadSubs(jobId) {
 function renderSubList() {
   const el = document.getElementById('subList');
   if (!el) return;
+  setTimeout(() => renderSubPaySummary(), 0);
   if (!conSubs.length) { el.innerHTML = '<p class="muted">No subs or vendors added yet.</p>'; return; }
 
   const today = new Date().toISOString().split('T')[0];
@@ -9818,6 +9902,7 @@ function renderSubList() {
         </div>
         <div class="small muted">${esc(s.trade || '')}${s.contact ? ' · ' + esc(s.contact) : ''}${s.phone ? ' · ' + esc(s.phone) : ''}</div>
         ${s.amount ? `<div class="small" style="color:#a3f2d2;margin-top:2px">Contract: $${Number(s.amount).toLocaleString()}</div>` : ''}
+        ${s.paidThroughName ? `<div class="small" style="color:#93c5fd;margin-top:2px">Paid by team lead ${esc(s.paidThroughName)}</div>` : ''}
         ${insExp ? `<div class="small" style="color:${insExpired?'#ef5350':insWarn?'#f3b33d':'var(--muted)'};margin-top:2px">${insExpired?'⚠️ INS EXPIRED':'🛡 Ins exp:'} ${insExp}</div>` : ''}
         ${s.notes ? `<div class="small muted" style="margin-top:2px">${esc(s.notes)}</div>` : ''}
       </div>
@@ -9841,6 +9926,7 @@ function openAddSubModal() {
   document.getElementById('subAmount').value = '';
   document.getElementById('subInsExp').value = '';
   document.getElementById('deleteSubBtn').style.display = 'none';
+  populateSubPaidThrough('');
   populateSubModalJobInfo();
   populateSubVendorSelect();
   const sel = document.getElementById('subNameSelect');
@@ -9922,6 +10008,7 @@ function openEditSub(id) {
   document.getElementById('subInsExp').value = s.insExp || '';
   document.getElementById('subNotes').value = s.notes || '';
   document.getElementById('deleteSubBtn').style.display = 'inline-flex';
+  populateSubPaidThrough(s.paidThroughId || '');
   populateSubModalJobInfo();
   populateSubVendorSelect();
   // If this sub's name matches a vendor in the directory exactly, show
@@ -9956,8 +10043,11 @@ function saveSub() {
     amount: parseFloat(document.getElementById('subAmount').value) || 0,
     insExp: document.getElementById('subInsExp').value,
     notes: document.getElementById('subNotes').value.trim(),
+    paidThroughId: (document.getElementById('subPaidThrough') || {}).value || '',
+    paidThroughName: '',
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
+  if (data.paidThroughId) data.paidThroughName = (conSubs.find(x => x.id === data.paidThroughId) || {}).name || '';
   const col = coll('jobs').doc(conCurrentJobId).collection('subs');
   if (conEditingSubId) {
     col.doc(conEditingSubId).update(data)
@@ -15138,7 +15228,9 @@ function buildSubAgreementText(sub, job, co, scopeExhibit) {
   const paymentScheduleLines = subPaymentRows.length
     ? subPaymentRows.map(r => `   \u2022 ${r.label} (${r.pct}%): $${Number(r.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`).join('\n')
     : null;
-  const contractPriceClause = paymentScheduleLines
+  const contractPriceClause = sub.paidThroughName
+    ? `3. CONTRACT PRICE. The contract price for Subcontractor's share of the Work is $${amtStr}. Payment for this Work is made by ${sub.paidThroughName}, Company's team lead on this project, out of the team lead's agreed amount with Company. Company does not pay Subcontractor directly for this Work.`
+    : paymentScheduleLines
     ? `3. CONTRACT PRICE. The total contract price for the Work is $${amtStr}, payable according to the following schedule:\n\n${paymentScheduleLines}\n\nEach payment is due upon Company's acceptance of the Work completed for that stage.`
     : `3. CONTRACT PRICE. The total contract price for the Work is $${amtStr}, payable per Company's standard payment schedule upon completion of agreed milestones and Company's acceptance of the Work.`;
 
