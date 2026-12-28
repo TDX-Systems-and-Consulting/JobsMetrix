@@ -16,7 +16,7 @@
     return flow.map(c => ({ id: c.id, label: c.label, note: c.note || undefined,
       questions: c.questions.filter(q => !q.carryFrom).map(q => ({ key: c.id + '_' + q.key,
         q: typeof q.label === 'function' ? q.label({}) : q.label,
-        type: q.type === 'number' ? 'number' : 'choice', options: q.type === 'number' ? undefined : peOpts(q) })) }));
+        type: q.type === 'number' ? 'number' : 'choice', options: q.type === 'number' ? undefined : peOpts(q), note: /mil\)/.test(String(q.options)) ? 'for LVP the app adds the mil rating; answer with the grade' : undefined })) }));
   }
   function peWalk(w) {
     return w.categories.map(c => ({ id: c.id, label: c.label, gate: c.gate, steps: c.steps.map(s => {
@@ -59,8 +59,13 @@
         if (q.type === 'number') v = Math.max(0, Number(v) || 0);
         else {
           let opts = []; try { opts = typeof q.options === 'function' ? q.options(ctx) : (q.options || []); } catch (x) {}
+          if (!opts.includes(v) && v) {
+            // "Design Grade" -> "Design Grade (20 mil)" when the option list carries detail.
+            const lv = String(v).toLowerCase(); const hit = opts.find(o => String(o).toLowerCase().startsWith(lv)) || opts.find(o => lv.startsWith(String(o).toLowerCase()));
+            if (hit) v = hit;
+          }
           if (!opts.includes(v)) {
-            const def = q.isGrade ? 'Design Grade' : opts[0];
+            const def = q.isGrade ? (opts.find(o => /^design grade/i.test(o)) || 'Design Grade') : opts[0];
             if (!skip.has(c.id)) flags.push(`${c.label}: assumed "${def}"${v ? ` (AI said "${v}")` : ''}`);
             v = def;
           }
@@ -143,6 +148,7 @@
     for (const room of scope.rooms || []) {
       const name = String(room.room || '').trim(); if (!name) continue;
       const { lines, flags, sub } = peRoomLines(room);
+      lines.filter(l => !(Number(l.unitPrice) > 0)).forEach(l => flags.push(`${l.desc}: price needed`));
       const roomTotal = lines.reduce((t, l) => t + (Number(l.qty) || 0) * (Number(l.unitPrice) || 0), 0);
       if (lines.length) count += await peCommit(jobId, name, lines, sub);
       total += roomTotal;

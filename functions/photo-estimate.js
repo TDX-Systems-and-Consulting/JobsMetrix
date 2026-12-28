@@ -51,7 +51,8 @@ RULES
 - Only include rooms that have work. Use the app's room names exactly (e.g. "Bedroom 1", "Full bath 1", "Kitchen", "Living room", "Global", "Exterior", "Mechanicals", "Basement"). More than one bathroom: "Full bath 1", "Full bath 2", "Half bath".
 - Scope comes from the walkthrough first, then the photos. Do not add work nobody mentioned and the photos don't clearly show.
 - Quantities: work them out from the room sizes said. Floor or ceiling sq ft = length x width. Wall paint or drywall sq ft = 2 x (length + width) x 8 ft wall height, minus about 20 sq ft per door and 15 per window. Linear feet of baseboard = 2 x (length + width) minus 3 ft per door. Round to whole numbers. Say in "assumptions" how you got each number.
-- A size or count you can't work out: leave it 0 and list it in "needs".
+- When a quantity isn't said, estimate it from the room size and the photos instead of leaving it 0, and list it in "needs" as "estimated, confirm". Kitchen without a layout: cabinet linear feet ≈ the length of the walls with cabinets in the photos (a 12x14 kitchen with an L layout ≈ 20-24 LF of base cabinets); countertop sq ft ≈ base cabinet LF x 2.1. Count windows, doors, outlets and fixtures from the photos when not said.
+- Leave a quantity 0 only when there is truly nothing to go on, and list it in "needs".
 - Questions whose qty is money (qty.money true): answer the step yes if the work is needed, but never give the amount; list it in "needs" as a price to enter.
 - Grades: use what was said; if nothing was said use "Contractor Grade" for rentals and "Design Grade" for flips; say which you assumed.
 - Every room is estimated on its own. Don't put whole-house flooring or paint in one room.
