@@ -527,6 +527,10 @@ function klOpenLead(id) {
       <div style="font-weight:800;margin-bottom:8px">Log activity</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${KL_ACTS.map(a => `<button class="btn" style="padding:5px 10px;font-size:.78rem" onclick="${a.key === 'call' ? `kl2ShowOutcomes('${id}')` : `klLogActivity('${id}','${a.key}')`}">${a.icon} ${a.label}</button>`).join('')}</div>
       <input id="klActNote" placeholder="What happened? (optional — type before tapping a button)" style="width:100%;font-size:.84rem;margin-bottom:10px"/>
+      ${l.phone && klGhl().connected ? (l.smsOptOut ? '<div class="small" style="margin-bottom:10px;color:#ef5350">This customer opted out of texts.</div>' : `<details style="margin-bottom:10px" ${l.lastReplyMs && l.lastReplyMs > (l.lastTouchMs || 0) ? 'open' : ''}><summary style="cursor:pointer;font-weight:700;font-size:.84rem">💬 Text ${esc(l.name || 'this lead')} (HighLevel)${l.lastReplyMs && l.lastReplyMs > (l.lastTouchMs || 0) ? ' <span style="color:#1dbb87">· new reply</span>' : ''}</summary>
+        <textarea id="klSmsBody" style="width:100%;min-height:80px;margin-top:8px;font-size:.84rem">Hi ${esc((l.name || '').split(' ')[0])}, </textarea>
+        <button class="btn-amber" id="klSmsBtn" style="margin-top:6px" onclick="klGhlText('${id}',false)">Send text</button>
+      </details>`) : ''}
       ${l.email ? `<details style="margin-bottom:10px"><summary style="cursor:pointer;font-weight:700;font-size:.84rem">✉️ Email ${esc(l.name || 'this lead')} from JobsMetrix (Gmail)</summary>
         <input id="klMailSubj" value="${esc('Your project with ' + ((typeof companyProfile !== 'undefined' && companyProfile && companyProfile.companyName) || 'us'))}" style="width:100%;margin-top:8px;font-size:.84rem"/>
         <textarea id="klMailBody" style="width:100%;min-height:110px;margin-top:6px;font-size:.84rem">Hi ${esc((l.name || '').split(' ')[0])},
@@ -839,6 +843,68 @@ const KL2_OUTCOMES = [
 ];
 let _kl2Cfg = null, _kl2CfgUnsub = null, _kl2Edit = null;
 
+// HIGHLEVEL_V1 (12/27/26): HighLevel texts for the Leads tab. Status only (no token) lives in settings/highlevel.
+let _klGhl = null, _klGhlUnsub = null;
+function klGhl() {
+  if (!_klGhlUnsub && typeof coll === 'function' && typeof currentCompanyId !== 'undefined' && currentCompanyId) {
+    _klGhlUnsub = coll('settings').doc('highlevel').onSnapshot(s => { _klGhl = s.exists ? s.data() : {}; if (_klTab === 'sequences') klRender(); }, () => { _klGhl = {}; });
+  }
+  return _klGhl || {};
+}
+async function klGhlText(id, fromAction) {
+  const l = _klLeads.find(x => x.id === id); if (!l) return;
+  const box = document.getElementById('klSmsBody');
+  const msg = fromAction ? String((l.nextAction && l.nextAction.body) || '') : (box ? box.value.trim() : '');
+  if (!msg) { alert('Write a message first.'); return; }
+  const btn = document.getElementById(fromAction ? 'klGhlActBtn' : 'klSmsBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+  try {
+    await conFunctions.httpsCallable('ghlSendLeadText')({ companyId: currentCompanyId, leadId: id, message: msg, clearNextAction: !!fromAction });
+    if (fromAction) { const nxt = kl2NextSeqStep(l); await coll('leads').doc(id).update({ companyId: currentCompanyId, nextStep: nxt ? 'Sequence: ' + nxt.label : '', nextDue: nxt ? nxt.date : '' }).catch(() => {}); }
+    setTimeout(() => klOpenLead(id), 300);
+  } catch (e) { alert('Could not send: ' + (e.message || e)); if (btn) { btn.disabled = false; btn.textContent = fromAction ? '💬 Send through HighLevel' : 'Send text'; } }
+}
+window.klGhlText = klGhlText;
+async function klGhlConnect(disconnect) {
+  const v = id => ((document.getElementById(id) || {}).value || '').trim();
+  if (!disconnect && (!v('klGhlLoc') || !v('klGhlTok'))) { alert('Enter the Location ID and the Private Integration token.'); return; }
+  if (disconnect && !confirm('Disconnect HighLevel? Texts will go back to the one-tap Send text step.')) return;
+  const btn = document.getElementById('klGhlBtn'); if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
+  try {
+    const r = await conFunctions.httpsCallable('ghlConnect')(disconnect ? { companyId: currentCompanyId, disconnect: true } : { companyId: currentCompanyId, locationId: v('klGhlLoc'), token: v('klGhlTok') });
+    const tok = document.getElementById('klGhlTok'); if (tok) tok.value = '';
+    if (!disconnect) alert('Connected to HighLevel' + (r.data && r.data.locationName ? ': ' + r.data.locationName : '') + '. Now set up the "Customer Replied" workflow (step 3).');
+  } catch (e) { alert(e.message || e); }
+  if (btn) { btn.disabled = false; btn.textContent = 'Connect HighLevel'; }
+}
+window.klGhlConnect = klGhlConnect;
+function klGhlCardHtml() {
+  const g = klGhl();
+  const own = currentUserRole === 'Owner' || (currentUserTeamData && currentUserTeamData.fullAccessOverride) || window._hasFullAccess;
+  const steps = `<ol class="small" style="line-height:1.7;margin:6px 0 0;padding-left:18px">
+      <li>In HighLevel: <b>Settings &gt; Private Integrations &gt; Create new integration</b>. Name it JobsMetrix. Scopes: <b>View/Edit Contacts, View/Edit Conversations, View/Edit Conversation Messages, View Locations</b>. Copy the token.</li>
+      <li>Your <b>Location ID</b> is under <b>Settings &gt; Business Profile</b>. Paste both below and tap Connect. You type the token here yourself; it is stored where no one can read it back.</li>
+      <li>In HighLevel: <b>Automation &gt; Workflows &gt; New</b>. Trigger: <b>Customer Replied</b>. Action: <b>Webhook</b>, method POST, URL below. Add two Custom Data fields: <b>message</b> = <code>{{message.body}}</code> and <b>channel</b> = <code>{{message.type}}</code>. Publish it.</li>
+      <li>Texting needs a HighLevel phone number with A2P registration approved.</li></ol>`;
+  if (g.connected) return `<div class="kt-card" style="padding:14px;margin-bottom:12px;border-color:rgba(29,187,135,.4)">
+      <div style="font-weight:800;margin-bottom:4px">💬 HighLevel texting: <span style="color:#1dbb87">connected</span>${g.locationName ? ' · ' + esc(g.locationName) : ''}</div>
+      <div class="small muted" style="line-height:1.6">Texts from the Leads screen and the sequences go out from your HighLevel number. Replies come back onto the lead, stop its follow-ups and alert the lead's owner. A customer who texts STOP is marked opted out.</div>
+      ${own ? `<div class="small" style="margin-top:8px">Replies webhook URL (step 3):</div><input readonly value="${esc(g.webhookUrl || '')}" style="width:100%;font-size:.78rem" onclick="this.select()">
+      <details style="margin-top:6px"><summary class="small" style="cursor:pointer">Setup steps</summary>${steps}</details>
+      <button class="btn" style="margin-top:8px;color:var(--muted)" onclick="klGhlConnect(true)">Disconnect</button>` : ''}
+    </div>`;
+  if (!own) return '';
+  return `<div class="kt-card" style="padding:14px;margin-bottom:12px">
+      <div style="font-weight:800;margin-bottom:4px">💬 Connect HighLevel for texting</div>
+      <div class="small muted">Jason stays in JobsMetrix. Texts go out from your HighLevel business number, and replies land back on the lead.</div>${steps}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px">
+        <input id="klGhlLoc" placeholder="Location ID" style="width:100%">
+        <input id="klGhlTok" type="password" autocomplete="off" placeholder="Private Integration token" style="width:100%">
+      </div>
+      <button class="btn-amber" id="klGhlBtn" style="margin-top:8px" onclick="klGhlConnect(false)">Connect HighLevel</button>
+    </div>`;
+}
+
 function kl2Cfg() {
   if (!_kl2CfgUnsub && typeof coll === 'function' && typeof currentCompanyId !== 'undefined' && currentCompanyId) {
     _kl2CfgUnsub = coll('settings').doc('cadences').onSnapshot(s => {
@@ -895,7 +961,7 @@ function kl2ActionPanel(l) {
     const href = l.phone ? `sms:${String(l.phone).replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(na.body || '')}` : '';
     btns = `<div style="background:rgba(99,179,237,.08);border:1px solid rgba(99,179,237,.25);border-radius:8px;padding:8px 10px;font-size:.84rem;white-space:pre-wrap;margin:6px 0">${esc(na.body || '')}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        ${href ? `<a class="btn-amber" style="padding:7px 14px;text-decoration:none" href="${esc(href)}" onclick="setTimeout(()=>kl2DoneAction('${l.id}','text'),400)">💬 Send text to ${esc(first)}</a>` : '<span class="small muted">No phone number on this lead.</span>'}
+        ${href && klGhl().connected ? `<button class="btn-amber" id="klGhlActBtn" style="padding:7px 14px" onclick="klGhlText('${l.id}',true)">💬 Send through HighLevel</button>` : href ? `<a class="btn-amber" style="padding:7px 14px;text-decoration:none" href="${esc(href)}" onclick="setTimeout(()=>kl2DoneAction('${l.id}','text'),400)">💬 Send text to ${esc(first)}</a>` : '<span class="small muted">No phone number on this lead.</span>'}
         <button class="btn" onclick="navigator.clipboard.writeText(${esc(JSON.stringify(na.body || ''))}).then(()=>this.textContent='Copied ✓').catch(()=>{})">Copy text</button>
         <button class="btn" onclick="kl2DoneAction('${l.id}','text')">✓ I sent it</button>
         <button class="btn" style="color:var(--muted)" onclick="kl2DoneAction('${l.id}','skip')">Skip</button>
@@ -1086,7 +1152,7 @@ function kl2TodayTiles() {
 function kl2SequencesHtml() {
   const cfg = kl2Cfg();
   const edit = kl2CanEdit();
-  const plivo = cfg.smsReady;
+  const plivo = cfg.smsReady || klGhl().connected;
   const cards = cfg.list.map((c, i) => `<div class="kt-card" style="padding:14px;margin-bottom:10px">
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
       <div style="min-width:0"><div style="font-weight:800">${esc(c.name)} ${c.active === false ? '<span class="small" style="color:var(--muted)">(off)</span>' : ''}</div>
@@ -1102,6 +1168,7 @@ function kl2SequencesHtml() {
       Follow-ups stop when the customer texts back, when the lead moves to Appointment Set or later, or when a call is logged as interested / not interested. Moving a lead to a stage can start that stage's sequence: <b>Project Complete</b> starts post-project follow-up, and <b>Long-term Nurture</b> starts nurture. Automatic messages only go out Monday–Saturday during sending hours, never on Sunday.</div>
       ${cfg.isDefault ? '<div class="small" style="margin-top:6px;color:#f59e0b">Using the starter sequences. Edit any of them to make them yours.</div>' : ''}
     </div>
+    ${klGhlCardHtml()}
     ${edit ? kl2SettingsHtml(cfg) : ''}
     ${edit ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn-amber" onclick="kl2EditSeq(-1)">+ New sequence</button>${!cfg.isDefault ? '<button class="btn" onclick="kl2ResetSeqs()">Reset to starter sequences</button>' : ''}</div>` : ''}
     ${cards}`;

@@ -4960,7 +4960,150 @@ function verifyGhlSignature(payload, signature) {
   } catch (e) { return false; }
 }
 
+// ============================================================================
+// HIGHLEVEL_V1 (Travis 12/27/26): HighLevel is the texting engine behind the
+// Leads tab. Jason stays in JobsMetrix; texts go out from the HighLevel
+// business number, replies come back onto the lead and stop its sequence.
+// The token lives in companies/{cid}/integrationSecrets/highlevel (no client
+// rule = clients can never read it). Public status: settings/highlevel.
+// ============================================================================
+const GHL_API = 'https://services.leadconnectorhq.com';
+async function ghlCfg(companyId) {
+  const d = await admin.firestore().collection('companies').doc(companyId).collection('integrationSecrets').doc('highlevel').get();
+  const x = d.exists ? d.data() : null;
+  return x && x.token && x.locationId ? x : null;
+}
+async function ghlCall(cfg, method, path, body) {
+  const r = await fetch(GHL_API + path, { method, headers: { Authorization: 'Bearer ' + cfg.token, Version: '2021-07-28', Accept: 'application/json', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text(); let j = {}; try { j = t ? JSON.parse(t) : {}; } catch (_) { j = { raw: t }; }
+  if (!r.ok) throw new Error('HighLevel ' + r.status + ': ' + String(j.message || j.error || t || '').slice(0, 200));
+  return j;
+}
+async function ghlContactFor(cfg, lead) {
+  if (lead.ghlContactId) return lead.ghlContactId;
+  const parts = String(lead.name || '').trim().split(/\s+/);
+  const phone = kl2Digits(lead.phone);
+  const j = await ghlCall(cfg, 'POST', '/contacts/upsert', { locationId: cfg.locationId, firstName: parts[0] || '', lastName: parts.slice(1).join(' '), name: lead.name || '', phone: phone ? '+1' + phone : undefined, email: lead.email || undefined, source: 'JobsMetrix' });
+  const id = (j.contact && j.contact.id) || j.id;
+  if (!id) throw new Error('HighLevel did not return a contact id.');
+  return id;
+}
+async function ghlSendText(cfg, contactId, message) {
+  return ghlCall(cfg, 'POST', '/conversations/messages', { type: 'SMS', contactId, message: String(message).slice(0, 1200) });
+}
+async function ghlIsMember(companyId, email, ownerOnly) {
+  const co = (await admin.firestore().collection('companies').doc(companyId).get()).data() || {};
+  const e = String(email || '').toLowerCase();
+  if (String(co.ownerEmail || '').toLowerCase() === e) return true;
+  if (ownerOnly) {
+    const t = await admin.firestore().collection('companies').doc(companyId).collection('settings').doc('team').get();
+    const data = t.exists ? t.data() : {}; const members = data.members && typeof data.members === 'object' ? data.members : data;
+    return Object.values(members).some(m => m && typeof m === 'object' && String(m.email || '').toLowerCase() === e && (m.role === 'Owner' || m.fullAccessOverride));
+  }
+  return (co.memberEmails || []).map(x => String(x).toLowerCase()).includes(e);
+}
+// Owner connects (or disconnects) the HighLevel sub-account. The owner types
+// the Private Integration token into JobsMetrix; it never goes into code.
+exports.ghlConnect = functions.https.onCall(async (data, context) => {
+  const email = context.auth && context.auth.token && context.auth.token.email;
+  const companyId = String((data && data.companyId) || '');
+  if (!email || !companyId) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  if (!(await ghlIsMember(companyId, email, true))) throw new functions.https.HttpsError('permission-denied', 'Only the company owner can connect HighLevel.');
+  const db = admin.firestore(); const co = db.collection('companies').doc(companyId);
+  if (data.disconnect) {
+    const old = await ghlCfg(companyId).catch(() => null);
+    if (old && old.hookKey) await db.collection('ghlHooks').doc(old.hookKey).delete().catch(() => {});
+    await co.collection('integrationSecrets').doc('highlevel').delete();
+    await co.collection('settings').doc('highlevel').set({ connected: false, disconnectedMs: Date.now(), by: email });
+    return { ok: true, connected: false };
+  }
+  const token = String(data.token || '').trim(), locationId = String(data.locationId || '').trim();
+  if (!token || !locationId) throw new functions.https.HttpsError('invalid-argument', 'Enter the Location ID and the Private Integration token.');
+  let name = '';
+  try { const j = await ghlCall({ token }, 'GET', '/locations/' + encodeURIComponent(locationId)); name = (j.location && j.location.name) || j.name || ''; }
+  catch (e) { throw new functions.https.HttpsError('failed-precondition', 'HighLevel did not accept that token and Location ID (' + e.message + '). Check the token has the scopes listed in the steps.'); }
+  const old = await ghlCfg(companyId).catch(() => null);
+  const hookKey = (old && old.hookKey) || crypto.randomBytes(18).toString('hex');
+  await co.collection('integrationSecrets').doc('highlevel').set({ token, locationId, hookKey, connectedMs: Date.now(), by: email });
+  await db.collection('ghlHooks').doc(hookKey).set({ companyId });
+  const proj = process.env.GCLOUD_PROJECT || 'kytrac-72d91';
+  const webhookUrl = `https://us-central1-${proj}.cloudfunctions.net/ghlWebhookReceiver?key=${hookKey}`;
+  await co.collection('settings').doc('highlevel').set({ connected: true, locationName: name, locationId, connectedMs: Date.now(), by: email, webhookUrl });
+  return { ok: true, connected: true, locationName: name, webhookUrl };
+});
+// A salesperson texts a lead from the Leads screen; it goes out through HighLevel.
+exports.ghlSendLeadText = functions.https.onCall(async (data, context) => {
+  const email = context.auth && context.auth.token && context.auth.token.email;
+  const companyId = String((data && data.companyId) || ''), leadId = String((data && data.leadId) || '');
+  const message = String((data && data.message) || '').trim();
+  if (!email || !companyId) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  if (!leadId || !message) throw new functions.https.HttpsError('invalid-argument', 'Write a message first.');
+  if (!(await ghlIsMember(companyId, email, false))) throw new functions.https.HttpsError('permission-denied', 'Not on this team.');
+  const cfg = await ghlCfg(companyId);
+  if (!cfg) throw new functions.https.HttpsError('failed-precondition', 'HighLevel is not connected yet (Leads > Sequences).');
+  const ref = admin.firestore().collection('companies').doc(companyId).collection('leads').doc(leadId);
+  const snap = await ref.get(); if (!snap.exists) throw new functions.https.HttpsError('not-found', 'Lead not found.');
+  const lead = snap.data();
+  if (lead.smsOptOut) throw new functions.https.HttpsError('failed-precondition', 'This customer opted out of texts.');
+  if (!kl2Digits(lead.phone)) throw new functions.https.HttpsError('failed-precondition', 'This lead has no phone number.');
+  try {
+    const contactId = await ghlContactFor(cfg, lead);
+    await ghlSendText(cfg, contactId, message);
+    const patch = { ghlContactId: contactId, lastTouchMs: Date.now(), activity: admin.firestore.FieldValue.arrayUnion({ type: 'text', note: 'Sent: ' + message.slice(0, 300), at: Date.now(), by: String(email).toLowerCase() }) };
+    if (lead.stage === 'new') { patch.stage = 'contacted'; patch.stageChangedAt = Date.now(); }
+    if (data.clearNextAction && lead.nextAction) patch.nextAction = admin.firestore.FieldValue.delete();
+    await ref.update(patch);
+    return { ok: true };
+  } catch (e) { throw new functions.https.HttpsError('internal', e.message); }
+});
+// "Customer Replied" workflow in HighLevel posts here (?key=...). Finds the lead,
+// logs the reply, stops the sequence, and alerts the lead's owner.
+async function ghlInboundReply(req, res) {
+  try {
+    const db = admin.firestore();
+    const hook = await db.collection('ghlHooks').doc(String(req.query.key)).get();
+    if (!hook.exists) return res.status(401).json({ error: 'Unknown key' });
+    res.status(200).json({ success: true });
+    const companyId = hook.data().companyId;
+    const b = req.body || {}, cd = b.customData || {};
+    const msgObj = b.message && typeof b.message === 'object' ? b.message : null;
+    const text = String(cd.message || (msgObj && (msgObj.body || msgObj.message)) || (typeof b.message === 'string' ? b.message : '') || b.body || '').trim();
+    const channel = String(cd.channel || (msgObj && msgObj.type) || 'text').toLowerCase();
+    const contactId = b.contact_id || b.contactId || (b.contact && b.contact.id) || '';
+    const phone = kl2Digits(b.phone || (b.contact && b.contact.phone) || '');
+    const email = String(b.email || (b.contact && b.contact.email) || '').toLowerCase();
+    const name = String(b.full_name || [b.first_name, b.last_name].filter(Boolean).join(' ') || '').trim();
+    const leads = db.collection('companies').doc(companyId).collection('leads');
+    let doc = null;
+    if (contactId) { const q = await leads.where('ghlContactId', '==', contactId).limit(1).get(); if (!q.empty) doc = q.docs[0]; }
+    if (!doc && (phone || email)) {
+      const all = await leads.get();
+      doc = all.docs.find(d => { const l = d.data(); return !l.isActivityLog && ((phone && kl2Digits(l.phone) === phone) || (email && String(l.email || '').toLowerCase() === email)); }) || null;
+    }
+    const stop = /^\s*(stop|unsubscribe|cancel|quit|end)\s*$/i.test(text);
+    const act = { type: /mail/.test(channel) ? 'email' : 'text', note: (stop ? 'Opted out: ' : 'Replied: ') + (text || '(no text)').slice(0, 500), at: Date.now(), by: 'customer' };
+    let lead;
+    if (!doc) {
+      const ref = await leads.add({ name: name || ('New text from ' + (phone || email || 'unknown')), phone: phone || '', email, source: 'HighLevel', stage: 'new', ghlContactId: contactId || '', companyId, createdMs: Date.now(), createdBy: 'auto', activity: [act], lastReplyMs: Date.now(), nextStep: 'Answer their message', nextDue: kl2DateStr(Date.now()) });
+      lead = { id: ref.id, name: name || phone || email, owner: '' };
+    } else {
+      const l = doc.data(); lead = { id: doc.id, ...l };
+      const patch = { activity: admin.firestore.FieldValue.arrayUnion(act), lastReplyMs: Date.now(), nextStep: 'Answer their message', nextDue: kl2DateStr(Date.now()) };
+      if (contactId && !l.ghlContactId) patch.ghlContactId = contactId;
+      if (l.cadence && l.cadence.status === 'active') { patch['cadence.status'] = 'done'; patch['cadence.stopReason'] = 'Customer replied'; patch['cadence.nextAt'] = admin.firestore.FieldValue.delete(); }
+      if (stop) patch.smsOptOut = true;
+      await doc.ref.update(patch);
+    }
+    const co = (await db.collection('companies').doc(companyId).get()).data() || {};
+    const to = lead.owner || co.ownerEmail;
+    if (to) await kl2Alert(to, (stop ? 'Opted out: ' : 'New reply from ') + (lead.name || 'a lead'), [(lead.name || 'A lead') + (stop ? ' asked to stop texts.' : ' replied:'), text || '(no text)', 'Their follow-up sequence has stopped. Answer them from the lead in JobsMetrix.'], co.name || 'JTXD Contracting', companyId).catch(() => {});
+  } catch (e) { console.error('ghlInboundReply failed:', e.message); if (!res.headersSent) res.status(500).json({ error: e.message }); }
+}
+
 exports.ghlWebhookReceiver = functions.https.onRequest(async (req, res) => {
+  // HIGHLEVEL_V1: a HighLevel workflow webhook ("Customer Replied") is not signed,
+  // so it carries the company's private hook key in the URL instead.
+  if (req.query && req.query.key) return ghlInboundReply(req, res);
   const rawBody = JSON.stringify(req.body);
   const ghlSig = req.headers['x-ghl-signature'];
   const legacySig = req.headers['x-wh-signature'];
@@ -5389,10 +5532,14 @@ async function kl2RunStep(companyId, leadId, cfgIn) {
     } else acts.push(kl2Act('note', 'Skipped auto email (' + (lead.unsubscribed ? 'unsubscribed' : 'no email address') + ')'));
   } else if (step.action === 'sms') {
     const plivo = companyId === JTXD_COMPANY_ID ? getPlivoClient() : null; // LICENSED_TENANT_V1: no shared texting number
+    let ghl = null;
     const to = kl2Digits(lead.phone);
     if (lead.smsOptOut || lead.wrongNumber) acts.push(kl2Act('note', 'Skipped text (' + (lead.smsOptOut ? 'customer opted out' : 'marked wrong number') + ')'));
     else if (!to) acts.push(kl2Act('note', 'Skipped text (no phone number)'));
-    else if (plivo && cfg.autoSms !== false) {
+    else if ((ghl = cfg.autoSms !== false ? await ghlCfg(companyId).catch(() => null) : null)) {   // HIGHLEVEL_V1
+      try { const cid = await ghlContactFor(ghl, lead); if (!lead.ghlContactId) patch.ghlContactId = cid; await ghlSendText(ghl, cid, body); acts.push(kl2Act('text', 'Auto text (HighLevel): ' + body.slice(0, 160))); patch.lastTouchMs = now; }
+      catch (e) { acts.push(kl2Act('note', 'Auto text failed: ' + e.message)); setNext('Send text: ' + body.slice(0, 70), 'sms', body); }
+    } else if (plivo && cfg.autoSms !== false) {
       try { await plivo.client.messages.create(plivo.from, '1' + to, body.slice(0, 600)); acts.push(kl2Act('text', 'Auto text: ' + body.slice(0, 160))); patch.lastTouchMs = now; }
       catch (e) { acts.push(kl2Act('note', 'Auto text failed: ' + e.message)); setNext('Send text: ' + body.slice(0, 70), 'sms', body); }
     } else setNext('Send text: ' + body.slice(0, 70) + (body.length > 70 ? '…' : ''), 'sms', body);
