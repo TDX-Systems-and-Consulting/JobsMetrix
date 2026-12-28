@@ -196,7 +196,7 @@
         const when = x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleString() : '';
         const btn = x.status === 'ready' ? `<button class="btn-amber" style="padding:4px 10px;font-size:.78rem" onclick="peApplyRun('${d.id}')">Add to estimate</button>`
           : x.status === 'applied' ? `<button class="btn" style="padding:4px 10px;font-size:.78rem" onclick="peShowReport('${d.id}')">See report</button>` : '';
-        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span class="small">${e(when)} · ${(x.photoPaths || []).length} photos · <b>${e(x.status)}</b>${x.error ? ' · ' + e(x.error) : ''}</span>${btn}</div>`; }).join('');
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span class="small">${e(when)} · ${(x.photoPaths || []).length || x.photoCount || 0} photos · <b>${e(x.status)}</b>${x.progress && !/Ready/.test(x.progress) ? " · " + e(x.progress) : ""}${x.error ? ' · ' + e(x.error) : ''}</span>${btn}</div>`; }).join('');
     } catch (x) { el.innerHTML = ''; }
   }
   function peAddFiles(list) {
@@ -228,18 +228,21 @@
     if (!desc && !confirm('No description yet. The estimate will come from the photos alone, without room sizes. Build it anyway?')) return;
     go.disabled = true;
     const runRef = coll('jobs').doc(jobId).collection('photoEstimates').doc();
-    const paths = []; let done = 0, failed = 0;
+    await runRef.set({ status: 'uploading', progress: `Uploading photos 0 of ${peFiles.length}`, description: desc, photoCount: peFiles.length, companyId: currentCompanyId,
+      createdBy: conCurrentUser?.email || '', createdByName: (typeof myName === 'function' ? myName() : ''), createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    const paths = []; let done = 0, failed = 0, lastErr = '';
     const one = async (f, i) => {
       try { const b = await peResize(f); const path = `companies/${currentCompanyId}/jobs/${jobId}/photos/pe-${runRef.id}-${String(i + 1).padStart(3, '0')}.jpg`;
         await conStorage.ref(path).put(b, { contentType: 'image/jpeg' }); paths[i] = path; }
-      catch (x) { failed++; }
-      done++; st.textContent = `Uploading photos ${done} of ${peFiles.length}…`;
+      catch (x) { failed++; lastErr = (x && (x.code || x.message)) || 'error'; }
+      done++; st.textContent = `Uploading photos ${done} of ${peFiles.length}… Keep this screen open.`;
+      if (done % 10 === 0) runRef.update({ progress: `Uploading photos ${done} of ${peFiles.length}`, failedUploads: failed }).catch(() => {});
     };
     for (let i = 0; i < peFiles.length; i += 4) await Promise.all(peFiles.slice(i, i + 4).map((f, k) => one(f, i + k)));
     const photoPaths = paths.filter(Boolean);
     st.textContent = 'Photos uploaded. Reading them now; this takes a few minutes for a full house. You can keep working; the estimate fills in when it is done.';
-    await runRef.set({ status: 'queued', description: desc, photoPaths, failedUploads: failed, schema: JSON.stringify(peSchema()), companyId: currentCompanyId,
-      createdBy: conCurrentUser?.email || '', createdByName: (typeof myName === 'function' ? myName() : ''), createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    if (!photoPaths.length && peFiles.length) { await runRef.update({ status: 'error', error: 'No photos uploaded (' + lastErr + ')' }); st.innerHTML = '<span style="color:#ef5350">None of the photos uploaded (' + e(lastErr) + '). Check the signal and try again.</span>'; go.disabled = false; return; }
+    await runRef.update({ status: 'queued', photoPaths, failedUploads: failed, uploadError: lastErr, schema: JSON.stringify(peSchema()) });
     peWatch(jobId, runRef.id);
   }
   function peWatch(jobId, runId) {

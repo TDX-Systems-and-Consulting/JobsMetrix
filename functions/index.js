@@ -7069,7 +7069,10 @@ Keep todos to what is actually needed (0-3). If the screenshot is unreadable, sa
 // PHOTO_EST_V1 (Travis 12/28/26): photos + spoken walkthrough -> answers to the
 // app's own room questions. The app prices them from the catalog (never the AI).
 exports.photoEstimateRun = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSeconds: 540, memory: '2GB' })
-  .firestore.document('companies/{cid}/jobs/{jobId}/photoEstimates/{runId}').onCreate(async (snap) => {
+  .firestore.document('companies/{cid}/jobs/{jobId}/photoEstimates/{runId}').onWrite(async (chg) => {
+    // Runs once, when the phone finishes uploading and flips the run to 'queued'.
+    const snap = chg.after; if (!snap.exists || (snap.data() || {}).status !== 'queued') return;
+    if (chg.before.exists && (chg.before.data() || {}).status === 'queued') return;
     try { await require('./photo-estimate').peRun(admin, snap, process.env.ANTHROPIC_API_KEY); }
     catch (e) { console.error('photoEstimateRun', e.message); await snap.ref.update({ status: 'error', error: String(e.message).slice(0, 400) }).catch(() => {}); }
   });
