@@ -43,10 +43,10 @@ test('uncalculated or invalid range links cleanly to KYTALYST with no broken par
   }
 });
 
-test('customer Hipshot page keeps the KYTALYST card, disclaimer, and company name', () => {
+test('customer Hipshot page keeps the Hipshot Pro card, disclaimer, and company name', () => {
   const html = fs.readFileSync(path.join(__dirname, '../../hipshot/index.html'), 'utf8');
-  assert.match(html, /NEXT STEP · KYTALYST/);
-  assert.match(html, /Upgrade to KYTALYST →/);
+  assert.match(html, /NEXT STEP · HIPSHOT PRO/);
+  assert.match(html, /Upgrade to Hipshot Pro →/);
   assert.match(html, /id="kytalystCta"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
   assert.match(html, /Ballpark estimate, not a bid/);
   assert.match(html, /JTXD Systems &amp; Consulting/);
