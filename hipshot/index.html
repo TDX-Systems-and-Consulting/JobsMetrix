@@ -203,6 +203,12 @@
     <div class="rec">Your Hipshot range</div>
     <div class="range" id="range"></div>
     <div class="ballpark-flag">Ballpark estimate, not a bid</div>
+    <aside class="kytalyst-handoff" id="kytalystHandoff" hidden>
+      <p class="eyebrow">NEXT STEP · KYTALYST</p>
+      <h2>Turn this Hipshot into a Max Offer</h2>
+      <p>Carry your Hipshot range straight into KYTALYST, plug in 3 sold comps, and see Deal or No Deal plus your Max Offer.</p>
+      <a class="primary kytalyst-cta" id="kytalystCta" href="https://kytalyst.com/" target="_blank" rel="noopener noreferrer">Upgrade to KYTALYST →</a>
+    </aside>
     <div class="rec-body">
     <p class="rec">We recommend using the <b>high end</b> of this range when you evaluate the purchase.</p>
     </div>
@@ -240,6 +246,7 @@
   <div class="card" id="thanks" hidden><h2>Thanks, we've got it.</h2><p>Our team will reach out to set a walkthrough. Need us sooner? Call <a href="tel:3143297259">314-329-7259</a>.</p></div>
 </div>
 <footer class="built">Hipshot is built by <strong>JTXD Systems &amp; Consulting</strong> · <a href="https://jtxdgroup.com">jtxdgroup.com</a></footer>
+<script src="app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script>
@@ -333,7 +340,7 @@ async function saveAccount(extra) {
 auth.onAuthStateChanged(async u => {
   $('boot').hidden = true;
   if (u) { try { await saveAccount(); } catch (_) {} $('acct').hidden = true; if ($('result').hidden && $('bid').hidden && $('thanks').hidden) { $('f').hidden = false; showStep(0); } }
-  else { account = null; showWho(); setMode(false); $('f').hidden = true; $('result').hidden = true; $('bid').hidden = true; $('thanks').hidden = true; $('acct').hidden = false; }
+  else { account = null; showWho(); setMode(false); if (window.HipshotHandoff) HipshotHandoff.clearKytalystHandoff(); $('f').hidden = true; $('result').hidden = true; $('bid').hidden = true; $('thanks').hidden = true; $('acct').hidden = false; }
 });
 $('signOut').onclick = async e => { e.preventDefault(); await auth.signOut(); };
 function setMode(signIn) {
@@ -388,6 +395,7 @@ async function runQuote() {
     if (!r.ok || !d.ok) throw new Error(d.error || 'Could not price it right now. Please call us.');
     quoteId = d.quoteId;
     $('range').textContent = money(d.low) + ' – ' + money(d.high);
+    if (window.HipshotHandoff) HipshotHandoff.setKytalystHandoff(d.low, d.high);
     $('scope').innerHTML = d.scope.map(x => '<li>' + esc(x) + '</li>').join('');
     $('why').innerHTML = d.why.map(x => '<li>' + esc(x.charAt(0).toUpperCase() + x.slice(1)) + '</li>').join(''); $('whyBox').hidden = !d.why.length;
     $('rev').innerHTML = d.review.map(x => '<li>' + esc(x) + '</li>').join(''); $('revBox').hidden = !d.review.length;
@@ -399,7 +407,7 @@ async function runQuote() {
   } catch (err) { $('f').hidden = false; $('acct').hidden = true; $('err').textContent = err.message; }
   $('go').disabled = false; $('go').textContent = 'See my renovation budget';
 }
-$('edit').onclick = () => { $('result').hidden = true; $('bid').hidden = true; $('f').hidden = false; showStep(0); window.scrollTo({ top: 0 }); };
+$('edit').onclick = () => { if (window.HipshotHandoff) HipshotHandoff.clearKytalystHandoff(); $('result').hidden = true; $('bid').hidden = true; $('f').hidden = false; showStep(0); window.scrollTo({ top: 0 }); };
 $('bidBtn').onclick = () => { $('bid').hidden = false; $('bid').scrollIntoView({ behavior: 'smooth' }); $('bName').focus(); };
 $('bf').addEventListener('submit', async e => {
   e.preventDefault(); $('bErr').textContent = '';
