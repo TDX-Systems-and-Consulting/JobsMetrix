@@ -7069,12 +7069,18 @@ Keep todos to what is actually needed (0-3). If the screenshot is unreadable, sa
 // PHOTO_EST_V1 (Travis 12/28/26): photos + spoken walkthrough -> answers to the
 // app's own room questions. The app prices them from the catalog (never the AI).
 exports.photoEstimateRun = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSeconds: 540, memory: '2GB' })
-  .firestore.document('companies/{cid}/jobs/{jobId}/photoEstimates/{runId}').onWrite(async (chg) => {
-    // Runs once, when the phone finishes uploading and flips the run to 'queued'.
-    const snap = chg.after; if (!snap.exists || (snap.data() || {}).status !== 'queued') return;
-    if (chg.before.exists && (chg.before.data() || {}).status === 'queued') return;
+  .firestore.document('companies/{cid}/jobs/{jobId}/photoEstimates/{runId}').onCreate(async (snap) => {
+    if ((snap.data() || {}).status !== 'queued') return; // the phone creates it as 'uploading'; photoEstimateQueued starts it
     try { await require('./photo-estimate').peRun(admin, snap, process.env.ANTHROPIC_API_KEY); }
     catch (e) { console.error('photoEstimateRun', e.message); await snap.ref.update({ status: 'error', error: String(e.message).slice(0, 400) }).catch(() => {}); }
+  });
+// Runs once, when the phone finishes uploading and flips the run from 'uploading' to 'queued'.
+exports.photoEstimateQueued = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSeconds: 540, memory: '2GB' })
+  .firestore.document('companies/{cid}/jobs/{jobId}/photoEstimates/{runId}').onUpdate(async (chg) => {
+    const snap = chg.after;
+    if ((snap.data() || {}).status !== 'queued' || (chg.before.data() || {}).status === 'queued') return;
+    try { await require('./photo-estimate').peRun(admin, snap, process.env.ANTHROPIC_API_KEY); }
+    catch (e) { console.error('photoEstimateQueued', e.message); await snap.ref.update({ status: 'error', error: String(e.message).slice(0, 400) }).catch(() => {}); }
   });
 exports.quickCaptureOnCreate = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSeconds: 300, memory: '1GB' })
   .firestore.document('companies/{cid}/jobs/_inbox/captures/{capId}').onCreate(async (snap, ctx) => {
