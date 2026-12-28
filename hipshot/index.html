@@ -339,7 +339,8 @@ async function saveAccount(extra) {
 // Account first (Travis): nobody answers questions and then hits a sign-up wall.
 auth.onAuthStateChanged(async u => {
   $('boot').hidden = true;
-  if (u) { try { await saveAccount(); } catch (_) {} $('acct').hidden = true; if ($('result').hidden && $('bid').hidden && $('thanks').hidden) { $('f').hidden = false; showStep(0); } }
+  // Show the questions right away; saving the account can take several seconds when the server is waking up.
+  if (u) { $('acct').hidden = true; if ($('result').hidden && $('bid').hidden && $('thanks').hidden) { $('f').hidden = false; showStep(0); } try { await saveAccount(); } catch (_) {} }
   else { account = null; showWho(); setMode(false); if (window.HipshotHandoff) HipshotHandoff.clearKytalystHandoff(); $('f').hidden = true; $('result').hidden = true; $('bid').hidden = true; $('thanks').hidden = true; $('acct').hidden = false; }
 });
 $('signOut').onclick = async e => { e.preventDefault(); await auth.signOut(); };
