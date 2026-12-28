@@ -7066,6 +7066,13 @@ Keep todos to what is actually needed (0-3). If the screenshot is unreadable, sa
   });
   await capRef.update({ status: lead ? 'lead' : 'needs_job', leadId: lead ? lead.id : '', leadName: lead ? lead.name : '', reviewTodoId: t.id });
 }
+// PHOTO_EST_V1 (Travis 12/28/26): photos + spoken walkthrough -> answers to the
+// app's own room questions. The app prices them from the catalog (never the AI).
+exports.photoEstimateRun = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSeconds: 540, memory: '2GB' })
+  .firestore.document('companies/{cid}/jobs/{jobId}/photoEstimates/{runId}').onCreate(async (snap) => {
+    try { await require('./photo-estimate').peRun(admin, snap, process.env.ANTHROPIC_API_KEY); }
+    catch (e) { console.error('photoEstimateRun', e.message); await snap.ref.update({ status: 'error', error: String(e.message).slice(0, 400) }).catch(() => {}); }
+  });
 exports.quickCaptureOnCreate = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSeconds: 300, memory: '1GB' })
   .firestore.document('companies/{cid}/jobs/_inbox/captures/{capId}').onCreate(async (snap, ctx) => {
     try { await qcProcess(ctx.params.cid, ctx.params.capId, snap.data()); }
