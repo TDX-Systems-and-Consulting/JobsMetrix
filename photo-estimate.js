@@ -112,8 +112,12 @@
     const flow = room.flow === 'bath' || /bath/i.test(name) ? 'bath' : room.flow === 'kitchen' || /kitchen/i.test(name) ? 'kitchen' : 'walk';
     if (flow === 'bath') return { ...peBathKitchen(BATHROOM_GUIDED_FLOW, bqComputePricing, room), sub: 'Bathroom Guided Questions' };
     if (flow === 'kitchen') return { ...peBathKitchen(KITCHEN_GUIDED_FLOW, kqComputePricing, room), sub: 'Kitchen Guided Questions' };
+    // PE_ROOMS_V2: rooms the app doesn't name (office, pantry, garage, porch, closet...) use the question set
+    // the AI picked (room.flow = "walk_N"), mapped back to a room that has it, then the closest by name.
+    const sch = peSchema(), byFlow = Object.keys(sch.rooms).find(k => sch.rooms[k] === room.flow && ROOM_WALKTHROUGHS[k]);
     const key = ROOM_WALKTHROUGHS[name] ? name : Object.keys(ROOM_WALKTHROUGHS).find(k => k.toLowerCase() === name.toLowerCase())
-      || (/bed/i.test(name) ? 'Bedroom 1' : /living|family|den/i.test(name) ? 'Living room' : null);
+      || byFlow
+      || (/bed|office|den|study/i.test(name) ? 'Bedroom 1' : /living|family|sun|porch/i.test(name) ? 'Living room' : /hall|closet|pantry/i.test(name) ? 'Hallway' : /garage/i.test(name) ? 'Garage' : /utility|laundry/i.test(name) ? 'Laundry' : /basement/i.test(name) ? 'Basement' : null);
     if (!key) return { lines: [], flags: [`${name}: no question set for this room — add it by hand`], sub: null };
     return { ...peWalkLines(ROOM_WALKTHROUGHS[key], room), sub: null };
   }
