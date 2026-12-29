@@ -53,6 +53,7 @@ const PE_RULES = `RULES
 - When a quantity isn't said, estimate it from the room size and the photos instead of leaving it 0, and list it in "needs" as "estimated, confirm". Kitchen without a layout: cabinet linear feet = the walls with cabinets in the photos (a 12x14 L kitchen is about 20-24 LF of base cabinets); countertop sq ft = base cabinet LF x 2.1. Count windows, doors, outlets and fixtures from the photos when not said.
 - Questions whose qty is money (qty.money true): answer the step yes if the work is needed but never give the amount; list it in "needs" as a price to enter.
 - Grades: use what was said; if nothing was said use "Contractor Grade" for rentals and "Design Grade" for flips; say which you assumed.
+- Every room is estimated on its own: price this room's own flooring, baseboard, paint, drywall and trim from this room's size. Never put whole-house work here, and never repeat work that belongs to Exterior, Mechanicals or Global (roof, HVAC, water heater, panel, septic, dumpster, permits).
 - You NEVER give prices or dollar amounts. Keep assumptions and needs short (under 20 words each, at most 6 each).`;
 
 async function peRoomList(apiKey, description, notes, schema) {
@@ -65,7 +66,7 @@ PHOTO NOTES: ${JSON.stringify(notes)}
 
 The app's room names and which question set each uses: ${JSON.stringify(schema.rooms || {})}
 
-List every room or area that has work. Use the app's room names exactly where one fits ("Kitchen", "Living room", "Bedroom 1", "Full bath 1", "Half bath", "Global", "Exterior", "Mechanicals", "Basement"...). Rooms the app doesn't name (office, dining, closet, sunroom, bedroom 6...): give your own name and the closest question set ("walk_..." of a similar room). Each room is estimated on its own; whole-house items (roof, windows, HVAC, electrical panel) go under Exterior, Mechanicals or Global, once.
+List every room or area that has work. Use the app's room names exactly where one fits ("Kitchen", "Living room", "Bedroom 1", "Full bath 1", "Half bath", "Global", "Exterior", "Mechanicals", "Basement"...). Rooms the app doesn't name (office, dining, closet, sunroom, bedroom 6...): give your own name and the closest question set ("walk_..." of a similar room). Every room is estimated on its own (Travis's rule): flooring, baseboard, paint, drywall, trim and lighting are ALWAYS priced inside each room with that room's own size, never as one whole-house line. "Global" holds only items that belong to no room: dumpster, trash-out, permits, final clean. Roof, siding, gutters and exterior paint go under Exterior; HVAC, water heater, electrical panel, plumbing main and septic go under Mechanicals, once, and are not repeated in a utility or laundry room.
 Return ONLY JSON: {"summary":"one or two sentences","rooms":[{"room":"Kitchen","flow":"kitchen","size":"12x14","work":"one line of the work"}],"questions":["things the estimator must confirm, at most 10"]}`;
   let txt = await peClaude(apiKey, PE_SCOPE_MODEL, [{ type: 'text', text }], 6000);
   let out = peJson(txt, '{', '}');
