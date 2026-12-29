@@ -9,6 +9,9 @@
   const $ = id => document.getElementById(id);
   const e = s => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s));
   let peFiles = [], peUnsub = null, peRunId = null;
+  // PE_DRAFT_V1 (Travis 12/29/26): each photo saves the moment it is added, to a draft run on the job,
+  // so nothing is lost if the phone locks or Jason leaves the screen before tapping Build.
+  let peDraft = null, peQueue = [], peActive = 0, peSaved = 0, peFailed = 0, peLastErr = '', peDescTimer = null;
 
   // ---------- question schema sent to the AI ----------
   function peOpts(q) { try { return typeof q.options === 'function' ? q.options({}) : (q.options || []); } catch (x) { return []; } }
@@ -178,14 +181,25 @@
       <button type="button" id="pePick" class="btn-amber" style="display:block;width:100%;text-align:center;padding:12px" onclick="document.getElementById('peFiles').click()">Add photos</button>
       <div id="peCount" style="margin:8px 0 6px;font-weight:700">No photos added yet.</div>
       <div id="peThumbs" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px"></div>
-      <textarea id="peDesc" rows="8" style="width:100%;font-size:.95rem" placeholder="Example: Kitchen 12 by 14, new cabinets and countertops, design grade, LVP floor. Full bath 1, 5 by 8, gut it, tub surround, new vanity and toilet. Bedroom 1, 11 by 12, paint and carpet…"></textarea>
+      <textarea id="peDesc" rows="8" oninput="peDescChanged()" style="width:100%;font-size:.95rem" placeholder="Example: Kitchen 12 by 14, new cabinets and countertops, design grade, LVP floor. Full bath 1, 5 by 8, gut it, tub surround, new vanity and toilet. Bedroom 1, 11 by 12, paint and carpet…"></textarea>
       <button class="btn-amber" id="peGo" style="width:100%;padding:12px;margin-top:10px;font-size:1rem" onclick="peStart()">Build the estimate</button>
       <div id="peStatus" class="small" style="margin-top:10px"></div>
       <div id="peRuns" style="margin-top:14px"></div>`;
   }
   async function openPhotoEstimate() {
     if (!conCurrentJobId) { alert('Open a job first.'); return; }
-    peFiles = []; peModal(); $('peBody').innerHTML = peFormHtml(); peLoadRuns();
+    peFiles = []; peDraft = null; peQueue = []; peSaved = 0; peFailed = 0; peLastErr = '';
+    peModal(); $('peBody').innerHTML = peFormHtml(); peLoadRuns();
+    try {
+      const me = conCurrentUser?.email || '';
+      const s = await coll('jobs').doc(conCurrentJobId).collection('photoEstimates').where('status', '==', 'draft').get();
+      const d = s.docs.filter(x => (x.data().createdBy || '') === me).sort((a, b) => ((b.data().createdAt || {}).seconds || 0) - ((a.data().createdAt || {}).seconds || 0))[0];
+      if (d) {
+        const x = d.data(); peDraft = { ref: d.ref, id: d.id, paths: x.photoPaths || [] }; peSaved = peDraft.paths.length;
+        if (x.description) $('peDesc').value = x.description;
+        peCountUi();
+      }
+    } catch (x) {}
   }
   async function peLoadRuns() {
     const el = $('peRuns'); if (!el) return;
@@ -199,17 +213,55 @@
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span class="small">${e(when)} · ${(x.photoPaths || []).length || x.photoCount || 0} photos · <b>${e(x.status)}</b>${x.progress && !/Ready/.test(x.progress) ? " · " + e(x.progress) : ""}${x.error ? ' · ' + e(x.error) : ''}</span>${btn}</div>`; }).join('');
     } catch (x) { el.innerHTML = ''; }
   }
+  async function peEnsureDraft() {
+    if (peDraft) return peDraft;
+    const ref = coll('jobs').doc(conCurrentJobId).collection('photoEstimates').doc();
+    await ref.set({ status: 'draft', progress: 'Saving photos', description: ($('peDesc') && $('peDesc').value || '').trim(), photoPaths: [], photoCount: 0,
+      companyId: currentCompanyId, createdBy: conCurrentUser?.email || '', createdByName: (typeof myName === 'function' ? myName() : ''), createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    peDraft = { ref, id: ref.id, paths: [], jobId: conCurrentJobId };
+    return peDraft;
+  }
+  function peCountUi() {
+    const c = $('peCount'), b = $('pePick'); if (!c) return;
+    const waiting = peQueue.length + peActive;
+    if (!peSaved && !waiting && !peFailed) { c.textContent = 'No photos added yet.'; return; }
+    c.innerHTML = `<span style="color:#4ade80">✓ ${peSaved} photo${peSaved === 1 ? '' : 's'} saved to this job</span>`
+      + (waiting ? ` <span class="muted">· saving ${waiting} more… keep this screen open</span>` : '')
+      + (peFailed ? ` <span style="color:#f3b33d">· ${peFailed} didn't save (${e(peLastErr)}); add them again</span>` : '')
+      + (!waiting ? '<div class="small muted" style="font-weight:400;margin-top:2px">Saved even if you close this. Next: talk through the rooms below, then tap Build.</div>' : '');
+    if (b) b.textContent = 'Add more photos';
+  }
+  function pePump() {
+    while (peActive < 4 && peQueue.length) {
+      const f = peQueue.shift(); peActive++;
+      (async () => {
+        try {
+          const d = await peEnsureDraft(); const blob = await peResize(f);
+          const path = `companies/${currentCompanyId}/jobs/${d.jobId || conCurrentJobId}/photos/pe-${d.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+          await conStorage.ref(path).put(blob, { contentType: 'image/jpeg' });
+          await d.ref.update({ photoPaths: firebase.firestore.FieldValue.arrayUnion(path), photoCount: firebase.firestore.FieldValue.increment(1) });
+          d.paths.push(path); peSaved++;
+        } catch (x) { peFailed++; peLastErr = (x && (x.code || x.message)) || 'error'; }
+        peActive--; peCountUi(); pePump();
+      })();
+    }
+    peCountUi();
+  }
   function peAddFiles(list) {
     const got = [...(list || [])];
     const imgs = got.filter(f => !f.type || /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
-    peFiles = peFiles.concat(imgs).slice(0, 300);
-    const n = peFiles.length, c = $('peCount'), b = $('pePick');
-    if (!got.length) { c.innerHTML = '<span style="color:#f3b33d">No photos came through from the picker. Tap Add photos and try again; for a shared album, wait for the photos to finish loading before tapping Add.</span>'; return; }
-    c.innerHTML = `<span style="color:#4ade80">✓ ${n} photo${n === 1 ? '' : 's'} added</span>${n >= 300 ? ' (300 max)' : ''}. Next: talk through the rooms below, then tap Build.`;
-    if (b) b.textContent = 'Add more photos';
+    if (!got.length) { const c = $('peCount'); if (c) c.innerHTML = '<span style="color:#f3b33d">No photos came through from the picker. Tap Add photos and try again; for a shared album, wait for the photos to finish loading before tapping Add.</span>'; return; }
+    const room = Math.max(0, 300 - peSaved - peQueue.length - peActive);
+    imgs.slice(0, room).forEach(f => peQueue.push(f));
+    peFiles = peFiles.concat(imgs.slice(0, room));
     const t = $('peThumbs'); if (t) { t.innerHTML = '';
       peFiles.slice(0, 24).forEach(f => { const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.style.cssText = 'width:54px;height:54px;object-fit:cover;border-radius:6px'; t.appendChild(im); });
-      if (n > 24) { const m = document.createElement('div'); m.className = 'small muted'; m.style.cssText = 'align-self:center;padding-left:4px'; m.textContent = `+${n - 24} more`; t.appendChild(m); } }
+      if (peFiles.length > 24) { const m = document.createElement('div'); m.className = 'small muted'; m.style.cssText = 'align-self:center;padding-left:4px'; m.textContent = `+${peFiles.length - 24} more`; t.appendChild(m); } }
+    pePump();
+  }
+  function peDescChanged() {
+    clearTimeout(peDescTimer);
+    peDescTimer = setTimeout(async () => { const v = ($('peDesc').value || '').trim(); if (!v) return; try { const d = await peEnsureDraft(); await d.ref.update({ description: v }); } catch (x) {} }, 1200);
   }
   function peResize(file) {
     return new Promise((res, rej) => {
@@ -224,26 +276,18 @@
   }
   async function peStart() {
     const jobId = conCurrentJobId, desc = ($('peDesc').value || '').trim(), st = $('peStatus'), go = $('peGo');
-    if (!peFiles.length && !desc) { alert('Add photos and talk through the job first.'); return; }
+    if (!peSaved && !peQueue.length && !peActive && !desc) { alert('Add photos and talk through the job first.'); return; }
     if (!desc && !confirm('No description yet. The estimate will come from the photos alone, without room sizes. Build it anyway?')) return;
     go.disabled = true;
-    const runRef = coll('jobs').doc(jobId).collection('photoEstimates').doc();
-    await runRef.set({ status: 'uploading', progress: `Uploading photos 0 of ${peFiles.length}`, description: desc, photoCount: peFiles.length, companyId: currentCompanyId,
-      createdBy: conCurrentUser?.email || '', createdByName: (typeof myName === 'function' ? myName() : ''), createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-    const paths = []; let done = 0, failed = 0, lastErr = '';
-    const one = async (f, i) => {
-      try { const b = await peResize(f); const path = `companies/${currentCompanyId}/jobs/${jobId}/photos/pe-${runRef.id}-${String(i + 1).padStart(3, '0')}.jpg`;
-        await conStorage.ref(path).put(b, { contentType: 'image/jpeg' }); paths[i] = path; }
-      catch (x) { failed++; lastErr = (x && (x.code || x.message)) || 'error'; }
-      done++; st.textContent = `Uploading photos ${done} of ${peFiles.length}… Keep this screen open.`;
-      if (done % 10 === 0) runRef.update({ progress: `Uploading photos ${done} of ${peFiles.length}`, failedUploads: failed }).catch(() => {});
-    };
-    for (let i = 0; i < peFiles.length; i += 4) await Promise.all(peFiles.slice(i, i + 4).map((f, k) => one(f, i + k)));
-    const photoPaths = paths.filter(Boolean);
-    st.textContent = 'Photos uploaded. Reading them now; this takes a few minutes for a full house. You can keep working; the estimate fills in when it is done.';
-    if (!photoPaths.length && peFiles.length) { await runRef.update({ status: 'error', error: 'No photos uploaded (' + lastErr + ')' }); st.innerHTML = '<span style="color:#ef5350">None of the photos uploaded (' + e(lastErr) + '). Check the signal and try again.</span>'; go.disabled = false; return; }
-    await runRef.update({ status: 'queued', photoPaths, failedUploads: failed, uploadError: lastErr, schema: JSON.stringify(peSchema()) });
-    peWatch(jobId, runRef.id);
+    while (peQueue.length || peActive) { st.textContent = `Finishing ${peQueue.length + peActive} photo${peQueue.length + peActive === 1 ? '' : 's'}… keep this screen open.`; await new Promise(r => setTimeout(r, 700)); }
+    const d = await peEnsureDraft();
+    const fresh = (await d.ref.get()).data() || {};
+    const photoPaths = fresh.photoPaths || d.paths;
+    if (!photoPaths.length && !desc) { st.innerHTML = '<span style="color:#ef5350">None of the photos saved (' + e(peLastErr) + '). Check the signal and add them again.</span>'; go.disabled = false; return; }
+    st.textContent = 'Reading the photos now; this takes a few minutes for a full house. You can keep working; the estimate fills in when it is done.';
+    await d.ref.update({ status: 'queued', description: desc, photoPaths, failedUploads: peFailed, uploadError: peLastErr, schema: JSON.stringify(peSchema()) });
+    const runId = d.id; peDraft = null;
+    peWatch(jobId, runId);
   }
   function peWatch(jobId, runId) {
     if (peUnsub) peUnsub();
@@ -284,5 +328,5 @@
       ${(r.questions || []).length ? `<div style="margin-top:10px;font-weight:700">Confirm with Jason</div><ul class="small" style="margin:4px 0 0 18px">${r.questions.map(q => `<li>${e(q)}</li>`).join('')}</ul>` : ''}
       <button class="btn-amber" style="width:100%;padding:11px;margin-top:12px" onclick="peClose()">Review the estimate</button>`;
   }
-  Object.assign(window, { openPhotoEstimate, peClose, peAddFiles, peStart, peApplyRun, peShowReport, peSchema, peRoomLines });
+  Object.assign(window, { peDescChanged, openPhotoEstimate, peClose, peAddFiles, peStart, peApplyRun, peShowReport, peSchema, peRoomLines });
 })();
