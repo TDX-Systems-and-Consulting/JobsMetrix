@@ -188,7 +188,7 @@
   }
   async function openPhotoEstimate() {
     if (!conCurrentJobId) { alert('Open a job first.'); return; }
-    peFiles = []; peDraft = null; peQueue = []; peSaved = 0; peFailed = 0; peLastErr = '';
+    peFiles = []; peDraft = null; peDraftP = null; peQueue = []; peSaved = 0; peFailed = 0; peLastErr = '';
     peModal(); $('peBody').innerHTML = peFormHtml(); peLoadRuns();
     try {
       const me = conCurrentUser?.email || '';
@@ -213,8 +213,13 @@
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span class="small">${e(when)} · ${(x.photoPaths || []).length || x.photoCount || 0} photos · <b>${e(x.status)}</b>${x.progress && !/Ready/.test(x.progress) ? " · " + e(x.progress) : ""}${x.error ? ' · ' + e(x.error) : ''}</span>${btn}</div>`; }).join('');
     } catch (x) { el.innerHTML = ''; }
   }
-  async function peEnsureDraft() {
-    if (peDraft) return peDraft;
+  let peDraftP = null;
+  function peEnsureDraft() {
+    if (peDraft) return Promise.resolve(peDraft);
+    if (!peDraftP) peDraftP = peMakeDraft().catch(x => { peDraftP = null; throw x; });
+    return peDraftP;
+  }
+  async function peMakeDraft() {
     const ref = coll('jobs').doc(conCurrentJobId).collection('photoEstimates').doc();
     await ref.set({ status: 'draft', progress: 'Saving photos', description: ($('peDesc') && $('peDesc').value || '').trim(), photoPaths: [], photoCount: 0,
       companyId: currentCompanyId, createdBy: conCurrentUser?.email || '', createdByName: (typeof myName === 'function' ? myName() : ''), createdAt: firebase.firestore.FieldValue.serverTimestamp() });
@@ -286,7 +291,7 @@
     if (!photoPaths.length && !desc) { st.innerHTML = '<span style="color:#ef5350">None of the photos saved (' + e(peLastErr) + '). Check the signal and add them again.</span>'; go.disabled = false; return; }
     st.textContent = 'Reading the photos now; this takes a few minutes for a full house. You can keep working; the estimate fills in when it is done.';
     await d.ref.update({ status: 'queued', description: desc, photoPaths, failedUploads: peFailed, uploadError: peLastErr, schema: JSON.stringify(peSchema()) });
-    const runId = d.id; peDraft = null;
+    const runId = d.id; peDraft = null; peDraftP = null;
     peWatch(jobId, runId);
   }
   function peWatch(jobId, runId) {
