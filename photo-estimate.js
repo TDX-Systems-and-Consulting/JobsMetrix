@@ -212,7 +212,7 @@
       if (s.empty) { el.innerHTML = ''; return; }
       el.innerHTML = '<div class="small muted" style="margin-bottom:4px">Earlier photo estimates on this job</div>' + s.docs.map(d => { const x = d.data();
         const when = x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleString() : '';
-        const btn = x.status === 'ready' ? `<button class="btn-amber" style="padding:4px 10px;font-size:.78rem" onclick="peApplyRun('${d.id}')">Add to estimate</button>`
+        const btn = x.status === 'error' ? `<button class="btn-amber" style="padding:4px 10px;font-size:.78rem" onclick="peRetry('${d.id}')">Try again</button>` : x.status === 'ready' ? `<button class="btn-amber" style="padding:4px 10px;font-size:.78rem" onclick="peApplyRun('${d.id}')">Add to estimate</button>`
           : x.status === 'applied' ? `<button class="btn" style="padding:4px 10px;font-size:.78rem" onclick="peShowReport('${d.id}')">See report</button>` : '';
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span class="small">${e(when)} · ${(x.photoPaths || []).length || x.photoCount || 0} photos · <b>${e(x.status)}</b>${x.progress && !/Ready/.test(x.progress) ? " · " + e(x.progress) : ""}${x.error ? ' · ' + e(x.error) : ''}</span>${btn}</div>`; }).join('');
     } catch (x) { el.innerHTML = ''; }
@@ -325,13 +325,21 @@
     const runId = d.id; peDraft = null; peDraftP = null;
     peWatch(jobId, runId);
   }
+  // Retry a failed run with the same photos and notes (PE_ROOMS_V2). Photos are read again from scratch.
+  async function peRetry(runId) {
+    const ref = coll('jobs').doc(conCurrentJobId).collection('photoEstimates').doc(runId);
+    const st = $('peStatus'); if (st) st.textContent = 'Starting again…';
+    await ref.update({ status: 'retrying', error: '', reuseNotes: false, photoNotes: firebase.firestore.FieldValue.delete(), walkText: firebase.firestore.FieldValue.delete(), schema: JSON.stringify(peSchema()) });
+    await ref.update({ status: 'queued' });
+    peWatch(conCurrentJobId, runId);
+  }
   function peWatch(jobId, runId) {
     if (peUnsub) peUnsub();
     let applying = false;
     peUnsub = coll('jobs').doc(jobId).collection('photoEstimates').doc(runId).onSnapshot(async d => {
       const x = d.data() || {}, st = $('peStatus');
       if (st && x.progress) st.textContent = x.progress + '…';
-      if (x.status === 'error') { if (st) st.innerHTML = `<span style="color:#ef5350">Could not build it: ${e(x.error || '')}</span>`; const go = $('peGo'); if (go) go.disabled = false; peUnsub && peUnsub(); peUnsub = null; }
+      if (x.status === 'error') { if (st) st.innerHTML = `<span style="color:#ef5350">Could not build it: ${e(x.error || '')}</span> <button class="btn-amber" style="padding:4px 10px;font-size:.8rem" onclick="peRetry('${runId}')">Try again</button>`; const go = $('peGo'); if (go) go.disabled = false; peUnsub && peUnsub(); peUnsub = null; }
       if (x.status === 'ready' && !applying) {
         applying = true; peUnsub && peUnsub(); peUnsub = null;
         if (st) st.textContent = 'Adding the lines to the estimate…';
@@ -364,5 +372,5 @@
       ${(r.questions || []).length ? `<div style="margin-top:10px;font-weight:700">Confirm with Jason</div><ul class="small" style="margin:4px 0 0 18px">${r.questions.map(q => `<li>${e(q)}</li>`).join('')}</ul>` : ''}
       <button class="btn-amber" style="width:100%;padding:11px;margin-top:12px" onclick="peClose()">Review the estimate</button>`;
   }
-  Object.assign(window, { peAddNotes, peDescChanged, openPhotoEstimate, peClose, peAddFiles, peStart, peApplyRun, peShowReport, peSchema, peRoomLines });
+  Object.assign(window, { peRetry, peAddNotes, peDescChanged, openPhotoEstimate, peClose, peAddFiles, peStart, peApplyRun, peShowReport, peSchema, peRoomLines });
 })();

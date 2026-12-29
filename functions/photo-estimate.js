@@ -5,7 +5,7 @@
 'use strict';
 const PE_PHOTO_MODEL = 'claude-sonnet-5-5';
 const PE_SCOPE_MODEL = 'claude-opus-5-5';
-const PE_BATCH = 20;
+const PE_BATCH = 10; // PE_ROOMS_V2: small batches so every photo gets its note
 
 async function peClaude(apiKey, model, content, maxTokens) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -14,59 +14,98 @@ async function peClaude(apiKey, model, content, maxTokens) {
   });
   const j = await r.json();
   if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status));
-  return (j.content || []).map(b => b.text || '').join('');
+  const out = (j.content || []).map(b => b.text || '').join('');
+  if (j.stop_reason === 'max_tokens') console.warn('peClaude cut off at', maxTokens, 'tokens');
+  return out;
 }
 function peJson(txt, open, close) {
   const a = txt.indexOf(open), b = txt.lastIndexOf(close);
   if (a < 0 || b < a) return null;
-  try { return JSON.parse(txt.slice(a, b + 1)); } catch (e) { return null; }
+  try { return JSON.parse(txt.slice(a, b + 1)); } catch (e) {}
+  // Salvage a cut-off array: keep every complete {...} item.
+  if (open === '[') {
+    const items = []; let depth = 0, st = -1, inStr = false, esc = false;
+    for (let i = a + 1; i < txt.length; i++) { const c = txt[i];
+      if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true; else if (c === '{') { if (!depth) st = i; depth++; } else if (c === '}') { depth--; if (!depth && st >= 0) { try { items.push(JSON.parse(txt.slice(st, i + 1))); } catch (x) {} st = -1; } } }
+    return items.length ? items : null;
+  }
+  return null;
 }
 
 // Step 1: describe what each photo shows, in batches.
 async function pePhotoNotes(apiKey, images, description, startIdx) {
-  const content = [{ type: 'text', text: `You are helping a St. Louis renovation contractor (JTXD Contracting) write an estimate. These are walkthrough photos ${startIdx + 1} to ${startIdx + images.length} of a house. The estimator's spoken walkthrough is:\n"""${description}"""\n\nFor EACH photo, in order, say what room it most likely is and what renovation work it shows is needed, with counts you can see (windows, doors, outlets, light fixtures, cabinets, toilets, vanities, tubs, etc.) and the condition. Only describe what is visible; say "unclear" when you can't tell.\nReturn ONLY a JSON array: [{"photo": ${startIdx + 1}, "room": "...", "sees": "...", "work": "...", "counts": "..."}]` }];
+  const content = [{ type: 'text', text: `You are helping a St. Louis renovation contractor (JTXD Contracting) write an estimate. These are walkthrough photos ${startIdx + 1} to ${startIdx + images.length} of a house. The estimator's spoken walkthrough is:\n"""${description}"""\n\nFor EACH photo, in order, say what room it most likely is and what renovation work it shows is needed, with counts you can see (windows, doors, outlets, light fixtures, cabinets, toilets, vanities, tubs, etc.) and the condition. Only describe what is visible; say "unclear" when you can't tell.\nKeep each field short (under 25 words). Return ONLY a JSON array: [{"photo": ${startIdx + 1}, "room": "...", "work": "...", "counts": "..."}]` }];
   images.forEach((img, i) => {
     content.push({ type: 'text', text: `Photo ${startIdx + i + 1}:` });
     content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img } });
   });
-  const txt = await peClaude(apiKey, PE_PHOTO_MODEL, content, 4000);
+  const txt = await peClaude(apiKey, PE_PHOTO_MODEL, content, 6000);
   const arr = peJson(txt, '[', ']');
   return Array.isArray(arr) ? arr : [{ photo: startIdx + 1, room: 'unclear', sees: txt.slice(0, 1500) }];
 }
 
-// Step 2: turn the walkthrough + photo notes into answers for the app's room questions.
-async function peScope(apiKey, description, notes, schema, pdfs) {
-  const text = `You are building a renovation estimate for JTXD Contracting (St. Louis). You will answer the app's own estimating questions for each room. The app prices every answer from its catalog: you NEVER give prices or dollar amounts.
-
-ESTIMATOR'S SPOKEN WALKTHROUGH (most important; it decides the scope, and it includes room sizes):
-"""${description || '(see the attached PDF notes)'}"""
-${pdfs && pdfs.length ? 'The estimator\'s walkthrough notes are ALSO attached as PDF document(s) above. Treat them exactly like the spoken walkthrough: they decide the scope and room sizes.' : ''}
-
-PHOTO NOTES (what each photo shows):
-${JSON.stringify(notes)}
-
-THE APP'S QUESTIONS (JSON). "rooms" maps each room the app knows to a question flow. Flow "bath" and "kitchen" are lists of categories with questions keyed by "key". Walkthrough flows ("walk_*") are categories with a yes/no gate and yes/no steps; a step may ask a quantity (qty.key), a choice (select.key) or shared quantities (needs).
-${JSON.stringify(schema)}
-
-RULES
-- Only include rooms that have work. Use the app's room names exactly (e.g. "Bedroom 1", "Full bath 1", "Kitchen", "Living room", "Global", "Exterior", "Mechanicals", "Basement"). More than one bathroom: "Full bath 1", "Full bath 2", "Half bath".
+// Step 2 (PE_ROOMS_V2): first list the rooms, then answer each room's questions in its own call,
+// so no single answer is long enough to be cut off.
+const PE_RULES = `RULES
 - Scope comes from the walkthrough first, then the photos. Do not add work nobody mentioned and the photos don't clearly show.
-- Quantities: work them out from the room sizes said. Floor or ceiling sq ft = length x width. Wall paint or drywall sq ft = 2 x (length + width) x 8 ft wall height, minus about 20 sq ft per door and 15 per window. Linear feet of baseboard = 2 x (length + width) minus 3 ft per door. Round to whole numbers. Say in "assumptions" how you got each number.
-- When a quantity isn't said, estimate it from the room size and the photos instead of leaving it 0, and list it in "needs" as "estimated, confirm". Kitchen without a layout: cabinet linear feet ≈ the length of the walls with cabinets in the photos (a 12x14 kitchen with an L layout ≈ 20-24 LF of base cabinets); countertop sq ft ≈ base cabinet LF x 2.1. Count windows, doors, outlets and fixtures from the photos when not said.
-- Leave a quantity 0 only when there is truly nothing to go on, and list it in "needs".
-- Questions whose qty is money (qty.money true): answer the step yes if the work is needed, but never give the amount; list it in "needs" as a price to enter.
+- Quantities from the room sizes said. Floor or ceiling sq ft = length x width. Wall paint or drywall sq ft = 2 x (length + width) x 8 ft, minus about 20 sq ft per door and 15 per window. Baseboard linear feet = 2 x (length + width) minus 3 ft per door. Round to whole numbers and say in "assumptions" how you got each number.
+- When a quantity isn't said, estimate it from the room size and the photos instead of leaving it 0, and list it in "needs" as "estimated, confirm". Kitchen without a layout: cabinet linear feet = the walls with cabinets in the photos (a 12x14 L kitchen is about 20-24 LF of base cabinets); countertop sq ft = base cabinet LF x 2.1. Count windows, doors, outlets and fixtures from the photos when not said.
+- Questions whose qty is money (qty.money true): answer the step yes if the work is needed but never give the amount; list it in "needs" as a price to enter.
 - Grades: use what was said; if nothing was said use "Contractor Grade" for rentals and "Design Grade" for flips; say which you assumed.
-- Every room is estimated on its own. Don't put whole-house flooring or paint in one room.
-- For bath/kitchen flows: "answers" maps question key -> value (a number, or one of the options exactly). "skip" lists category ids with no work in that room.
-- For walk flows: "cats" = category ids answered yes, "steps" = step ids answered yes, "values" = { qty.key / select.key / needs key: value }.
+- You NEVER give prices or dollar amounts. Keep assumptions and needs short (under 20 words each, at most 6 each).`;
 
-Return ONLY JSON:
-{"summary":"one or two sentences on the whole job","rooms":[{"room":"Kitchen","flow":"kitchen","size":"12x14","answers":{},"skip":[],"cats":[],"steps":[],"values":{},"assumptions":["..."],"needs":["..."],"photos":[3,4,5]}],"questions":["things the estimator must confirm"]}`;
-  const content = (pdfs || []).map(b => ({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b } })).concat([{ type: 'text', text }]);
-  const txt = await peClaude(apiKey, PE_SCOPE_MODEL, content, 16000);
-  const out = peJson(txt, '{', '}');
-  if (!out || !Array.isArray(out.rooms)) throw new Error('The AI did not return a usable scope.');
+async function peRoomList(apiKey, description, notes, schema) {
+  const text = `You are planning a renovation estimate for JTXD Contracting (St. Louis).
+
+ESTIMATOR'S WALKTHROUGH (decides the scope; includes room sizes):
+"""${description}"""
+
+PHOTO NOTES: ${JSON.stringify(notes)}
+
+The app's room names and which question set each uses: ${JSON.stringify(schema.rooms || {})}
+
+List every room or area that has work. Use the app's room names exactly where one fits ("Kitchen", "Living room", "Bedroom 1", "Full bath 1", "Half bath", "Global", "Exterior", "Mechanicals", "Basement"...). Rooms the app doesn't name (office, dining, closet, sunroom, bedroom 6...): give your own name and the closest question set ("walk_..." of a similar room). Each room is estimated on its own; whole-house items (roof, windows, HVAC, electrical panel) go under Exterior, Mechanicals or Global, once.
+Return ONLY JSON: {"summary":"one or two sentences","rooms":[{"room":"Kitchen","flow":"kitchen","size":"12x14","work":"one line of the work"}],"questions":["things the estimator must confirm, at most 10"]}`;
+  let txt = await peClaude(apiKey, PE_SCOPE_MODEL, [{ type: 'text', text }], 6000);
+  let out = peJson(txt, '{', '}');
+  if (!out || !Array.isArray(out.rooms)) { txt = await peClaude(apiKey, PE_SCOPE_MODEL, [{ type: 'text', text: text + '\n\nReturn ONLY the JSON object, nothing else.' }], 8000); out = peJson(txt, '{', '}'); }
+  if (!out || !Array.isArray(out.rooms) || !out.rooms.length) throw new Error('The AI could not list the rooms.');
   return out;
+}
+
+async function peOneRoom(apiKey, description, notes, schema, room) {
+  const flowKey = (schema.rooms || {})[room.room] || room.flow || '';
+  const flow = (schema.flows || {})[flowKey] || (schema.flows || {})[room.flow];
+  if (!flow) return { room: room.room, flow: room.flow, size: room.size, needs: ['No question set for this room; add it by hand'] };
+  const isBK = flowKey === 'bath' || flowKey === 'kitchen';
+  const text = `You are answering JTXD's estimating questions for ONE room: "${room.room}" (size ${room.size || 'not said'}; work: ${room.work || ''}).
+
+ESTIMATOR'S WALKTHROUGH (whole house; use only what applies to this room):
+"""${description}"""
+
+PHOTO NOTES (whole house): ${JSON.stringify(notes)}
+
+THIS ROOM'S QUESTIONS (${flowKey}): ${JSON.stringify(flow)}
+
+${PE_RULES}
+
+${isBK ? `Answer format: "answers" maps question key -> value (a number, or one option exactly as written). "skip" lists category ids with no work.` : `Answer format: "cats" = category ids answered yes, "steps" = step ids answered yes, "values" = { qty.key / select.key / needs key: value }.`}
+Return ONLY JSON: {"room":"${room.room}","flow":"${flowKey}","size":"${room.size || ''}",${isBK ? '"answers":{},"skip":[]' : '"cats":[],"steps":[],"values":{}'},"assumptions":[],"needs":[]}`;
+  let txt = await peClaude(apiKey, PE_SCOPE_MODEL, [{ type: 'text', text }], 5000);
+  let out = peJson(txt, '{', '}');
+  if (!out) { txt = await peClaude(apiKey, PE_SCOPE_MODEL, [{ type: 'text', text: text + '\n\nReturn ONLY the JSON object, nothing else.' }], 6000); out = peJson(txt, '{', '}'); }
+  if (!out) return { room: room.room, flow: flowKey, size: room.size, needs: ['The AI could not answer this room; add it by hand'] };
+  out.room = room.room; out.flow = flowKey; if (!out.size) out.size = room.size || '';
+  return out;
+}
+
+async function peScope(apiKey, description, notes, schema, set) {
+  const plan = await peRoomList(apiKey, description, notes, schema);
+  const rooms = new Array(plan.rooms.length); let i = 0, done = 0;
+  const worker = async () => { while (i < plan.rooms.length) { const k = i++; rooms[k] = await peOneRoom(apiKey, description, notes, schema, plan.rooms[k]).catch(e => ({ room: plan.rooms[k].room, needs: ['Error: ' + e.message] })); done++; if (set) await set({ progress: `Writing the scope: ${done} of ${plan.rooms.length} rooms` }).catch(() => {}); } };
+  await Promise.all([worker(), worker(), worker(), worker(), worker()]);
+  return { summary: plan.summary || '', rooms, questions: plan.questions || [] };
 }
 
 async function peRun(admin, snap, apiKey) {
@@ -78,10 +117,10 @@ async function peRun(admin, snap, apiKey) {
   const notePaths = (data.notes || []).map(n => n && n.path).filter(Boolean).slice(0, 5);
   if (!description && !paths.length && !notePaths.length) { await set({ status: 'error', error: 'No photos or description.' }); return; }
   const bucket = admin.storage().bucket();
-  const pdfs = await Promise.all(notePaths.map(p => bucket.file(p).download().then(([b]) => b.toString('base64')).catch(() => null))).then(a => a.filter(Boolean));
+  const pdfs = data.walkText ? [] : await Promise.all(notePaths.map(p => bucket.file(p).download().then(([b]) => b.toString('base64')).catch(() => null))).then(a => a.filter(Boolean));
   // Read the PDF notes once into plain text, so the photo step knows the rooms too.
-  let walk = description;
-  if (pdfs.length) {
+  let walk = data.walkText || description;
+  if (pdfs.length && !data.walkText) {
     await set({ status: 'reading', progress: 'Reading the walkthrough notes' });
     try {
       const t = await peClaude(apiKey, PE_PHOTO_MODEL, pdfs.map(b => ({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b } }))
@@ -89,8 +128,9 @@ async function peRun(admin, snap, apiKey) {
       walk = (description ? description + '\n\n' : '') + 'From the attached notes:\n' + t.slice(0, 20000);
     } catch (x) { console.warn('pdf read', x.message); }
   }
-  const notes = [];
-  await set({ status: 'reading', progress: `Reading photos 0 of ${paths.length}` });
+  let notes = [];
+  if (data.reuseNotes && data.photoNotes) { try { notes = JSON.parse(data.photoNotes) || []; } catch (x) { notes = []; } }
+  if (!notes.length && paths.length) await set({ status: 'reading', progress: `Reading photos 0 of ${paths.length}` });
   const batches = [];
   for (let i = 0; i < paths.length; i += PE_BATCH) batches.push(i);
   let done = 0;
@@ -101,10 +141,17 @@ async function peRun(admin, snap, apiKey) {
     done += imgs.length;
     await set({ progress: `Reading photos ${done} of ${paths.length}` });
   };
-  for (let i = 0; i < batches.length; i += 4) await Promise.all(batches.slice(i, i + 4).map(work));
+  if (!notes.length && paths.length) {
+    for (let i = 0; i < batches.length; i += 6) await Promise.all(batches.slice(i, i + 6).map(work));
+    notes.sort((a, b) => (a.photo || 0) - (b.photo || 0));
+    // Hand the scope to a fresh run (its own 9 minutes): flip to an in-between status, then back to queued.
+    await set({ status: 'photos_read', progress: 'Photos read; writing the scope', photoNotes: JSON.stringify(notes).slice(0, 700000), reuseNotes: true, walkText: walk.slice(0, 40000) });
+    await set({ status: 'queued' });
+    return;
+  }
   notes.sort((a, b) => (a.photo || 0) - (b.photo || 0));
   await set({ status: 'scoping', progress: 'Writing the scope room by room', photoNotes: JSON.stringify(notes).slice(0, 700000) });
-  const scope = await peScope(apiKey, walk, notes, schema, pdfs);
+  const scope = await peScope(apiKey, walk, notes, schema, set);
   await set({ status: 'ready', progress: 'Ready', result: JSON.stringify(scope).slice(0, 700000) });
 }
 module.exports = { peRun };
