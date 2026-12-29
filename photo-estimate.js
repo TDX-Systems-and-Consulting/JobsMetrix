@@ -181,6 +181,9 @@
       <button type="button" id="pePick" class="btn-amber" style="display:block;width:100%;text-align:center;padding:12px" onclick="document.getElementById('peFiles').click()">Add photos</button>
       <div id="peCount" style="margin:8px 0 6px;font-weight:700">No photos added yet.</div>
       <div id="peThumbs" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px"></div>
+      <input id="peNotesFile" type="file" accept="application/pdf,.pdf" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" onchange="peAddNotes(this.files);this.value=''">
+      <button type="button" class="btn" style="display:block;width:100%;text-align:center;padding:10px;margin-bottom:6px" onclick="document.getElementById('peNotesFile').click()">📄 Attach notes (PDF)</button>
+      <div id="peNotesList" class="small" style="margin-bottom:8px"></div>
       <textarea id="peDesc" rows="8" oninput="peDescChanged()" style="width:100%;font-size:.95rem" placeholder="Example: Kitchen 12 by 14, new cabinets and countertops, design grade, LVP floor. Full bath 1, 5 by 8, gut it, tub surround, new vanity and toilet. Bedroom 1, 11 by 12, paint and carpet…"></textarea>
       <button class="btn-amber" id="peGo" style="width:100%;padding:12px;margin-top:10px;font-size:1rem" onclick="peStart()">Build the estimate</button>
       <div id="peStatus" class="small" style="margin-top:10px"></div>
@@ -197,6 +200,7 @@
       if (d) {
         const x = d.data(); peDraft = { ref: d.ref, id: d.id, paths: x.photoPaths || [] }; peSaved = peDraft.paths.length;
         if (x.description) $('peDesc').value = x.description;
+        peDraft.notes = x.notes || []; peNotesUi();
         peCountUi();
       }
     } catch (x) {}
@@ -264,6 +268,32 @@
       if (peFiles.length > 24) { const m = document.createElement('div'); m.className = 'small muted'; m.style.cssText = 'align-self:center;padding-left:4px'; m.textContent = `+${peFiles.length - 24} more`; t.appendChild(m); } }
     pePump();
   }
+  // PE_NOTES_PDF_V1 (Travis 12/29/26): Jason talks to his own AI, which writes a PDF of the walkthrough.
+  // Attach it here; the AI reads it with the photos, the same way it reads the typed description.
+  function peNotesUi() {
+    const el = $('peNotesList'); if (!el) return;
+    const n = (peDraft && peDraft.notes) || [];
+    el.innerHTML = n.length ? n.map(x => `<div style="color:#4ade80">✓ ${e(x.name)} attached</div>`).join('') + '<div class="muted">The AI reads these with the photos. You can still add more in the box below.</div>' : '';
+  }
+  async function peAddNotes(list) {
+    const files = [...(list || [])].filter(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name));
+    if (!files.length) { alert('Pick a PDF file.'); return; }
+    const el = $('peNotesList');
+    for (const f of files) {
+      if (f.size > 20 * 1024 * 1024) { alert(f.name + ' is over 20 MB. Send a smaller PDF.'); continue; }
+      try {
+        if (el) el.insertAdjacentHTML('beforeend', `<div class="muted" id="peNoteUp">Saving ${e(f.name)}…</div>`);
+        const d = await peEnsureDraft();
+        const path = `companies/${currentCompanyId}/jobs/${d.jobId || conCurrentJobId}/photos/pe-${d.id}-notes-${Date.now()}.pdf`;
+        await conStorage.ref(path).put(f, { contentType: 'application/pdf' });
+        const note = { path, name: String(f.name || 'notes.pdf').slice(0, 120) };
+        await d.ref.update({ notes: firebase.firestore.FieldValue.arrayUnion(note) });
+        d.notes = (d.notes || []).concat(note);
+      } catch (x) { alert('Could not save ' + f.name + ': ' + ((x && (x.code || x.message)) || 'error')); }
+      const up = $('peNoteUp'); if (up) up.remove();
+    }
+    peNotesUi();
+  }
   function peDescChanged() {
     clearTimeout(peDescTimer);
     peDescTimer = setTimeout(async () => { const v = ($('peDesc').value || '').trim(); if (!v) return; try { const d = await peEnsureDraft(); await d.ref.update({ description: v }); } catch (x) {} }, 1200);
@@ -281,14 +311,15 @@
   }
   async function peStart() {
     const jobId = conCurrentJobId, desc = ($('peDesc').value || '').trim(), st = $('peStatus'), go = $('peGo');
-    if (!peSaved && !peQueue.length && !peActive && !desc) { alert('Add photos and talk through the job first.'); return; }
-    if (!desc && !confirm('No description yet. The estimate will come from the photos alone, without room sizes. Build it anyway?')) return;
+    const hasNotes = !!(peDraft && (peDraft.notes || []).length);
+    if (!peSaved && !peQueue.length && !peActive && !desc && !hasNotes) { alert('Add photos and talk through the job first.'); return; }
+    if (!desc && !hasNotes && !confirm('No description yet. The estimate will come from the photos alone, without room sizes. Build it anyway?')) return;
     go.disabled = true;
     while (peQueue.length || peActive) { st.textContent = `Finishing ${peQueue.length + peActive} photo${peQueue.length + peActive === 1 ? '' : 's'}… keep this screen open.`; await new Promise(r => setTimeout(r, 700)); }
     const d = await peEnsureDraft();
     const fresh = (await d.ref.get()).data() || {};
     const photoPaths = fresh.photoPaths || d.paths;
-    if (!photoPaths.length && !desc) { st.innerHTML = '<span style="color:#ef5350">None of the photos saved (' + e(peLastErr) + '). Check the signal and add them again.</span>'; go.disabled = false; return; }
+    if (!photoPaths.length && !desc && !hasNotes) { st.innerHTML = '<span style="color:#ef5350">None of the photos saved (' + e(peLastErr) + '). Check the signal and add them again.</span>'; go.disabled = false; return; }
     st.textContent = 'Reading the photos now; this takes a few minutes for a full house. You can keep working; the estimate fills in when it is done.';
     await d.ref.update({ status: 'queued', description: desc, photoPaths, failedUploads: peFailed, uploadError: peLastErr, schema: JSON.stringify(peSchema()) });
     const runId = d.id; peDraft = null; peDraftP = null;
@@ -333,5 +364,5 @@
       ${(r.questions || []).length ? `<div style="margin-top:10px;font-weight:700">Confirm with Jason</div><ul class="small" style="margin:4px 0 0 18px">${r.questions.map(q => `<li>${e(q)}</li>`).join('')}</ul>` : ''}
       <button class="btn-amber" style="width:100%;padding:11px;margin-top:12px" onclick="peClose()">Review the estimate</button>`;
   }
-  Object.assign(window, { peDescChanged, openPhotoEstimate, peClose, peAddFiles, peStart, peApplyRun, peShowReport, peSchema, peRoomLines });
+  Object.assign(window, { peAddNotes, peDescChanged, openPhotoEstimate, peClose, peAddFiles, peStart, peApplyRun, peShowReport, peSchema, peRoomLines });
 })();

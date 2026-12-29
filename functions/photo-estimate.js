@@ -35,11 +35,12 @@ async function pePhotoNotes(apiKey, images, description, startIdx) {
 }
 
 // Step 2: turn the walkthrough + photo notes into answers for the app's room questions.
-async function peScope(apiKey, description, notes, schema) {
+async function peScope(apiKey, description, notes, schema, pdfs) {
   const text = `You are building a renovation estimate for JTXD Contracting (St. Louis). You will answer the app's own estimating questions for each room. The app prices every answer from its catalog: you NEVER give prices or dollar amounts.
 
 ESTIMATOR'S SPOKEN WALKTHROUGH (most important; it decides the scope, and it includes room sizes):
-"""${description}"""
+"""${description || '(see the attached PDF notes)'}"""
+${pdfs && pdfs.length ? 'The estimator\'s walkthrough notes are ALSO attached as PDF document(s) above. Treat them exactly like the spoken walkthrough: they decide the scope and room sizes.' : ''}
 
 PHOTO NOTES (what each photo shows):
 ${JSON.stringify(notes)}
@@ -61,7 +62,8 @@ RULES
 
 Return ONLY JSON:
 {"summary":"one or two sentences on the whole job","rooms":[{"room":"Kitchen","flow":"kitchen","size":"12x14","answers":{},"skip":[],"cats":[],"steps":[],"values":{},"assumptions":["..."],"needs":["..."],"photos":[3,4,5]}],"questions":["things the estimator must confirm"]}`;
-  const txt = await peClaude(apiKey, PE_SCOPE_MODEL, [{ type: 'text', text }], 16000);
+  const content = (pdfs || []).map(b => ({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b } })).concat([{ type: 'text', text }]);
+  const txt = await peClaude(apiKey, PE_SCOPE_MODEL, content, 16000);
   const out = peJson(txt, '{', '}');
   if (!out || !Array.isArray(out.rooms)) throw new Error('The AI did not return a usable scope.');
   return out;
@@ -73,8 +75,20 @@ async function peRun(admin, snap, apiKey) {
   const paths = (data.photoPaths || []).slice(0, 300);
   const description = String(data.description || '').slice(0, 20000);
   let schema; try { schema = JSON.parse(data.schema || '{}'); } catch (e) { schema = {}; }
-  if (!description && !paths.length) { await set({ status: 'error', error: 'No photos or description.' }); return; }
+  const notePaths = (data.notes || []).map(n => n && n.path).filter(Boolean).slice(0, 5);
+  if (!description && !paths.length && !notePaths.length) { await set({ status: 'error', error: 'No photos or description.' }); return; }
   const bucket = admin.storage().bucket();
+  const pdfs = await Promise.all(notePaths.map(p => bucket.file(p).download().then(([b]) => b.toString('base64')).catch(() => null))).then(a => a.filter(Boolean));
+  // Read the PDF notes once into plain text, so the photo step knows the rooms too.
+  let walk = description;
+  if (pdfs.length) {
+    await set({ status: 'reading', progress: 'Reading the walkthrough notes' });
+    try {
+      const t = await peClaude(apiKey, PE_PHOTO_MODEL, pdfs.map(b => ({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b } }))
+        .concat([{ type: 'text', text: 'These are a contractor\'s walkthrough notes for a renovation. Write out everything they say about each room: its size, its condition and the work to be done. Keep every number. Plain text only.' }]), 6000);
+      walk = (description ? description + '\n\n' : '') + 'From the attached notes:\n' + t.slice(0, 20000);
+    } catch (x) { console.warn('pdf read', x.message); }
+  }
   const notes = [];
   await set({ status: 'reading', progress: `Reading photos 0 of ${paths.length}` });
   const batches = [];
@@ -82,7 +96,7 @@ async function peRun(admin, snap, apiKey) {
   let done = 0;
   const work = async start => {
     const imgs = await Promise.all(paths.slice(start, start + PE_BATCH).map(p => bucket.file(p).download().then(([b]) => b.toString('base64'))));
-    const n = await pePhotoNotes(apiKey, imgs, description, start);
+    const n = await pePhotoNotes(apiKey, imgs, walk, start);
     notes.push(...n);
     done += imgs.length;
     await set({ progress: `Reading photos ${done} of ${paths.length}` });
@@ -90,7 +104,7 @@ async function peRun(admin, snap, apiKey) {
   for (let i = 0; i < batches.length; i += 4) await Promise.all(batches.slice(i, i + 4).map(work));
   notes.sort((a, b) => (a.photo || 0) - (b.photo || 0));
   await set({ status: 'scoping', progress: 'Writing the scope room by room', photoNotes: JSON.stringify(notes).slice(0, 700000) });
-  const scope = await peScope(apiKey, description, notes, schema);
+  const scope = await peScope(apiKey, walk, notes, schema, pdfs);
   await set({ status: 'ready', progress: 'Ready', result: JSON.stringify(scope).slice(0, 700000) });
 }
 module.exports = { peRun };
