@@ -30649,16 +30649,30 @@ function deleteEstItem(itemId, groupId, subgroupId, subSubgroupId) {
     colRef = jobRef.collection('estimateGroups').doc(groupId).collection('items');
   }
   const ref = colRef.doc(itemId);
-  ref.get().then(doc => {
-    const itemData = doc.exists ? doc.data() : null;
-    return ref.delete().then(() => {
-      loadEstimate(conCurrentJobId);
-      if (itemData) {
-        _pendingUndo = { ref, snapshot: { id: itemId, data: itemData, items: [], subgroups: [] } };
-        showUndoToast('Line item "' + (itemData.desc || '') + '"');
-      }
-    });
-  }).catch(e => alert('Error: ' + e.message));
+  // FAST_DELETE_V1 (Travis 12/29/26): Jason deletes several lines in a row (dumpster, inspector...).
+  // The estimate already has live listeners, so the full loadEstimate() reload after each delete
+  // only made him wait. Hide the row now, delete, and let the listener redraw the totals.
+  const btn = (window.event && window.event.target && window.event.target.closest) ? window.event.target.closest('button') : null;
+  const row = btn && btn.closest('tr');
+  if (row) { row.style.opacity = '0.35'; row.style.pointerEvents = 'none'; }
+  const findItem = list => (list || []).find(x => x && x.id === itemId);
+  let itemData = null;
+  (estGroups || []).some(g => {
+    const walk = sgs => (sgs || []).some(sg => { const f = findItem(sg.items); if (f) { itemData = f; return true; } return walk(sg.subgroups); });
+    const f = findItem(g.directItems) || findItem(g.items); if (f) { itemData = f; return true; }
+    return walk(g.subgroups);
+  });
+  const finish = data => {
+    if (row) row.remove();
+    if (data) {
+      const { id, ...rest } = data;
+      _pendingUndo = { ref, snapshot: { id: itemId, data: rest, items: [], subgroups: [] } };
+      showUndoToast('Line item "' + (data.desc || '') + '"');
+    }
+  };
+  const go = itemData ? ref.delete().then(() => finish(itemData))
+    : ref.get().then(doc => { const d = doc.exists ? doc.data() : null; return ref.delete().then(() => finish(d)); });
+  go.catch(e => { if (row) { row.style.opacity = ''; row.style.pointerEvents = ''; } alert('Error: ' + e.message); loadEstimate(conCurrentJobId); });
 }
 
 function importFromCatalogModal() {
