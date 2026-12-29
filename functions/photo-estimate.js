@@ -67,10 +67,14 @@ PHOTO NOTES: ${JSON.stringify(notes)}
 The app's room names and which question set each uses: ${JSON.stringify(schema.rooms || {})}
 
 List every room or area that has work. Use the app's room names exactly where one fits ("Kitchen", "Living room", "Bedroom 1", "Full bath 1", "Half bath", "Global", "Exterior", "Mechanicals", "Basement"...). Rooms the app doesn't name (office, dining, closet, sunroom, bedroom 6...): give your own name and the closest question set ("walk_..." of a similar room). Every room is estimated on its own (Travis's rule): flooring, baseboard, paint, drywall, trim and lighting are ALWAYS priced inside each room with that room's own size, never as one whole-house line. "Global" holds only items that belong to no room: dumpster, trash-out, permits, final clean. Roof, siding, gutters and exterior paint go under Exterior; HVAC, water heater, electrical panel, plumbing main and septic go under Mechanicals, once, and are not repeated in a utility or laundry room.
-Return ONLY JSON: {"summary":"one or two sentences","rooms":[{"room":"Kitchen","flow":"kitchen","size":"12x14","work":"one line of the work"}],"questions":["things the estimator must confirm, at most 10"]}`;
-  let txt = await peClaude(apiKey, PE_SCOPE_MODEL, [{ type: 'text', text }], 6000);
-  let out = peJson(txt, '{', '}');
-  if (!out || !Array.isArray(out.rooms)) { txt = await peClaude(apiKey, PE_SCOPE_MODEL, [{ type: 'text', text: text + '\n\nReturn ONLY the JSON object, nothing else.' }], 8000); out = peJson(txt, '{', '}'); }
+Return ONLY JSON: {"summary":"one or two sentences","rooms":[{"room":"Kitchen","flow":"kitchen","size":"12x14","work":"under 12 words"}],"questions":["things the estimator must confirm, at most 10"]}`;
+  const parse = t => { let o = peJson(t, '{', '}'); if (o && Array.isArray(o.rooms)) return o;
+    const k = t.indexOf('"rooms"'); const rooms = k >= 0 ? peJson(t.slice(k), '[', ']') : null; // salvage a cut-off answer
+    if (Array.isArray(rooms) && rooms.length) { const sm = /"summary"\s*:\s*"([^"]*)"/.exec(t); return { summary: sm ? sm[1] : '', rooms, questions: [] }; }
+    return null; };
+  let txt = await peClaude(apiKey, PE_SCOPE_MODEL, [{ type: 'text', text }], 12000);
+  let out = parse(txt);
+  if (!out) { console.warn('room list unreadable, head:', txt.slice(0, 300)); txt = await peClaude(apiKey, PE_SCOPE_MODEL, [{ type: 'text', text: text + '\n\nReturn ONLY the JSON object, nothing before or after it. Keep "work" under 12 words.' }], 12000); out = parse(txt); }
   if (!out || !Array.isArray(out.rooms) || !out.rooms.length) throw new Error('The AI could not list the rooms.');
   return out;
 }
