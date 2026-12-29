@@ -159,13 +159,53 @@
       const roomTotal = lines.reduce((t, l) => t + (Number(l.qty) || 0) * (Number(l.unitPrice) || 0), 0);
       if (lines.length) count += await peCommit(jobId, name, lines, sub);
       total += roomTotal;
-      report.push({ room: name, size: room.size || '', lines: lines.length, total: Math.round(roomTotal), flags: flags.concat((room.needs || []).map(String)), assumptions: (room.assumptions || []).map(String).slice(0, 8) });
+      report.push({ room: name, size: room.size || '', lines: lines.length, total: Math.round(roomTotal), flags: flags.concat(peArr(room.needs)), assumptions: peArr(room.assumptions).slice(0, 8) });
     }
     try { if (typeof htSync === 'function') await htSync(jobId, true); } catch (x) {}
     await coll('jobs').doc(jobId).collection('photoEstimates').doc(runId).update({ status: 'applied', appliedAt: firebase.firestore.FieldValue.serverTimestamp(), appliedBy: conCurrentUser?.email || '', report: JSON.stringify({ total: Math.round(total), count, rooms: report }) });
     if (typeof logActivity === 'function') { try { logActivity(jobId, 'photo_estimate', `Photo estimate added ${count} lines (${'$' + Math.round(total).toLocaleString()}) across ${report.length} rooms`); } catch (x) {} }
     if (typeof loadEstimate === 'function') loadEstimate(jobId);
     return { total, count, rooms: report, summary: scope.summary || '', questions: scope.questions || [] };
+  }
+
+  const peArr = v => Array.isArray(v) ? v.map(String) : (v ? [String(v)] : []);
+
+  // PE_PDF_V1 (Travis 12/29/26): a review PDF of a photo estimate (internal: shows costs and markup),
+  // room by room with every line, quantity, unit price, and how the AI figured each number.
+  async function pePdf(runId) {
+    const w = window.open('', '_blank'); if (!w) { alert('Allow pop-ups to save the PDF.'); return; }
+    w.document.write('<p style="font-family:sans-serif">Building the PDF…</p>');
+    const d = await coll('jobs').doc(conCurrentJobId).collection('photoEstimates').doc(runId).get();
+    const x = d.data() || {}; let sc = {}; try { sc = JSON.parse(x.result || '{}'); } catch (err) {}
+    const job = (typeof conJobs !== 'undefined' && conJobs.find(j => j.id === conCurrentJobId)) || {};
+    const money = n => '$' + Math.round(n || 0).toLocaleString();
+    const m2 = n => '$' + (Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let total = 0;
+    const rooms = (sc.rooms || []).map(r => { const o = peRoomLines(r); const t = o.lines.reduce((a, l) => a + (+l.qty || 0) * (+l.unitPrice || 0), 0); total += t;
+      return { r, o, t, flags: [...new Set(peArr(o.flags).concat(peArr(r.needs)))] }; });
+    const summary = rooms.map(z => `<tr><td>${e(z.r.room)}</td><td>${e(z.r.size || '')}</td><td class="n">${z.o.lines.length}</td><td class="n">${z.flags.length}</td><td class="n">${money(z.t)}</td></tr>`).join('');
+    const body = rooms.map(z => `<section><h2>${e(z.r.room)} <span class="sz">${e(z.r.size || '')}</span><span class="rt">${money(z.t)}</span></h2>
+      ${z.o.lines.length ? `<table><thead><tr><th>Line</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th class="n">Unit price</th><th class="n">Total</th></tr></thead><tbody>${z.o.lines.map(l => { const lt = (+l.qty || 0) * (+l.unitPrice || 0);
+        return `<tr><td>${e(l.desc)}${l.notes ? `<div class="nt">${e(l.notes)}</div>` : ''}</td><td>${e(l.costType || '')}</td><td class="n">${(+l.qty || 0).toLocaleString()}</td><td>${e(l.unit || '')}</td><td class="n">${m2(l.unitPrice)}</td><td class="n">${lt ? money(lt) : '<span class="w">price needed</span>'}</td></tr>`; }).join('')}</tbody></table>` : '<p class="nt">No lines priced for this room.</p>'}
+      ${peArr(z.r.assumptions).length ? `<h3>How the numbers were figured</h3><ul>${peArr(z.r.assumptions).map(a => `<li>${e(a)}</li>`).join('')}</ul>` : ''}
+      ${z.flags.length ? `<h3 class="w">To check before sending</h3><ul class="w">${z.flags.map(a => `<li>${e(a)}</li>`).join('')}</ul>` : ''}</section>`).join('');
+    w.document.open(); w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Photo Estimate ${e(job.jobNumber || '')} ${e(job.address || '')}</title><style>
+      @page{size:letter;margin:.55in} body{font:10px/1.35 -apple-system,Segoe UI,Arial,sans-serif;color:#1d2433;margin:0}
+      h1{font-size:18px;color:#14213D;margin:0 0 2px} .sub{color:#5B6472;margin-bottom:10px} h2{font-size:13px;color:#14213D;margin:16px 0 4px;border-bottom:1.5px solid #14213D;padding-bottom:2px}
+      h2 .sz{font-weight:400;color:#5B6472;font-size:10px;margin-left:6px} h2 .rt{float:right} h3{font-size:10px;margin:6px 0 2px}
+      table{width:100%;border-collapse:collapse;margin-top:3px} th{background:#F3F5F8;text-align:left;font-weight:700;border-bottom:1px solid #14213D;padding:3px 4px}
+      td{border-bottom:.5px solid #D9DEE5;padding:3px 4px;vertical-align:top} .n{text-align:right;white-space:nowrap} .nt{color:#5B6472;font-size:8.5px} .w{color:#9A5B00}
+      ul{margin:2px 0 0 14px;padding:0} section{break-inside:auto} tr{break-inside:avoid} .tot td{font-weight:700;border-top:1.5px solid #14213D}
+      .bar{position:sticky;top:0;background:#fff;padding:6px 0;margin-bottom:6px} @media print{.bar{display:none}}</style></head><body>
+      <div class="bar"><button onclick="print()" style="padding:8px 14px;font-size:13px">Save as PDF</button> <span class="nt">Choose "Save as PDF" as the printer.</span></div>
+      <h1>Photo Estimate review: ${e(job.address || '')}</h1>
+      <div class="sub">${e(job.jobNumber || '')} · ${new Date().toLocaleDateString()} · AI draft, internal only (shows costs and markup)</div>
+      <p><b>Draft total: ${money(total)}</b> across ${rooms.length} rooms. Every price comes from the JobsMetrix catalog and guided-question pricing; the AI only chose the scope, grades and quantities. How each quantity was figured is listed under each room.</p>
+      ${sc.summary ? `<p class="nt">${e(sc.summary)}</p>` : ''}
+      <table><thead><tr><th>Room</th><th>Size</th><th class="n">Lines</th><th class="n">To check</th><th class="n">Total</th></tr></thead><tbody>${summary}<tr class="tot"><td>Total</td><td></td><td></td><td></td><td class="n">${money(total)}</td></tr></tbody></table>
+      ${peArr(sc.questions).length ? `<h3>Questions to confirm with Jason</h3><ul>${peArr(sc.questions).map(q => `<li>${e(q)}</li>`).join('')}</ul>` : ''}
+      ${body}</body></html>`);
+    w.document.close();
   }
 
   // ---------- screen ----------
@@ -218,7 +258,8 @@
         const when = x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleString() : '';
         const btn = x.status === 'error' ? `<button class="btn-amber" style="padding:4px 10px;font-size:.78rem" onclick="peRetry('${d.id}')">Try again</button>` : x.status === 'ready' ? `<button class="btn-amber" style="padding:4px 10px;font-size:.78rem" onclick="peApplyRun('${d.id}')">Add to estimate</button>`
           : x.status === 'applied' ? `<button class="btn" style="padding:4px 10px;font-size:.78rem" onclick="peShowReport('${d.id}')">See report</button>` : '';
-        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span class="small">${e(when)} · ${(x.photoPaths || []).length || x.photoCount || 0} photos · <b>${e(x.status)}</b>${x.progress && !/Ready/.test(x.progress) ? " · " + e(x.progress) : ""}${x.error ? ' · ' + e(x.error) : ''}</span>${btn}</div>`; }).join('');
+        const pdf = (x.status === 'ready' || x.status === 'applied') ? ` <button class="btn" style="padding:4px 10px;font-size:.78rem" onclick="pePdf('${d.id}')">📄 PDF</button>` : '';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span class="small">${e(when)} · ${(x.photoPaths || []).length || x.photoCount || 0} photos · <b>${e(x.status)}</b>${x.progress && !/Ready/.test(x.progress) ? " · " + e(x.progress) : ""}${x.error ? ' · ' + e(x.error) : ''}</span><span>${btn}${pdf}</span></div>`; }).join('');
     } catch (x) { el.innerHTML = ''; }
   }
   let peDraftP = null;
@@ -376,5 +417,5 @@
       ${(r.questions || []).length ? `<div style="margin-top:10px;font-weight:700">Confirm with Jason</div><ul class="small" style="margin:4px 0 0 18px">${r.questions.map(q => `<li>${e(q)}</li>`).join('')}</ul>` : ''}
       <button class="btn-amber" style="width:100%;padding:11px;margin-top:12px" onclick="peClose()">Review the estimate</button>`;
   }
-  Object.assign(window, { peRetry, peAddNotes, peDescChanged, openPhotoEstimate, peClose, peAddFiles, peStart, peApplyRun, peShowReport, peSchema, peRoomLines });
+  Object.assign(window, { pePdf, peRetry, peAddNotes, peDescChanged, openPhotoEstimate, peClose, peAddFiles, peStart, peApplyRun, peShowReport, peSchema, peRoomLines });
 })();
