@@ -3712,7 +3712,8 @@ function paintJobMoney(job, b) {
 
   // Job totals row (what used to live only on the Estimate tab)
   put('fbarLaborBilled', ready ? fmt(tm.laborPrice) : wait);
-  put('fbarMaterialsBilled', ready ? fmt(tm.materialsPrice) : wait, undefined, ready ? `Real materials cost ${fmt(tm.materialsCostReal)} · markup ${fmt(tm.materialsMarkup)}` : '');
+  put('fbarMaterialsBilled', ready ? fmt((tm.materialsPrice || 0) - (tm.subsPrice || 0)) : wait, undefined, ready ? `Sub bids are in Subs Billed · real materials + sub cost ${fmt(tm.materialsCostReal)}` : '');
+  put('fbarSubsBilled', ready ? fmt(tm.subsPrice || 0) : wait, undefined, ready ? `Sub bids ${fmt(tm.subsCost || 0)} · markup ${fmt((tm.subsPrice || 0) - (tm.subsCost || 0))}` : '');
   put('fbarSubLabor', ready ? fmt(tm.realLaborCost) : wait, undefined, ready ? (info.subFromEstimate ? '60% of labor before the 15% markup — enter the agreed sub amounts on the Subs tab' : 'Agreed sub amounts' + (info.hourlyLabor ? ' + hourly labor' : '')) : '');
   const subLbl = el('fbarSubLaborLabel'); if (subLbl) subLbl.textContent = ready && !info.subFromEstimate ? 'Sub Labor (agreed)' : `Sub Labor (${Math.round(subPayRatio((typeof conJobs !== 'undefined' ? conJobs.find(j => j.id === conCurrentJobId) : null)) * 100)}% est.)`;
   if (ready && tm.pricingV2) {   // PRICING_V2: Jason is overhead now
@@ -3756,7 +3757,8 @@ function paintEstimateMoneyTiles(tm, info) {
   const fmt = v => (v < 0 ? '-$' : '$') + Math.abs(Math.round(Number(v) || 0)).toLocaleString();
   const set = (id, v, color, title) => { const e = document.getElementById(id); if (!e) return; e.textContent = v; if (color) e.style.color = color; if (title !== undefined) e.title = title; };
   set('estKpiLaborCost', fmt(tm.laborPrice));
-  set('estKpiMaterialsCost', fmt(tm.materialsPrice));
+  set('estKpiMaterialsCost', fmt((tm.materialsPrice || 0) - (tm.subsPrice || 0)));
+  set('estKpiSubsCost', fmt(tm.subsPrice || 0), null, `Sub bids ${fmt(tm.subsCost || 0)} + markup ${fmt((tm.subsPrice || 0) - (tm.subsCost || 0))}`);
   set('estKpiPrice', fmt(tm.revenue), null, info.signed ? 'Signed price + approved change orders' + (Math.abs(info.drift || 0) >= 1 ? ` (the estimate lines add up to ${fmt(info.estTotal)})` : '') : 'Estimate price');
   const pl = document.getElementById('estKpiPriceLabel'); if (pl) pl.textContent = info.signed ? 'Contract Price' : 'Est. Price';
   set('estKpiJtxdActual', fmt(tm.jtxdActual));
@@ -25854,12 +25856,13 @@ function calcGroupTotals(items) {
 function calcTrueMargin(allItems, preAggregated, jobArg) {
   const job = jobArg !== undefined ? jobArg : (typeof conJobs !== 'undefined' && typeof conCurrentJobId !== 'undefined' ? conJobs.find(j => j.id === conCurrentJobId) : null);
   const v2 = isPricingV2(job);   // PRICING_V2
-  let materialsCost = 0, materialsPrice = 0, laborCost = 0, laborPrice = 0, feePrice = 0, feeCost = 0;
+  let materialsCost = 0, materialsPrice = 0, laborCost = 0, laborPrice = 0, feePrice = 0, feeCost = 0, subsCost = 0, subsPrice = 0; // SUBS_TILE_V1
   if (preAggregated) {
     materialsPrice = preAggregated.materialsPrice || 0;
     laborPrice = preAggregated.laborPrice || 0;
     materialsCost = preAggregated.materialsCost || 0;
     feePrice = preAggregated.feePrice || 0; feeCost = preAggregated.feeCost || 0;
+    subsPrice = preAggregated.subsPrice || 0; subsCost = preAggregated.subsCost || 0;
   } else {
   (allItems||[]).forEach(item => {
     const qty = item.qty || 1;
@@ -25875,6 +25878,9 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
       // materials -- matches how the markup-margin total already works.
       materialsCost += extCost;
       materialsPrice += extPrice;
+      // SUBS_TILE_V1: sub bid lines still flow through the money math with materials (cost + markup),
+      // but are tracked on their own so the dashboard can show them as their own line.
+      if (item.costType === 'Subcontractor') { subsCost += extCost; subsPrice += extPrice; }
     }
   });
   }
@@ -25985,7 +25991,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   const goNoGo = reOfRevenuePct >= GO_NO_GO_FLOOR ? 'GO' : 'NO GO'; // PRICING_V2: 5% floor
 
   return {
-    materialsCost, materialsPrice, laborCost, laborPrice, revenue,
+    materialsCost, materialsPrice, laborCost, laborPrice, revenue, subsCost, subsPrice,
     realLaborCost, jasonCommission, processingFees, feeLaborShare, feeMaterialsShare, superintendentPay, consultantPay,
     estimatedHours, billedHours, efficiencyHours,
     billedDays, efficiencyDays, jtxdActual,
@@ -26032,15 +26038,15 @@ async function getJobEstimateSplit(jobId, fresh) {
   const c = _jmEstCache[jobId];
   if (!fresh && c && Date.now() - c.t < 60000) return c.v;
   const items = await fetchEstimateItemsFlat(jobId);
-  let matPrice = 0, labPrice = 0, matCost = 0, labCost = 0, feePrice = 0, feeCost = 0;
+  let matPrice = 0, labPrice = 0, matCost = 0, labCost = 0, feePrice = 0, feeCost = 0, subPrice = 0, subCost = 0;
   items.forEach(it => {
     const q = Number(it.qty) || 1, uc = Number(it.unitCost) || 0;
     const up = (it.unitPrice != null && it.unitPrice !== '') ? (Number(it.unitPrice) || 0) : uc * (1 + (Number(it.markup) || 0) / 100);
     if (it.isFee) { feePrice += q * up; feeCost += q * uc; }   // PRICING_V2
     else if (it.costType === 'Labor') { labPrice += q * up; labCost += q * uc; }
-    else { matPrice += q * up; matCost += q * uc; }
+    else { matPrice += q * up; matCost += q * uc; if (it.costType === 'Subcontractor') { subPrice += q * up; subCost += q * uc; } } // SUBS_TILE_V1
   });
-  const v = { matPrice, labPrice, matCost, labCost, feePrice, feeCost, itemCount: items.length };
+  const v = { matPrice, labPrice, matCost, labCost, feePrice, feeCost, subPrice, subCost, itemCount: items.length };
   _jmEstCache[jobId] = { t: Date.now(), v };
   return v;
 }
@@ -26240,9 +26246,9 @@ async function getJobMarginBoth(jobId, fresh, opts) {
   if (!job) return null;
   const est = await getJobEstimateSplit(jobId, fresh);
   if (!est.matPrice && !est.labPrice) return null;
-  const tmE = calcTrueMargin(null, { materialsPrice: est.matPrice, laborPrice: est.labPrice, materialsCost: est.matCost, feePrice: est.feePrice, feeCost: est.feeCost }, job);
+  const tmE = calcTrueMargin(null, { materialsPrice: est.matPrice, laborPrice: est.labPrice, materialsCost: est.matCost, feePrice: est.feePrice, feeCost: est.feeCost, subsPrice: est.subPrice, subsCost: est.subCost }, job);
   const a = await getJobActualInputs(job, est, opts || {});
-  const tmA = calcTrueMargin(null, { materialsPrice: a.matPrice, laborPrice: a.labPrice, materialsCost: a.matCost, realLaborCost: a.realLaborCost, processingFees: a.processingFees, feePrice: a.feePrice, feeCost: a.feeCost }, job);
+  const tmA = calcTrueMargin(null, { materialsPrice: a.matPrice, laborPrice: a.labPrice, materialsCost: a.matCost, realLaborCost: a.realLaborCost, processingFees: a.processingFees, feePrice: a.feePrice, feeCost: a.feeCost, subsPrice: est.subPrice, subsCost: est.subCost }, job);
   return { job, tmE, tmA, info: a.info };
 }
 // back-compat: Estimate-only
@@ -27223,7 +27229,8 @@ function updateEstimateSummary() {
     if (color) el.style.color = color;
   };
   setEl('estKpiLaborCost', '$'+Math.round(tm.laborPrice).toLocaleString());
-  setEl('estKpiMaterialsCost', '$'+Math.round(tm.materialsPrice).toLocaleString());
+  setEl('estKpiMaterialsCost', '$'+Math.round((tm.materialsPrice || 0) - (tm.subsPrice || 0)).toLocaleString());
+  setEl('estKpiSubsCost', '$'+Math.round(tm.subsPrice || 0).toLocaleString());
   setEl('estKpiPrice', '$'+Math.round(totalPrice).toLocaleString());
   setEl('estKpiJtxdActual', '$'+Math.round(tm.jtxdActual).toLocaleString());
 
