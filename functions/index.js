@@ -5266,8 +5266,8 @@ exports.kytleadMorningDigest = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCO
     const db = admin.firestore();
     const ct = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' }));
     const today = `${ct.getFullYear()}-${String(ct.getMonth() + 1).padStart(2, '0')}-${String(ct.getDate()).padStart(2, '0')}`;
-    const OPEN = ['new', 'attempted', 'contacted', 'appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'verbal', 'won']; // LEADS_CHAIN_V1
-    const label = { new: 'Lead', attempted: 'Lead (tried to reach)', contacted: 'Lead (talked)', appt: 'Appointment Set', hipshot: 'Hipshot Sent', closing: 'Investor Closing', scope: 'Full Scope Walk', walkthrough: 'Full Scope Walk', estimating: 'Full Scope Walk', sent: 'Proposal Sent', followup: 'Proposal Sent (revisions)', verbal: 'Verbal Yes', won: 'Signed – Awaiting Deposit' };
+    const OPEN = ['new', 'attempted', 'contacted', 'appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'agreed', 'verbal', 'won']; // LEADS_CHAIN_V1
+    const label = { new: 'Lead', attempted: 'Lead (tried to reach)', contacted: 'Lead (talked)', appt: 'Appointment Set', hipshot: 'Hipshot Sent', closing: 'Investor Closing', scope: 'Full Scope Walk', walkthrough: 'Full Scope Walk', estimating: 'Full Scope Walk', sent: 'Proposal Sent', followup: 'Proposal Sent (revisions)', verbal: 'Verbal Yes – Closed – Needs Estimate', agreed: 'Verbal Agreement – Needing Signature', won: 'Signed – Awaiting Deposit' };
     const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
     const companies = await db.collection('companies').get();
     for (const co of companies.docs) {
@@ -5392,9 +5392,9 @@ const KL2_DEFAULT_CADENCES = [
   },
 ];
 
-const KL2_OPEN = ['new', 'attempted', 'contacted', 'appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'verbal']; // LEADS_CHAIN_V1
+const KL2_OPEN = ['new', 'attempted', 'contacted', 'appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'agreed', 'verbal']; // LEADS_CHAIN_V1
 // A sales sequence stops once the lead moves past first contact.
-const KL2_SALES_STOP = ['appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'verbal', 'won', 'deposit', 'complete', 'lost', 'postponed', 'nurture']; // LEADS_CHAIN_V1
+const KL2_SALES_STOP = ['appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'agreed', 'verbal', 'won', 'deposit', 'complete', 'lost', 'postponed', 'nurture']; // LEADS_CHAIN_V1
 const KL2_UNIT_MS = { minutes: 6e4, hours: 36e5, days: 864e5, weeks: 7 * 864e5, months: 30 * 864e5 };
 
 function kl2Digits(p) { const d = String(p || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; }

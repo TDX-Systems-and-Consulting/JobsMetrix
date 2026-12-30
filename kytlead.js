@@ -27,12 +27,13 @@ const KL_STAGES = [
   { key: 'appt',        label: 'Lead · appointment set', color: '#a78bfa', col: 'new' },
   { key: 'hipshot',     label: 'Hipshot Sent',          color: '#f97316' },
   { key: 'closing',     label: 'Investor Closing',      color: '#fb923c' },
-  { key: 'verbal',      label: 'Verbal Yes',            color: '#a3e635' }, // NEEDS_ESTIMATE_V1: yes comes before the estimate
+  { key: 'verbal',      label: 'Verbal Yes – Closed – Needs Estimate', color: '#a3e635' }, // NEEDS_ESTIMATE_V1: yes comes before the estimate
   { key: 'scope',       label: 'Full Scope Walk',       color: '#f59e0b' },
   { key: 'walkthrough', label: 'Full Scope Walk',       color: '#f59e0b', col: 'scope' },
   { key: 'estimating',  label: 'Full Scope Walk · estimating', color: '#f59e0b', col: 'scope' },
   { key: 'sent',        label: 'Proposal Sent',         color: '#eab308' },
   { key: 'followup',    label: 'Proposal Sent · revisions', color: '#eab308', col: 'sent' },
+  { key: 'agreed',      label: 'Verbal Agreement – Proposal – Needing Signature', color: '#4ade80' }, // AGREED_V1 (Travis 12/30/26): said yes to the proposal, not signed yet
   { key: 'won',         label: 'Signed – Awaiting Deposit', color: '#1dbb87' },
   { key: 'deposit',     label: 'Deposit Paid → Operations', color: '#14b8a6' },
   { key: 'complete',    label: 'Project Complete',      color: '#0d9488' },
@@ -43,9 +44,9 @@ const KL_STAGES = [
 const KL_COLUMNS = KL_STAGES.filter(s => !s.col);
 const klColOf = key => { const st = KL_STAGES.find(s => s.key === key); return st && st.col ? st.col : (st ? key : 'new'); };
 // Lead stage <-> job status, once the lead has a job (the estimate lives on the job)
-const KL_STAGE_TO_JOB = { scope: 'Building Estimate', walkthrough: 'Building Estimate', estimating: 'Building Estimate', sent: 'Submitted', followup: 'Submitted', verbal: 'Needs Estimate', won: 'Awaiting Deposit', deposit: 'To Be Scheduled', lost: 'Closed Lost' };
+const KL_STAGE_TO_JOB = { scope: 'Building Estimate', walkthrough: 'Building Estimate', estimating: 'Building Estimate', sent: 'Submitted', followup: 'Submitted', agreed: 'Submitted', verbal: 'Needs Estimate', won: 'Awaiting Deposit', deposit: 'To Be Scheduled', lost: 'Closed Lost' };
 const KL_JOB_SALES = ['New Lead', 'Appointment Set', 'Needs Estimate', 'Building Estimate', 'Submitted', 'Awaiting Deposit'];
-const KL_OPEN = ['new', 'attempted', 'contacted', 'appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'verbal', 'won'];
+const KL_OPEN = ['new', 'attempted', 'contacted', 'appt', 'hipshot', 'closing', 'scope', 'walkthrough', 'estimating', 'sent', 'followup', 'agreed', 'verbal', 'won'];
 const KL_PARKED = ['deposit', 'complete', 'nurture', 'postponed', 'lost']; // board shows the last 90 days
 const KL_SOURCES = ['Referral', 'Investor', 'Repeat customer', 'Website', 'Facebook', 'Google', 'Nextdoor', 'Yard sign', 'Truck', 'Hipshot', 'Networking event', 'Other'];
 const KL_TYPES = ['Investor flip', 'Rental / landlord', 'Retail homeowner', 'Realtor', 'Property manager', 'Commercial', 'Other'];
@@ -157,7 +158,7 @@ function klStageFromJob(status, cur) {
   if (['New Lead', 'Appointment Set'].includes(status)) return null; // lead decides (hipshot, closing…)
   if (status === 'Needs Estimate') return 'verbal'; // NEEDS_ESTIMATE_V1
   if (status === 'Building Estimate') return ['scope', 'walkthrough', 'estimating'].includes(cur) ? cur : 'scope';
-  if (status === 'Submitted') return ['sent', 'followup'].includes(cur) ? cur : 'sent';
+  if (status === 'Submitted') return ['sent', 'followup', 'agreed'].includes(cur) ? cur : 'sent';
   if (status === 'Awaiting Deposit') return 'won';
   if (['Complete', 'Closed Completed'].includes(status)) return 'complete';
   return 'deposit'; // To Be Scheduled and every operations status: deposit is in
@@ -309,11 +310,11 @@ function klPipelineHtml() {
   const sum = ls => ls.reduce((t, l) => t + klWorth(l), 0);
   const tile = (label, ls, color) => `<div style="background:rgba(110,145,210,.06);border:1px solid rgba(110,145,210,.15);border-left:3px solid ${color};border-radius:10px;padding:8px 12px;min-width:140px">
       <div style="font-size:.72rem;color:var(--muted);font-weight:700">${label} · ${ls.length}</div><div style="font-size:1.05rem;font-weight:800;color:${color}">${klMoney(sum(ls))}</div></div>`;
-  const hip = inCol('hipshot').concat(inCol('closing')), verbal = inCol('verbal'), signed = inCol('won');
+  const hip = inCol('hipshot').concat(inCol('closing')), verbal = inCol('verbal'), agreed = inCol('agreed'), signed = inCol('won');
   const proposals = inCol('scope').concat(inCol('sent'));
   const tiles = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      ${tile('🎯 Hipshots out', hip, '#f97316')}${tile('🤝 Verbal yes', verbal, '#a3e635')}${tile('📐 Scoping + proposals', proposals, '#eab308')}${tile('✍️ Signed, awaiting deposit', signed, '#1dbb87')}
-      ${tile('Total pipeline', hip.concat(proposals, verbal, signed), '#a3f2d2')}</div>`;
+      ${tile('🎯 Hipshots out', hip, '#f97316')}${tile('🤝 Closed, needs estimate', verbal, '#a3e635')}${tile('📐 Scoping + proposals', proposals, '#eab308')}${tile('🤝 Agreed, needs signature', agreed, '#4ade80')}${tile('✍️ Signed, awaiting deposit', signed, '#1dbb87')}
+      ${tile('Total pipeline', hip.concat(proposals, verbal, agreed, signed), '#a3f2d2')}</div>`;
   const cut90 = Date.now() - 90 * 864e5;
   const laterN = leads.filter(l => l.stage !== 'deposit' && KL_PARKED.includes(klColOf(l.stage)) && (l.stageChangedAt || 0) >= cut90).length;
   const cols = KL_COLUMNS.filter(s => s.key !== 'deposit' && KL_PARKED.includes(s.key) === _klLater).map(s => {
