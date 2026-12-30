@@ -25955,8 +25955,11 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // Overhead; see OVERHEAD_PROTECT_V1 above for the change.)
   // JOB_MARKETING_ADJ_V1 (Travis 12/29/26, this job only): a job can take dollars out of its marketing share
   // (Mayapple: -$1,000, passed to the customer as a lower price). Other jobs have no adjustment.
-  const marketing = Math.max(0, (v2 ? crewDays * _bpd.marketing : jtxdActual * JTXD_LOCKED_RATES.marketing) + (Number(job && job.marketingAdjust) || 0));
-  const rem1 = jtxdActual - overhead - marketing;
+  const _marketingAll = Math.max(0, (v2 ? crewDays * _bpd.marketing : jtxdActual * JTXD_LOCKED_RATES.marketing) + (Number(job && job.marketingAdjust) || 0));
+  // MKT_TO_CHECKING_V1 (Travis 12/29/26, this job only): move marketing dollars into Stays in Checking.
+  const _mktToChecking = Math.min(_marketingAll, Math.max(0, Number(job && job.marketingToChecking) || 0));
+  const marketing = _marketingAll - _mktToChecking;
+  const rem1 = jtxdActual - overhead - marketing - _mktToChecking;
   const flex = rem1 * JTXD_LOCKED_RATES.flex;
   // markup (after its card fee) keeps a cushion of 5% of materials cost in
   // Checking for overruns; the rest counts as profit, taxed like the rest.
@@ -25991,7 +25994,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   const materialsCostReal = (materialsCost > 0) // LIVE_PL_V1: real cost may exceed price (overrun eats Checking)
     ? materialsCost : materialsPrice / (1 + (v2 ? 0.20 : JTXD_LOCKED_RATES.materialsMarkupPct));
   const materialsMarkup = materialsPrice - materialsCostReal;
-  const checking = materialsMarkup + flex - feeMaterialsShare - markupToProfit; // STRIPE_FEES_V3; MAT_MARKUP_SPLIT_V1: only the cushion stays
+  const checking = materialsMarkup + flex - feeMaterialsShare - markupToProfit + _mktToChecking; // STRIPE_FEES_V3; MAT_MARKUP_SPLIT_V1: only the cushion stays
   const overheadNet = overhead; // OVERHEAD_PROTECT_V1: all of Overhead goes to bills
   const jasonTotal = jasonCommission + superintendentPay + consultantPay;
   const laborShare = revenue > 0 ? laborBilled / revenue : 0;
