@@ -315,8 +315,8 @@ function klPipelineHtml() {
       ${tile('🎯 Hipshots out', hip, '#f97316')}${tile('🤝 Verbal yes', verbal, '#a3e635')}${tile('📐 Scoping + proposals', proposals, '#eab308')}${tile('✍️ Signed, awaiting deposit', signed, '#1dbb87')}
       ${tile('Total pipeline', hip.concat(proposals, verbal, signed), '#a3f2d2')}</div>`;
   const cut90 = Date.now() - 90 * 864e5;
-  const laterN = leads.filter(l => KL_PARKED.includes(klColOf(l.stage)) && (l.stageChangedAt || 0) >= cut90).length;
-  const cols = KL_COLUMNS.filter(s => KL_PARKED.includes(s.key) === _klLater).map(s => {
+  const laterN = leads.filter(l => l.stage !== 'deposit' && KL_PARKED.includes(klColOf(l.stage)) && (l.stageChangedAt || 0) >= cut90).length;
+  const cols = KL_COLUMNS.filter(s => s.key !== 'deposit' && KL_PARKED.includes(s.key) === _klLater).map(s => {
     let ls = inCol(s.key);
     if (KL_PARKED.includes(s.key)) { // keep the board fast: last 90 days of closed deals
       ls = ls.filter(l => (l.stageChangedAt || 0) >= cut90);
@@ -335,7 +335,7 @@ function klPipelineHtml() {
   const drop = _klLater ? '' : ['nurture', 'postponed', 'lost'].map(k => `<span ondragover="event.preventDefault()" ondrop="klDrop(event,'${k}')" style="border:1px dashed ${klStage(k).color};border-radius:8px;padding:6px 12px;font-size:.76rem;color:var(--muted)">${klStage(k).label}</span>`).join('');
   return tiles + `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
       <button class="btn" onclick="klToggleLater()">${_klLater ? '← Back to open sales' : 'Closed and later (' + laterN + ')'}</button>${drop ? '<span style="font-size:.76rem;color:var(--muted)">Drag here:</span>' + drop : ''}</div>
-    <div style="font-size:.78rem;color:var(--muted);margin-bottom:8px">${_klLater ? 'Deposit paid, finished and parked leads from the last 90 days. Their follow-ups keep running.' : 'Open sales only. When the deposit is paid, the card leaves and the job is in Operations on the Jobs board. Drag a card to change its stage. Hipshots count at their high number until there\'s an estimate.'}</div>
+    <div style="font-size:.78rem;color:var(--muted);margin-bottom:8px">${_klLater ? 'Finished and parked leads from the last 90 days. Jobs with the deposit paid are on the Jobs board. Their follow-ups keep running.' : 'Open sales only. When the deposit is paid, the card leaves and the job is in Operations on the Jobs board. Drag a card to change its stage. Hipshots count at their high number until there\'s an estimate.'}</div>
     <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:10px">${cols}</div>`;
 }
 function klToggleLater() { _klLater = !_klLater; klRender(); }
