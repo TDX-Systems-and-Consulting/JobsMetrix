@@ -1390,6 +1390,7 @@ async function syncInvoiceToQbo(companyId, jobId, invoiceId) {
       CustomerRef: { value: qbCustomerId },
       AllowOnlineCreditCardPayment: true, AllowOnlineACHPayment: true,
       ...((job.email || job.clientEmail) ? { BillEmail: { Address: job.email || job.clientEmail } } : {}),
+      ...(secondEmail(job.email2, job.email) ? { BillEmailCc: { Address: secondEmail(job.email2, job.email) } } : {}), // SECOND_EMAIL_V1
       Line: [{
         Amount: total,
         DetailType: 'SalesItemLineDetail',
@@ -1410,6 +1411,7 @@ async function syncInvoiceToQbo(companyId, jobId, invoiceId) {
       // QuickBooks needs before it hands out the invoice's pay link.
       AllowOnlineCreditCardPayment: true, AllowOnlineACHPayment: true,
       ...((job.email || job.clientEmail) ? { BillEmail: { Address: job.email || job.clientEmail } } : {}),
+      ...(secondEmail(job.email2, job.email) ? { BillEmailCc: { Address: secondEmail(job.email2, job.email) } } : {}), // SECOND_EMAIL_V1
       DocNumber: (inv.number || '').slice(0, 21) || undefined,
       Line: [{
         Amount: total,
@@ -2501,9 +2503,9 @@ async function autoEmailInvoice(companyId, jobId, invoiceId, xeroOnlineUrl, opts
     ${remitHtml}
     ${inv.notes ? `<p style="font-size:.85rem;color:#444;border-top:1px solid #eee;padding-top:12px;margin-top:16px">${esc0(inv.notes)}</p>` : ''}`;
     const bodyText = `Hi ${name},\n\nInvoice ${invNum} for $${total} is ready.\n${due ? 'Due: ' + due + '\n' : ''}${payLink ? '\nPay online: ' + payLink : ''}\n${portalUrl ? '\nView portal: ' + portalUrl : ''}${remitText}`;
-    await sendBrandedEmail(companyId, { to, toName: name, subject, bodyHtml, bodyText, docType: 'invoice', jobId, sentBy: opts.who || 'Change order (auto)' });
+    await sendBrandedEmail(companyId, { to, cc: job.email2, toName: name, subject, bodyHtml, bodyText, docType: 'invoice', jobId, sentBy: opts.who || 'Change order (auto)' });
     await invRef.update({ status: 'Sent', emailedAt: admin.firestore.FieldValue.serverTimestamp(), autoEmailed: true });
-    await log('invoice_emailed', `Invoice ${invNum} ($${total}) emailed to ${to} automatically after ${opts.reason || 'change order approval'}.`);
+    await log('invoice_emailed', `Invoice ${invNum} ($${total}) emailed to ${to}${secondEmail(job.email2, to) ? ' and ' + secondEmail(job.email2, to) : ''} automatically after ${opts.reason || 'change order approval'}.`);
   } catch (e) {
     console.error('autoEmailInvoice failed:', e.message);
     await log('invoice_email_failed', `Invoice ${invNum0(invoiceId)} was NOT emailed automatically: ${e.message}. Email it from the Invoices tab.`);
@@ -3401,7 +3403,7 @@ async function sendPaymentConfirmationEmail(companyId, job, inv, amountPaidNow, 
     if (!customerEmail) return;
     try {
       const gmail = await getGmailClient(TENANT_SEND_AS);
-      const raw = buildRawMessage({ to: customerEmail, toName: customerName, bccEmail: _pcBcc || undefined, replyTo: _pcCoEmail || undefined,
+      const raw = buildRawMessage({ to: customerEmail, cc: job.email2, toName: customerName, bccEmail: _pcBcc || undefined, replyTo: _pcCoEmail || undefined,
         fromName: companyName, fromEmail: TENANT_SEND_AS, subject: `Payment Received — ${invNum}`, bodyHtml: brandedHtml,
         bodyText: `Hi ${customerName}, this confirms we've received your payment of $${amtStr} toward ${invNum}. Thank you!` });
       await gmail.users.messages.send({ userId: 'me', requestBody: { raw } });
@@ -3409,7 +3411,7 @@ async function sendPaymentConfirmationEmail(companyId, job, inv, amountPaidNow, 
     return;
   }
   const payload = {
-    personalizations: [{ to: [{ email: customerEmail, name: customerName }], ...(_pcBcc && _pcBcc.toLowerCase() !== String(customerEmail).toLowerCase() ? { bcc: [{ email: _pcBcc }] } : {}) }],
+    personalizations: [{ to: [{ email: customerEmail, name: customerName }], ...(secondEmail(job.email2, customerEmail) && secondEmail(job.email2, customerEmail).toLowerCase() !== String(_pcBcc || '').toLowerCase() ? { cc: [{ email: secondEmail(job.email2, customerEmail) }] } : {}), ...(_pcBcc && _pcBcc.toLowerCase() !== String(customerEmail).toLowerCase() ? { bcc: [{ email: _pcBcc }] } : {}) }],
     from: { email: 'travis@jtxdgroup.com', name: companyName },
     reply_to: { email: _pcReply, name: companyName },
     subject: `Payment Received — ${invNum}`,
@@ -3755,7 +3757,12 @@ function encodeSubject(subject) {
 // Builds a raw RFC 2822 message with To/Bcc/Reply-To headers -- Gmail's API
 // takes a full base64url-encoded MIME message, not a convenience object
 // like SendGrid's {to, subject, html}.
-function buildRawMessage({ to, toName, bccEmail, replyTo, fromName, fromEmail, subject, bodyHtml, bodyText }) {
+// SECOND_EMAIL_V1: one valid address, different from the main one, or ''. Rejects anything that could add mail headers.
+function secondEmail(cc, to) {
+  const v = String(cc || '').trim();
+  return /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(v) && v.toLowerCase() !== String(to || '').trim().toLowerCase() ? v : '';
+}
+function buildRawMessage({ to, cc, toName, bccEmail, replyTo, fromName, fromEmail, subject, bodyHtml, bodyText }) {
   fromEmail = fromEmail || EMAIL_SEND_AS;
   const toHeader = toName ? `"${toName}" <${to}>` : to;
   const boundary = `bnd_${Date.now()}`;
@@ -3763,6 +3770,7 @@ function buildRawMessage({ to, toName, bccEmail, replyTo, fromName, fromEmail, s
   const headers = [
     `From: "${fromName}" <${fromEmail}>`,
     `To: ${toHeader}`,
+    secondEmail(cc, to) ? `Cc: ${secondEmail(cc, to)}` : null,
     bccEmail ? `Bcc: ${bccEmail}` : null,
     `Reply-To: "${fromName}" <${replyTo || fromEmail}>`,
     `Subject: ${encodeSubject(subject)}`,
@@ -3794,7 +3802,7 @@ function buildRawMessage({ to, toName, bccEmail, replyTo, fromName, fromEmail, s
 
 // AUTO_CO_INVOICE_EMAIL_V1: shared sender so server-side flows (auto-emailed
 // change-order invoices) send the exact same branded email as the app.
-async function sendBrandedEmail(companyId, { to, toName, subject, bodyHtml, bodyText, replyTo, docType, jobId, sentBy }) {
+async function sendBrandedEmail(companyId, { to, cc, toName, subject, bodyHtml, bodyText, replyTo, docType, jobId, sentBy }) {
   // Same branded HTML wrapper as the real sendJobspanEmail -- identical
   // template, same company name/logo lookup.
   const db = admin.firestore();
@@ -3849,7 +3857,7 @@ async function sendBrandedEmail(companyId, { to, toName, subject, bodyHtml, body
   }
 
   const raw = buildRawMessage({
-    to, toName, replyTo: replyToFinal,
+    to, cc, toName, replyTo: replyToFinal,
     bccEmail: bccFinal, // audit copy of every send, same purpose as the
                               // real function's BCC -- now going to the new
                               // sending address itself rather than jtxdgroup.com;
@@ -3869,7 +3877,7 @@ async function sendBrandedEmail(companyId, { to, toName, subject, bodyHtml, body
     try {
       await db.collection('companies').doc(companyId)
         .collection('emailLog').add({
-          jobId, docType, to, subject,
+          jobId, docType, to, cc: secondEmail(cc, to), subject,
           sentAt: admin.firestore.FieldValue.serverTimestamp(),
           sentBy: sentBy || '',
           status: 'sent',
@@ -3886,7 +3894,7 @@ exports.sendJobspanEmail = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_
     throw new functions.https.HttpsError('unauthenticated', 'Must be signed in.');
   }
 
-  const { to, toName, subject, bodyHtml, bodyText, replyTo, docType, jobId } = data;
+  const { to, cc, toName, subject, bodyHtml, bodyText, replyTo, docType, jobId } = data;
   if (!to || !subject || (!bodyHtml && !bodyText)) {
     throw new functions.https.HttpsError('invalid-argument', 'Missing required email fields.');
   }
@@ -3897,7 +3905,7 @@ exports.sendJobspanEmail = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_
   }
 
   try {
-    await sendBrandedEmail(companyId, { to, toName, subject, bodyHtml, bodyText, replyTo, docType, jobId, sentBy: context.auth.token.email || '' });
+    await sendBrandedEmail(companyId, { to, cc, toName, subject, bodyHtml, bodyText, replyTo, docType, jobId, sentBy: context.auth.token.email || '' });
   } catch (e) {
     console.error('sendJobspanEmail failed', e.message);
     throw new functions.https.HttpsError('internal', e.message);
@@ -7155,6 +7163,7 @@ exports.quickCaptureFile = functions.runWith({ timeoutSeconds: 60 }).https.onCal
 
 // MAINT_V1 (12/15/26): Maintenance section (service call authorizations + master service agreements)
 Object.assign(exports, require('./maint'));
+Object.assign(exports, require('./co-sync')); // CO_SYNC_V1
 Object.assign(exports, require('./jaxed-todo')); // JAXED_TODO_V1
 
 // HIPSHOT_PRICES_V2 (Travis 12/24/26): public, read-only price ranges for the free Hipshot page
@@ -7173,7 +7182,8 @@ async function hipshotCompute(db) {
   const { summarize } = require('./hipshot-prices');
   const co = db.collection('companies').doc(HIPSHOT_COMPANY_ID);
   const jobSnap = await co.collection('jobs').get();
-  const jobDocs = jobSnap.docs.filter(d => !d.data().archived);
+  // JOB_RATES_V1: Residential Remodel jobs are priced at $125 an hour. They stay out of investor price ranges.
+  const jobDocs = jobSnap.docs.filter(d => !d.data().archived && !(Number(d.data().laborRate) > 100));
   const readJob = async jobDoc => {
     const groupsSnap = await jobDoc.ref.collection('estimateGroups').get();
     const groups = await Promise.all(groupsSnap.docs.map(async g => {

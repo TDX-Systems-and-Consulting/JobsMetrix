@@ -79,7 +79,7 @@
     const skipLabels = new Set(flow.filter(c => skip.has(c.id)).map(c => c.label));
     const lines = (compute(ctx) || []).filter(l => !skipLabels.has(l.category) && !(l.cost === 0 && l.price === 0))
       .map(l => { const lab = /labor/i.test(l.item) && !/materials\s*\+\s*labor/i.test(l.item);
-        return { category: l.category, desc: `${l.category} — ${l.item}`, qty: 1, unit: 'ea', costType: lab ? 'Labor' : 'Materials', unitCost: l.cost, unitPrice: l.price, notes: l.note || '', markup: lab ? 17 : 20 }; });
+        return { category: l.category, desc: `${l.category} — ${l.item}`, qty: 1, unit: 'ea', costType: lab ? 'Labor' : 'Materials', unitCost: l.cost, unitPrice: l.price, notes: l.note || '', markup: jrMarkup(jrJob(), lab ? 'Labor' : 'Materials') }; });
     return { lines, flags };
   }
   function peWalkLines(w, room) {
@@ -141,14 +141,19 @@
       let order = have;
       await Promise.all(bySub[sn].map(l => sg.ref.collection('items').add({
         desc: l.desc, qty: Number(l.qty) || 1, unit: l.unit || 'ea', costType: l.costType || 'Materials',
-        unitCost: Number(l.unitCost) || 0, markup: Number.isFinite(l.markup) ? l.markup : 20, unitPrice: Number(l.unitPrice) || 0,
+        unitCost: Number(l.unitCost) || 0, markup: Number.isFinite(l.markup) ? l.markup : jrMarkup(jrJob(), l.costType || 'Materials'), unitPrice: Number(l.unitPrice) || 0,
         notes: l.notes || '', order: order++, aiDraft: true, source: 'photo-estimate', photoEstimateId: peRunId || '',
         createdAt: firebase.firestore.FieldValue.serverTimestamp() })));
       n += bySub[sn].length;
     }
     return n;
   }
+  // JOB_RATES_V1: priced with this job's own rates, even if another job is open by then.
   async function peApply(jobId, runId, scope) {
+    _jrForJob = jobId; jrUseJob(jrJob());
+    try { return await peApplyLines(jobId, runId, scope); } finally { _jrForJob = null; jrUseJob(jrJob()); }
+  }
+  async function peApplyLines(jobId, runId, scope) {
     peRunId = runId;
     const report = [];
     let total = 0, count = 0;

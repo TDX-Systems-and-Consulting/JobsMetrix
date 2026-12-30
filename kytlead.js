@@ -683,7 +683,7 @@ async function klConvert(id, toStage, confirmed, silent) {
   const jobNumber = conGenJobNumber();
   const data = {
     name: jobNumber, jobNumber, client: l.name || '', phone: l.phone || '', email: l.email || '', address: l.address || '',
-    status: KL_STAGE_TO_JOB[toStage] || 'Building Estimate', statusDate: new Date().toISOString().split('T')[0], type: 'Residential Remodel',
+    status: KL_STAGE_TO_JOB[toStage] || 'Building Estimate', statusDate: new Date().toISOString().split('T')[0], type: jrTypeFromLead(l), ...(isJTXDCompany() ? jrStamp(jrTypeFromLead(l), companyProfile) : {}),
     contractValue: 0, estCost: 0, actualCost: 0, notes: [l.notes, l.source ? 'Lead source: ' + l.source : '', l.hipHigh ? `Hipshot: ${l.hipLow ? klMoney(l.hipLow) + '–' : ''}${klMoney(l.hipHigh)}${l.hipSentDate ? ' (sent ' + l.hipSentDate + ')' : ''}` : ''].filter(Boolean).join('\n'),
     hipLow: Number(l.hipLow) || 0, hipHigh: Number(l.hipHigh) || 0,
     leadSource: l.source || '', convertedFromLeadId: id, salesOwner: l.owner || '',

@@ -22,17 +22,22 @@
 // ═══════════════════════════════════════════════════════════════════════
 // LABOR_AT_COST_V1 (Travis 12/23/26): "all numbers should be cost not markup."
 // Hours, days and crew-days come from labor at cost (labor billed / 1.15).
-function laborAtCost(laborBilled) {
-  return (Number(laborBilled) || 0) / (1 + JTXD_LOCKED_RATES.laborMarkupPct);
+// JOB_RATES_V1 (Travis 12/30/26): a job made from today on carries its own labor rate and markups
+// (jobrates.js): Residential Remodel $125/hr, investor jobs $100/hr, crew $60/hr either way.
+// Jobs without them keep the numbers below exactly as they were.
+function laborAtCost(laborBilled, job) {
+  const jr = jobRates(job);
+  return (Number(laborBilled) || 0) / (1 + (jr ? jr.lab / 100 : JTXD_LOCKED_RATES.laborMarkupPct));
 }
+function jobCrewHourRate(job) { const jr = jobRates(job); return jr ? jr.labor * JTXD_LOCKED_RATES.crewSize : JTXD_LOCKED_RATES.billedPerCrewHour; }
 function subLaborEstimate(laborBilled, job) {
-  return (Number(laborBilled) || 0) / (1 + JTXD_LOCKED_RATES.laborMarkupPct) * subPayRatio(job);
+  return laborAtCost(laborBilled, job) * subPayRatio(job);
 }
 // JOB_CREW_RATE_V1 (Travis 12/29/26): one job can pay the crew a different rate per person-hour
 // (JOB-2026-241 Mayapple: $55 instead of $60). Stored on the job as subPayPerHour; every other
 // job keeps the company rate ($60 per person-hour = 60% of labor before markup).
 function jobCrewRate(job) { const r = Number(job && job.subPayPerHour); return r > 0 ? r : (JTXD_LOCKED_RATES.billedPerCrewHour * JTXD_LOCKED_RATES.realLaborCostPct) / JTXD_LOCKED_RATES.crewSize; }
-function subPayRatio(job) { const r = Number(job && job.subPayPerHour); return r > 0 ? r / (JTXD_LOCKED_RATES.billedPerCrewHour / JTXD_LOCKED_RATES.crewSize) : JTXD_LOCKED_RATES.realLaborCostPct; }
+function subPayRatio(job) { return (Number(job && job.subPayPerHour) > 0 || jobRates(job)) ? jobCrewRate(job) / (jobCrewHourRate(job) / JTXD_LOCKED_RATES.crewSize) : JTXD_LOCKED_RATES.realLaborCostPct; }
 const JTXD_LOCKED_RATES = {
   overhead: 0.18,   // of JTXD Pool (Labor Billed minus real subcontractor/labor cost)
   marketing: 0.06,  // of JTXD Pool
@@ -119,9 +124,16 @@ window.isPricingV2 = isPricingV2;
 
 function jtxdGuidedPrice(item, cost) {
   const isLabor = /labor/i.test(item) && !/materials\s*\+\s*labor/i.test(item);
-  return Math.round(cost * (isLabor ? 1.17 : 1.20) * 100) / 100;
+  return Math.round(cost * (1 + jrMarkup(jrJob(), isLabor ? 'Labor' : 'Materials') / 100) * 100) / 100;
 }
 window.jtxdGuidedPrice = jtxdGuidedPrice;
+// The job that is open, and its price list (JOB_RATES_V1, jobrates.js).
+let _jrForJob = null; // a job being priced in the background (Photo Estimate), when it isn't the open one
+function jrJob() { const id = _jrForJob || conCurrentJobId; return (typeof conJobs !== 'undefined' && id) ? conJobs.find(j => j.id === id) || null : null; }
+function jrUseJob(job, force) {
+  jrBook(job, { catalog: CATALOG_DATA, bundles: TIERED_BUNDLES, linear: LINEAR_ITEMS, paintProduct: PAINT_PRODUCT, paintLabor: PAINT_LABOR, paintKit: PAINT_MATERIALS_PACKAGE_ITEMS }, force);
+}
+Object.assign(window, { jrJob, jrUseJob });
 // GUIDED_PACKAGES_V1 (Travis 12/12/26): every item a guided question adds goes
 // on the estimate as at most 3 lines -- Materials (the grade picked), a Supplies
 // Package (kits, connection kits, strainers, transition strips, compound...) and
@@ -1525,10 +1537,48 @@ function onAppointmentSetDateChange() {
 }
 window.onAppointmentSetDateChange = onAppointmentSetDateChange;
 
+// JOB_RATES_V1: JTXD's job types. Other companies keep their own list.
+function jobTypeFill(current, isNew) {
+  const sel = document.getElementById('jobType'); if (!sel) return;
+  if (isJTXDCompany()) {
+    const list = Object.keys(JOB_TYPES); if (current && !list.includes(current)) list.push(current);
+    sel.innerHTML = (isNew ? '<option value="">— Choose one —</option>' : '') + list.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  }
+  sel.value = current || (isJTXDCompany() && isNew ? '' : 'Residential Remodel');
+  jobTypeHint();
+}
+function jobTypeHint() {
+  const h = document.getElementById('jobTypeHint'), t = document.getElementById('jobType')?.value; if (!h) return;
+  const job = conEditingJobId ? conJobs.find(j => j.id === conEditingJobId) : null;
+  h.textContent = !isJTXDCompany() || !canViewJobMoney() || !t ? '' : (job && !jobRates(job)) ? 'This job keeps its older pricing.' : JOB_TYPES[t] ? `Labor priced at $${JOB_TYPES[t]} an hour` : '';
+}
+// The job type changed on a job with job rates: offer to move its labor lines to the new rate.
+async function jrAfterTypeChange(before, type) {
+  const jr = jobRates(before), to = JOB_TYPES[type];
+  if (!jr || !to || before.type === type || jr.labor === to) return;
+  if (getJobValue(before) > 0 || !STD_UNSIGNED.includes(before.status || '')) { alert(`This job is already signed, so its labor stays at $${jr.labor} an hour.`); return; }
+  const ref = coll('jobs').doc(before.id), found = [];
+  const grab = async p => (await p.collection('items').get()).forEach(d => { const x = d.data(); if (x.costType === 'Labor' && (Number(x.unitCost) || Number(x.unitPrice))) found.push(d); });
+  for (const g of (await ref.collection('estimateGroups').get()).docs) {
+    await grab(g.ref);
+    for (const s of (await g.ref.collection('subgroups').get()).docs) { await grab(s.ref); for (const x of (await s.ref.collection('subgroups').get()).docs) await grab(x.ref); }
+  }
+  if (found.length && !confirm(`${type} labor is $${to} an hour. This estimate has ${found.length} labor line${found.length === 1 ? '' : 's'} priced at $${jr.labor}.\n\nChange them to $${to}?\n\nCancel keeps this job at $${jr.labor} an hour.`)) return;
+  const f = to / jr.labor, r3 = v => Math.round((Number(v) || 0) * f * 1000) / 1000;
+  for (let i = 0; i < found.length; i += 400) {
+    const b = conDb.batch();
+    found.slice(i, i + 400).forEach(d => { const x = d.data(), u = {}; if (x.unitCost != null) u.unitCost = r3(x.unitCost); if (x.unitPrice != null && x.unitPrice !== '') u.unitPrice = r3(x.unitPrice); b.update(d.ref, u); });
+    await b.commit();
+  }
+  await ref.update({ laborRate: to });
+  if (typeof syncJobEstimateCost === 'function') syncJobEstimateCost(before.id);
+}
+Object.assign(window, { jobTypeFill, jobTypeHint, jrAfterTypeChange });
+
 function openNewJobModal() {
   conEditingJobId = null;
   document.getElementById('jobModalTitle').textContent = 'New Job';
-  ['jobClient','jobPhone','jobEmail','jobAddress','jobNotes','jobContractValue','jobEstCost','jobSuperintendent','jobPM'].forEach(id => {
+  ['jobClient','jobPhone','jobEmail','jobEmail2','jobAddress','jobNotes','jobContractValue','jobEstCost','jobSuperintendent','jobPM'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
@@ -1538,7 +1588,7 @@ function openNewJobModal() {
   document.getElementById('jobName').value = conGenJobNumber();
   refSetJob('', '');
   document.getElementById('jobStatus').value = 'New Lead';
-  document.getElementById('jobType').value = 'Residential Remodel';
+  jobTypeFill('', true);
   document.getElementById('jobStartDate').value = '';
   document.getElementById('jobEndDate').value = '';
   const jasd0 = document.getElementById('jobAppointmentSetDate');
@@ -1666,6 +1716,7 @@ function prefillNewJobForCustomerData(customer) {
   document.getElementById('jobClient').value = customer.name;
   document.getElementById('jobPhone').value = customer.phone || '';
   document.getElementById('jobEmail').value = customer.email || '';
+  { const e2 = document.getElementById('jobEmail2'); if (e2) e2.value = ''; }
   document.getElementById('jobAddress').value = customer.address || '';
   refSetJob(customer.source || '', customer.referredBy || '');
   const addresses = (customer.addresses && customer.addresses.length) ? customer.addresses : (customer.address ? [customer.address] : []);
@@ -1683,7 +1734,7 @@ function prefillNewJobForCustomerData(customer) {
   const jasd1 = document.getElementById('jobAppointmentSetDate');
   if (jasd1) jasd1.value = '';
   onJobStatusRowsChange();
-  document.getElementById('jobType').value = 'Residential Remodel';
+  jobTypeFill('', true);
   document.getElementById('jobContractValue').value = '';
   document.getElementById('jobEstCost').value = '';
   document.getElementById('jobStartDate').value = '';
@@ -1732,7 +1783,7 @@ function conRenderBoard() {
         ${job.client ? `<div class="job-card-meta">👤 ${job.client}</div>` : ''}
         ${teamLead ? `<div class="job-card-meta">👷 ${teamLead}</div>` : ''}
         ${statusDate ? `<div class="job-card-meta">📅 ${statusDate}</div>` : ''}
-        ${getJobValue(job) ? `<div class="job-card-value">$${Math.round(getJobValue(job)).toLocaleString()}</div>` : ''}
+        ${getJobValue(job) ? `<div class="job-card-value">$${Math.round(jobValueWithCOs(job)).toLocaleString()}</div>` : ''}
       `;
       card.onclick = () => openJobDetail(job.id);
       el.appendChild(card);
@@ -1776,7 +1827,7 @@ function _jobsListSortValue(job, col) {
       const idx = CON_JOB_STATUSES.indexOf(job.status);
       return idx === -1 ? 999 : idx;
     }
-    case 'contractValue': return getJobValue(job);
+    case 'contractValue': return jobValueWithCOs(job);
     case 'statusDate': return job.statusDate || job.startDate || '';
     case 'salesRep': return (job.superintendent || job.pm || '').toLowerCase();
     default: return '';
@@ -1818,7 +1869,7 @@ function conRenderList() {
     const tr = document.createElement('tr');
     tr.style.cssText = 'cursor:pointer';
     tr.onclick = () => openJobDetail(job.id);
-    const val = getJobValue(job) ? '$' + Math.round(getJobValue(job)).toLocaleString() : '—';
+    const val = getJobValue(job) ? '$' + Math.round(jobValueWithCOs(job)).toLocaleString() : '—';
     tr.innerHTML = `
       <td style="color:var(--amber);font-weight:700;white-space:nowrap">${esc(jobNumSt(job)) || '—'}</td>
       <td style="font-weight:600">${esc(job.name)}</td>
@@ -1845,6 +1896,11 @@ function getJobValue(job) {
 // that used it for jobs not yet under contract -- Reports & Analytics
 // being the clearest example (every unapproved job showed $0k despite
 // a real estimate having been sent).
+// CO_ON_DASH_V1 (Travis 12/30/26): signed price plus approved change orders, for the dashboards and job
+// lists. The server keeps job.coApprovedTotal current (functions/co-sync.js). Profit math and sales counts
+// don't use this: they already add change orders themselves, or leave them out on purpose.
+function jobValueWithCOs(job) { const v = getJobValue(job); return v > 0 ? v + (Number(job.coApprovedTotal) || 0) : v; }
+window.jobValueWithCOs = jobValueWithCOs;
 function getJobValueOrEstimate(job) {
   return getJobValue(job) || Number(job.estPrice || 0);
 }
@@ -2044,7 +2100,7 @@ function conRenderStats() {
   // ── Row 2: Money ──
 
   // Contract Value — amber (reference)
-  const totalContract = active.reduce((s,j) => s + dashVal(j), 0);
+  const totalContract = active.reduce((s,j) => s + dashVal(j) + (getJobValue(j) > 0 ? Number(j.coApprovedTotal) || 0 : 0), 0); // CO_ON_DASH_V1
   setTile('statContractTotal', 'statContractWrap',
     '$' + Math.round(totalContract).toLocaleString(), '#f59e0b');
 
@@ -3453,7 +3509,8 @@ async function computeJobLaborHours(jobId) {
       billed += b; billedDone += b * pct / 100;
     });
   }));
-  const crewHours = laborAtCost(billed) / R.billedPerCrewHour; // LABOR_AT_COST_V1
+  const _lhJob = conJobs.find(j => j.id === jobId);
+  const crewHours = laborAtCost(billed, _lhJob) / jobCrewHourRate(_lhJob); // LABOR_AT_COST_V1
   const estHours = crewHours * R.crewSize;
   let actHours = 0, thisWeek = 0, lastWeek = 0;
   const now = new Date();
@@ -3522,7 +3579,7 @@ function renderOnTrackCard(r) {
     <div style="font-size:.74rem;color:var(--muted);margin-bottom:4px">Work done ${pc(r.pctDone)}</div>
     <div style="height:9px;background:rgba(110,145,210,.12);border-radius:6px;overflow:clip;margin-bottom:12px"><div style="height:100%;width:${donePct}%;background:#4d8dff"></div></div>
     ${row('Labor billed', '$' + Math.round(r.laborBilled).toLocaleString())}
-    ${row('Budget', h(r.estHours), h(r.crewHours) + ' crew-hours × ' + R.crewSize + ' people ($' + R.billedPerCrewHour + ' per crew-hour)')}
+    ${row('Budget', h(r.estHours), h(r.crewHours) + ' crew-hours × ' + R.crewSize + ' people ($' + jobCrewHourRate(conJobs.find(j => j.id === ((r && r.jobId) || conCurrentJobId))) + ' per crew-hour)')}
     ${row('Should have used by now', h(r.earnedHours), 'Budget × ' + pc(r.pctDone) + ' done')}
     ${row('Actually used', h(r.actHours), 'This week ' + h(r.thisWeek) + ' · last week ' + h(r.lastWeek))}
     ${row('Projected at finish', r.projHours != null ? h(r.projHours) : '—', r.projHours != null ? 'At the current pace (used ÷ % done)' : 'Mark task progress on the Schedule to project the finish')}
@@ -4040,6 +4097,7 @@ function openJobDetail(jobId, defaultTab) {
   const job = conJobs.find(j => j.id === jobId);
   if (!job) return;
   conCurrentJobId = jobId;
+  jrUseJob(job, true); // JOB_RATES_V1: every price list now shows this job's rates
   // Clear stale editing context so Smart Add targets the new job correctly
   _editingGroupId = null;
   _editingSubgroupId = null;
@@ -4100,7 +4158,7 @@ function openJobDetail(jobId, defaultTab) {
 
   // Dashboard fields
   document.getElementById('detailStatus').textContent = job.status || '—';
-  document.getElementById('detailType').textContent = job.type || '—';
+  document.getElementById('detailType').textContent = (job.type || '—') + (jobRates(job) && canViewJobMoney() ? ` · labor $${jobRates(job).labor}/hr` : '');
   document.getElementById('detailStart').textContent = job.startDate || '—';
   document.getElementById('detailEnd').textContent = job.endDate || '—';
   document.getElementById('detailSuper').textContent = job.superintendent || '—';
@@ -4162,9 +4220,10 @@ function editCurrentJob() {
   document.getElementById('jobCustomerId').value = job.customerId || ''; // or saving an edit unlinks the customer
   document.getElementById('jobPhone').value = job.phone || '';
   document.getElementById('jobEmail').value = job.email || '';
+  { const e2 = document.getElementById('jobEmail2'); if (e2) e2.value = job.email2 || ''; }
   document.getElementById('jobAddress').value = job.address || '';
   document.getElementById('jobStatus').value = job.status || 'New Lead';
-  document.getElementById('jobType').value = job.type || 'Residential Remodel';
+  jobTypeFill(job.type || 'Residential Remodel', false);
   document.getElementById('jobContractValue').value = job.contractValue || '';
   document.getElementById('jobEstCost').value = job.estCost || '';
   document.getElementById('jobStartDate').value = job.startDate || '';
@@ -6721,7 +6780,7 @@ function renderJCDKpis() {
 
   const jobs = conJobs;
   const active = jobs.filter(j => ['In Progress'].includes(j.status));
-  const totalContract = jobs.reduce((s,j) => s + getJobValue(j), 0);
+  const totalContract = jobs.reduce((s,j) => s + jobValueWithCOs(j), 0);
   const totalEst = jobs.reduce((s,j) => s + (j.estCost||0), 0);
   const totalActual = jobs.reduce((s,j) => s + getJobTotalActual(j.id), 0);
 
@@ -6769,7 +6828,7 @@ function renderJCDPipeline() {
 
   strip.innerHTML = KANBAN_COLUMNS.filter(c => !c.hidden).map(col => {
     const jobs = conJobs.filter(j => col.statuses.includes(j.status));
-    const val = jobs.reduce((t,j) => t + getJobValue(j), 0);
+    const val = jobs.reduce((t,j) => t + jobValueWithCOs(j), 0);
     grandTotal += val;
     return `<div class="pipeline-stage" onclick="filterJCDByStatus('${col.dropStatus}')" style="cursor:pointer;border-top:3px solid ${col.color}" title="Filter to ${col.label}">
       <div class="pipeline-stage-label" style="color:${col.color}">${col.label}</div>
@@ -9582,10 +9641,21 @@ function selectCOCatalogResult(i) {
 }
 window.selectCOCatalogResult = selectCOCatalogResult;
 
+// CO_DAYS_V1 (Travis 12/30/26): over 5 labor hours adds a day. The box fills itself until someone types in it.
+function coDaysAuto() {
+  const box = document.getElementById('coDays'), note = document.getElementById('coDaysNote'); if (!box) return;
+  const jr = jrJob(), hrs = coLaborHours(_coLineItems, jr), d = coDaysFor(hrs);
+  if (box.dataset.manual !== '1') box.value = d || '';
+  if (note) note.textContent = (hrs ? `${hrs} labor hour${hrs === 1 ? '' : 's'}${d ? ` adds ${d} day${d === 1 ? '' : 's'}` : ' adds no days (5 or less)'}. ` : 'Over 5 labor hours adds a day. ') + 'The end date moves when the customer approves.';
+  const rate = document.getElementById('coRateNote'), r = jobRates(jr); if (rate) rate.textContent = (r && isOwnerOrAdmin()) ? ` Labor on this job is $${r.labor} an hour.` : '';
+}
+function coDaysTyped(el) { el.dataset.manual = el.value.trim() === '' ? '0' : '1'; if (el.dataset.manual === '0') coDaysAuto(); }
+Object.assign(window, { coDaysAuto, coDaysTyped });
 function calcCOTotal() {
   const total = _coLineItems.reduce((s, i) => s + (i.qty||1) * (i.unitPrice||0), 0);
   const el = document.getElementById('coTotalDisplay');
   if (el) el.textContent = 'Total: $' + total.toFixed(2);
+  coDaysAuto();
   return total;
 }
 window.calcCOTotal = calcCOTotal;
@@ -9608,6 +9678,7 @@ function filterCatRefSearch() {
   if (!q) { resultsEl.innerHTML = ''; return; }
   const words = q.split(/\s+/).filter(Boolean);
   const index = getFlatCatalogIndex();
+  jrUseJob(null); // the Cost Catalog page always shows the $100/hr list
   const scored = index.map(i => {
     const name = ((i.short || '') + ' ' + i.name).toLowerCase(); // CATALOG_SHORT_V1
     let score = 0;
@@ -9652,7 +9723,7 @@ function addFromCatRefResult(i) {
   onCatItemCategoryChange();
   document.getElementById('catItemUnit').value = primary.unit || 'ea';
   document.getElementById('catItemCost').value = primary.unitCost || '';
-  document.getElementById('catItemMarkup').value = getDefaultMarkupForCostType(isLaborPrimary ? 'Labor' : 'Materials');
+  document.getElementById('catItemMarkup').value = getDefaultMarkupForCostType(isLaborPrimary ? 'Labor' : 'Materials', true);
   if (m.materials && m.labor) {
     // Same underlying data shape as the Estimate/CO catalog fixes: a
     // bundled labor price here has no name of its own to search for
@@ -9684,7 +9755,7 @@ function openAddCOModal() {
   document.getElementById('coTitle').value = '';
   document.getElementById('coDate').value = new Date().toISOString().split('T')[0];
   document.getElementById('coStatus').value = 'Submitted';
-  document.getElementById('coDays').value = '';
+  document.getElementById('coDays').value = ''; document.getElementById('coDays').dataset.manual = '0';
   document.getElementById('coReason').value = '';
   document.getElementById('coSubmittedBy').value = conCurrentUser ? (myName() || conCurrentUser.email) : '';
   document.getElementById('coPricedBy').value = '';
@@ -9718,6 +9789,7 @@ function openEditCO(id) {
   document.getElementById('coDate').value = co.date || '';
   document.getElementById('coStatus').value = status;
   document.getElementById('coDays').value = co.days || '';
+  document.getElementById('coDays').dataset.manual = (co.days && co.days !== coDaysFor(coLaborHours(co.lineItems, jrJob()))) ? '1' : '0';
   document.getElementById('coReason').value = co.reason || '';
   document.getElementById('coSubmittedBy').value = co.submittedBy || '';
   document.getElementById('coPricedBy').value = co.pricedBy || '';
@@ -11983,7 +12055,7 @@ function renderHomeDashboard() {
           <td style="font-size:.84rem">${esc(job.client||'—')}</td>
           <td><span style="background:${s.color}22;color:${s.color};padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:700;white-space:nowrap">${job.status}</span></td>
           <td style="font-size:.82rem;color:var(--muted)">${esc(job.superintendent || job.teamLead || '—')}</td>
-          <td style="text-align:right;font-weight:700;color:#a3f2d2;font-size:.84rem">${fullAccess ? (getJobValue(job)?'$'+Math.round(getJobValue(job)).toLocaleString():'—') : '—'}</td>
+          <td style="text-align:right;font-weight:700;color:#a3f2d2;font-size:.84rem">${fullAccess ? (getJobValue(job)?'$'+Math.round(jobValueWithCOs(job)).toLocaleString():'—') : '—'}</td>
           <td style="text-align:center">${flagHtml}</td>
         </tr>`;
       }).join('');
@@ -12821,7 +12893,7 @@ function openCatalogItemModal(id) {
   document.getElementById('catItemCategory').value = item ? (item.category||'Labor') : 'Labor';
   document.getElementById('catItemUnit').value = item ? (item.unit||'ea') : 'ea';
   document.getElementById('catItemCost').value = item ? (item.unitCost||'') : '';
-  document.getElementById('catItemMarkup').value = item ? (item.markup||0) : getDefaultMarkupForCostType('Labor');
+  document.getElementById('catItemMarkup').value = item ? (item.markup||0) : getDefaultMarkupForCostType('Labor', true);
   document.getElementById('catItemNotes').value = item ? (item.notes||'') : '';
   document.getElementById('catItemSupplier').value = item ? (item.supplier||'') : '';
   { const L = (item && item.labor) || {}; const sv = (i, v) => { const e = document.getElementById(i); if (e) e.value = v ?? ''; };
@@ -12840,7 +12912,7 @@ function onCatItemCategoryChange() {
   if (isNew) {
     const category = document.getElementById('catItemCategory')?.value;
     const markupEl = document.getElementById('catItemMarkup');
-    if (markupEl) markupEl.value = getDefaultMarkupForCostType(category);
+    if (markupEl) markupEl.value = getDefaultMarkupForCostType(category, true);
   }
   calcCatPreview();
 }
@@ -12981,7 +13053,7 @@ function deleteCatalogItem() {
 function addCatalogItemToEstimate(catItem) {
   if (!conCurrentJobId) { alert('Open a job first.'); return; }
   const qty = 1;
-  const data = {
+  let data = {
     desc: catItem.desc || '',
     qty,
     unit: catItem.unit || 'ea',
@@ -12993,6 +13065,7 @@ function addCatalogItemToEstimate(catItem) {
     order: 0,
     createdAt: firebase.firestore.FieldValue.serverTimestamp()
   };
+  data = jrLine(data, jrJob()); // JOB_RATES_V1
 
   const groupName = catItem.category || catItem.costCodeName || 'Uncategorized';
   const jobRef = coll('jobs').doc(conCurrentJobId);
@@ -14946,6 +15019,7 @@ async function emailInvoiceToCustomer(jobId, invId) {
   // that markup, so the proposal flow is completely undisturbed.
   const confirmBtn = document.getElementById('emailPreviewConfirmBtn');
   if (confirmBtn) confirmBtn.onclick = confirmSendInvoiceEmailFromPreview;
+  epCc(job);
 
   kOpen('emailPreviewModal');
 }
@@ -14953,17 +15027,35 @@ window.emailInvoiceToCustomer = emailInvoiceToCustomer;
 
 let _pendingInvoiceEmail = null;
 
+// SECOND_EMAIL_V1 (Travis 12/30/26): invoices, proposals and change orders can go to a second address.
+// It is kept on the job (email2), so automatic invoices go there too.
+function epCc(job) {
+  const row = document.getElementById('emailPreviewCcRow'), box = document.getElementById('emailPreviewCc');
+  if (row) row.style.display = job ? 'contents' : 'none';
+  if (box) { box.value = (job && job.email2) || ''; box.dataset.job = (job && job.id) || ''; }
+}
+function epCcRead() { // the second address, '' for none, or null when it isn't a valid address
+  const box = document.getElementById('emailPreviewCc'); if (!box || !box.dataset.job) return '';
+  const v = box.value.trim(), job = conJobs.find(j => j.id === box.dataset.job);
+  if (v && !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(v)) { alert('The second email doesn\'t look right. Enter one email address, or clear the box.'); box.focus(); return null; }
+  if (job && v !== (job.email2 || '')) { job.email2 = v; coll('jobs').doc(job.id).update({ email2: v }).catch(e => console.warn('second email not saved', e.message)); }
+  return job && v.toLowerCase() === String(job.email || '').toLowerCase() ? '' : v;
+}
+const epWho = (to, cc) => to + (cc ? ' and ' + cc : '');
+window.epCc = epCc;
+
 async function confirmSendInvoiceEmailFromPreview() {
   if (!_pendingInvoiceEmail) return;
   const { jobId, invId, to, toName, subject, bodyHtml, bodyText } = _pendingInvoiceEmail;
   if (!to) { alert('This job has no customer email on file. Add one in the job details first.'); return; }
+  const cc = epCcRead(); if (cc === null) return;
 
   const btn = document.getElementById('emailPreviewConfirmBtn');
   if (btn) { btn.textContent = 'Sending…'; btn.disabled = true; }
 
   try {
     const sendEmail = conFunctions.httpsCallable('sendJobspanEmail');
-    await sendEmail({ to, toName, subject, bodyHtml, bodyText, docType: 'invoice', jobId });
+    await sendEmail({ to, cc, toName, subject, bodyHtml, bodyText, docType: 'invoice', jobId });
     kClose('emailPreviewModal');
     // Was never updating invoice status at all -- an emailed invoice
     // stayed stuck on "Draft" forever, indistinguishable from one that
@@ -14979,8 +15071,8 @@ async function confirmSendInvoiceEmailFromPreview() {
     } catch (statusErr) {
       console.error('Could not update invoice status to Sent:', statusErr.message);
     }
-    alert(`✅ Invoice sent to ${to}`);
-    logInvoiceActivity(jobId, 'invoice_emailed', `Invoice emailed to ${to}`);
+    alert(`✅ Invoice sent to ${epWho(to, cc)}`);
+    logInvoiceActivity(jobId, 'invoice_emailed', `Invoice emailed to ${epWho(to, cc)}`);
     loadJobInvoices(jobId);
   } catch (e) {
     alert('Email send failed: ' + e.message);
@@ -15439,6 +15531,7 @@ async function sendSubAgreement(jobId, subId) {
   document.getElementById('emailPreviewProposalFrame').srcdoc = docHtml;
 
   _pendingSubAgreementEmail = { agreementId, jobId, to: sub.email, toName: sub.name, subject, bodyHtml, bodyText };
+  epCc(null); // subcontractor agreements go to one address
   document.getElementById('emailPreviewTo').textContent = sub.email + (sub.name ? ' (' + sub.name + ')' : '');
   document.getElementById('emailPreviewSubject').textContent = subject;
   document.getElementById('emailPreviewBody').innerHTML = bodyHtml;
@@ -23467,7 +23560,7 @@ async function renderOnTrackReport(el) {
       <div style="font-weight:800">🎯 On Track — weekly labor check</div>
       <div style="font-size:.78rem;color:var(--muted)">🔴 ${counts.bad} review now · 🟠 ${counts.warn} investigate · 🟢 ${counts.ok + counts.good} on plan · ${counts.other} no data yet</div>
     </div>
-    <div style="font-size:.76rem;color:var(--muted);margin-bottom:12px">Budget = labor at cost (before the 15% markup) ÷ $${JTXD_LOCKED_RATES.billedPerCrewHour}/crew-hour × ${JTXD_LOCKED_RATES.crewSize} people. Projected = hours used ÷ % done. Up to 10% over is inside the overage set-aside. Click a job for its card.</div>
+    <div style="font-size:.76rem;color:var(--muted);margin-bottom:12px">Budget = labor at cost (before the 15% markup) ÷ $${JTXD_LOCKED_RATES.billedPerCrewHour}/crew-hour × ${JTXD_LOCKED_RATES.crewSize} people (Residential Remodel jobs made after 12/30/26 use $375). Projected = hours used ÷ % done. Up to 10% over is inside the overage set-aside. Click a job for its card.</div>
     <div style="overflow-x:auto"><table class="kt-table" style="width:100%;font-size:.82rem">
       <thead><tr><th style="text-align:left">Job</th><th style="text-align:right">Budget</th><th style="text-align:right">Done</th><th style="text-align:right">Should have used</th><th style="text-align:right">Used</th><th style="text-align:right">Projected</th><th style="text-align:right">Status</th></tr></thead>
       <tbody>${body}</tbody></table></div>
@@ -25922,7 +26015,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // JTXD Pool (see realLaborCost above). Both converted to days at 8
   // hrs/day, the same workday length already used for crew burden calcs
   // elsewhere in the app (see getBurdenRate/crew size × days × 8 hrs).
-  const billedHours = ((job && job.hoursFromCost && laborCost > 0) ? laborCost : laborAtCost(laborBilled)) / JTXD_LOCKED_RATES.billedPerCrewHour; // LABOR_AT_COST_V1
+  const billedHours = ((job && job.hoursFromCost && laborCost > 0) ? laborCost : laborAtCost(laborBilled, job)) / jobCrewHourRate(job); // LABOR_AT_COST_V1
   const efficiencyHours = billedHours / JTXD_LOCKED_RATES.laborEfficiency;
   const billedDays = billedHours / 8;
   const efficiencyDays = efficiencyHours / 8;
@@ -25949,7 +26042,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // JOB_HOURS_FROM_COST_V1 (Travis 12/29/26, this job only): a job flagged hoursFromCost figures its
   // crew-days (and so overhead and marketing) from the labor line cost, so its cut markup doesn't shrink them.
   const _bpd = jtxdBudgetPerCrewDay();
-  const crewDays = ((job && job.hoursFromCost && laborCost > 0) ? laborCost : laborAtCost(laborBilled)) / JTXD_LOCKED_RATES.billedPerCrewHour / 8; // LABOR_AT_COST_V1
+  const crewDays = ((job && job.hoursFromCost && laborCost > 0) ? laborCost : laborAtCost(laborBilled, job)) / jobCrewHourRate(job) / 8; // LABOR_AT_COST_V1
   // JOB_OVERHEAD_ADJ_V1 (Travis 12/29/26, this job only): owners giving up salary on one job lowers its overhead
   // (Mayapple: -$4,200, Travis + Jason $350/week each for 6 weeks, moved to crew pay).
   const overhead = Math.max(0, (v2 ? crewDays * _bpd.overhead : jtxdActual * JTXD_LOCKED_RATES.overhead) + (Number(job && job.overheadAdjust) || 0));
@@ -25967,7 +26060,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // markup (after its card fee) keeps a cushion of 5% of materials cost in
   // Checking for overruns; the rest counts as profit, taxed like the rest.
   // Go/No-Go floor stays 5%. JTXD (pricing v2) only.
-  const _matCostForSplit = (materialsCost > 0) ? materialsCost : materialsPrice / 1.20;
+  const _matCostForSplit = (materialsCost > 0) ? materialsCost : materialsPrice / (jobRates(job) ? 1 + jobRates(job).mat / 100 : 1.20);
   const _matNetMarkup = (materialsPrice - _matCostForSplit) - (revenue > 0 ? processingFees * (1 - laborBilled / revenue) : 0);
   const materialsCushion = v2 ? Math.max(0, Math.min(_matNetMarkup, _matCostForSplit * MAT_CUSHION_PCT)) : 0;
   const markupToProfit = v2 ? Math.max(0, _matNetMarkup - materialsCushion) : 0;
@@ -25997,7 +26090,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   const employerPayrollTax = ownerW2 * JTXD_LOCKED_RATES.employerPayrollTaxPct;
   const savings = retainedEarnings - travisDraw - employerPayrollTax;
   const materialsCostReal = (materialsCost > 0) // LIVE_PL_V1: real cost may exceed price (overrun eats Checking)
-    ? materialsCost : materialsPrice / (1 + (v2 ? 0.20 : JTXD_LOCKED_RATES.materialsMarkupPct));
+    ? materialsCost : materialsPrice / (1 + (jobRates(job) ? jobRates(job).mat / 100 : v2 ? 0.20 : JTXD_LOCKED_RATES.materialsMarkupPct));
   const materialsMarkup = materialsPrice - materialsCostReal;
   const checking = materialsMarkup + flex - feeMaterialsShare - markupToProfit + _mktToChecking - subMarkupProfit; // STRIPE_FEES_V3; MAT_MARKUP_SPLIT_V1: only the cushion stays
   const overheadNet = overhead; // OVERHEAD_PROTECT_V1: all of Overhead goes to bills
@@ -26314,7 +26407,7 @@ function buildJobMarginRowsV2(tm) {
     ['Retained Earnings account', tm.retainedEarnings, 'Profit — move it to Retained Earnings', 'total hl', 'up'],
 
     ['Timeline', null, '', 'sec'],
-    ['Billed days (8-hr days)', 'D:' + tm.billedDays.toFixed(1), 'Labor billed ÷ $300/hr, full pace', ''],
+    ['Billed days (8-hr days)', 'D:' + tm.billedDays.toFixed(1), 'Labor at cost ÷ the crew rate, full pace', ''],
     ['Realistic days', 'D:' + tm.efficiencyDays.toFixed(1), 'At ' + pct(R.laborEfficiency) + ' efficiency, the real timeline', ''],
   ];
 }
@@ -26361,7 +26454,7 @@ function buildJobMarginRowsV1(tm) {
     ['Sales + superintendent + consultant', tm.jasonTotal, p(tm.laborPrice ? tm.jasonTotal / tm.laborPrice : 0) + ' of labor billed', ''],
 
     ['Timeline', null, '', 'sec'],
-    ['Billed days (8-hr days)', 'D:' + tm.billedDays.toFixed(1), 'Labor billed ÷ $300/hr, full pace', ''],
+    ['Billed days (8-hr days)', 'D:' + tm.billedDays.toFixed(1), 'Labor at cost ÷ the crew rate, full pace', ''],
     ['Realistic days', 'D:' + tm.efficiencyDays.toFixed(1), 'At ' + pct(R.laborEfficiency) + ' efficiency, the real timeline', ''],
   ];
 }
@@ -27732,7 +27825,7 @@ window.duplicateSubgroup = duplicateSubgroup;
 // same stale-cache lesson as cascadeJobDatesToRooms / loadGlobalPhases).
 const DUP_JOB_FIELDS = [
   'client', 'customerId', 'phone', 'email', 'clientEmail', 'address',
-  'geoLat', 'geoLon', 'type', 'pm', 'superintendent', 'teamLead',
+  'geoLat', 'geoLon', 'type', 'laborRate', 'matMarkup', 'labMarkup', 'email2', 'pm', 'superintendent', 'teamLead',
   'accessInfo', 'lockboxCode', 'alarmCode', 'laborBasis', 'paymentSchedule',
   'estCost', 'estPrice', 'suggestedCrew', 'rangeEstimate'
 ];
@@ -30133,6 +30226,7 @@ function getFlatCatalogIndex() {
       return { name: c.desc || '', short: c.desc || '', trade: c.category || 'Catalog', materials: isLabor ? null : line, labor: isLabor ? line : null };
     });
   }
+  if (conCurrentJobId) jrUseJob(jrJob());
   if (_flatCatalogIndex) return _flatCatalogIndex;
   _flatCatalogIndex = [];
   Object.keys(CATALOG_DATA).forEach(trade => {
@@ -30351,6 +30445,7 @@ function openAddEstItemModal(itemId, groupId, subgroupId, subSubgroupId) {
 
   document.getElementById('estItemModalTitle').textContent = item ? 'Edit Line Item' : 'Add Line Item';
   let markup = item?.markup !== undefined ? item.markup : getDefaultMarkupForCostType(item?.costType || 'Labor');
+  { const h = document.getElementById('estItemRateHint'), jr = jobRates(jrJob()); if (h) h.textContent = jr ? `(labor on this job: $${jr.labor}/hr)` : ''; }
   if (!restoredDraft) {
     setVal('estItemDesc', item?.desc);
     setVal('estItemQty', item?.qty || 1);
@@ -30455,7 +30550,10 @@ function onEstSubgroupChange() {
 // Labor, Permits & Fees, Equipment, Overhead, and Other all use the labor
 // rate (no separately-confirmed real rate exists for Equipment/Overhead).
 const MATERIALS_RATE_COST_TYPES = new Set(['Materials', 'Subcontractor']);
-function getDefaultMarkupForCostType(costType) {
+function getDefaultMarkupForCostType(costType, companyDefault) {
+  // JOB_RATES_V1: inside a job, that job's own markups win. JTXD jobs made before job rates keep 20% / 17%.
+  const jr = companyDefault ? null : jrJob();
+  if (jr && isJTXDCompany()) return jrMarkup(jr, costType);
   const materialsRate = companyProfile.defaultMaterialsMarkup !== undefined ? companyProfile.defaultMaterialsMarkup : 20;
   const laborRate = companyProfile.defaultLaborMarkup !== undefined ? companyProfile.defaultLaborMarkup : 17;
   return MATERIALS_RATE_COST_TYPES.has(costType) ? materialsRate : laborRate;
@@ -30528,6 +30626,7 @@ function calcEstItemPreview() {
 }
 
 async function saveEstLineToCatalog(line, trade) {
+  if (line.costType === 'Labor' && jrFactor(jrJob()) !== 1) line = { ...line, unitCost: Math.round((Number(line.unitCost) || 0) / jrFactor(jrJob()) * 100) / 100 }; // the catalog is kept at $100/hr
   const desc = String(line.desc || '').trim(); if (!desc) return;
   const cats = ['Labor','Materials','Subcontractor','Equipment','Permits & Fees','Overhead'];
   const category = cats.includes(line.costType) ? line.costType : 'Materials';
@@ -30745,7 +30844,7 @@ function showCatalogPicker(groupId) {
       ? item.markup
       : getDefaultMarkupForCostType(costType);
     const unitCost = item.cost || 0;
-    jobRef.collection('estimateGroups').doc(groupId).collection('items').add({
+    jobRef.collection('estimateGroups').doc(groupId).collection('items').add(jrLine({
       desc: item.description || item.name || '',
       qty: 1,
       unit: item.unit || 'ea',
@@ -30756,7 +30855,7 @@ function showCatalogPicker(groupId) {
       order: i,
       notes: '',
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
+    }, jrJob()));
   });
 
   setTimeout(() => loadEstimate(conCurrentJobId), 500);
@@ -31284,7 +31383,7 @@ async function resendProposalEmail(proposalId) {
 
   try {
     await conFunctions.httpsCallable('sendJobspanEmail')({
-      to: job.email, toName, subject, bodyHtml,
+      to: job.email, cc: job.email2 || '', toName, subject, bodyHtml,
       jobId: conCurrentJobId, docType: 'proposal'
     });
     // Log it
@@ -31696,6 +31795,10 @@ function _sendProposalViaEmail(btn) {
     document.getElementById('emailPreviewSubject').textContent = subject;
     document.getElementById('emailPreviewBody').innerHTML = bodyHtml;
 
+    // An invoice or change order sent earlier leaves its own action on this shared button. Without this
+    // line, Confirm & Send on the next proposal did nothing (found 12/30/26).
+    const confirmBtn = document.getElementById('emailPreviewConfirmBtn'); if (confirmBtn) confirmBtn.onclick = confirmSendProposalEmail;
+    epCc(job);
     kOpen('emailPreviewModal');
   };
 
@@ -31769,6 +31872,7 @@ function confirmSendProposalEmail() {
   const pending = _pendingProposalEmail;
   if (!pending) { kClose('emailPreviewModal'); return; }
   const { job, toName, subject, bodyHtml, prop, btn, proposalData } = pending;
+  const cc = epCcRead(); if (cc === null) return;
   const jobNum = jobNumSt(job);
 
   const confirmBtn = document.getElementById('emailPreviewConfirmBtn');
@@ -31788,6 +31892,7 @@ function confirmSendProposalEmail() {
   ensureProposalDocForSending(conCurrentJobId, proposalData).then(() => {
     return conFunctions.httpsCallable('sendJobspanEmail')({
       to: job.email,
+      cc,
       toName,
       subject,
       bodyHtml,
@@ -31795,8 +31900,8 @@ function confirmSendProposalEmail() {
       docType: 'proposal'
     });
   }).then(() => {
-    finish('Proposal emailed to ' + job.email + '.');
-    logProposalEvent(conCurrentJobId, 'proposal_emailed', `Proposal emailed to ${job.email}`, job.name || '');
+    finish('Proposal emailed to ' + epWho(job.email, cc) + '.');
+    logProposalEvent(conCurrentJobId, 'proposal_emailed', `Proposal emailed to ${epWho(job.email, cc)}`, job.name || '');
     const prop2 = conProposals && conProposals[0];
     if (prop2) {
       coll('jobs').doc(conCurrentJobId).collection('proposals').doc(prop2.id)
@@ -32031,6 +32136,7 @@ async function emailChangeOrderToCustomer(coId) {
 
   const confirmBtn = document.getElementById('emailPreviewConfirmBtn');
   if (confirmBtn) confirmBtn.onclick = confirmSendChangeOrderEmail;
+  epCc(job);
 
   kOpen('emailPreviewModal');
 }
@@ -32040,6 +32146,7 @@ function confirmSendChangeOrderEmail() {
   const pending = _pendingCOEmail;
   if (!pending) { kClose('emailPreviewModal'); return; }
   const { job, co, toName, subject, bodyHtml } = pending;
+  const cc = epCcRead(); if (cc === null) return;
 
   const confirmBtn = document.getElementById('emailPreviewConfirmBtn');
   if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Sending…'; }
@@ -32057,20 +32164,21 @@ function confirmSendChangeOrderEmail() {
 
   conFunctions.httpsCallable('sendJobspanEmail')({
     to: job.email,
+    cc,
     toName,
     subject,
     bodyHtml,
     jobId: conCurrentJobId,
     docType: 'changeOrder'
   }).then(() => {
-    finish('Change order emailed to ' + job.email + '.');
+    finish('Change order emailed to ' + epWho(job.email, cc) + '.');
     // Was calling a function named logActivity that doesn't exist
     // anywhere in this codebase -- the typeof guard silently made this
     // a no-op forever, no error, nothing in the Activity feed. Use the
     // real, already-working function (same one proposals/invoices use,
     // writing to the same jobs/{jobId}/logs collection the Activity
     // feed reads from).
-    logProposalEvent(conCurrentJobId, 'co_emailed', `Change Order "${co.title||''}" emailed to ${job.email}`, job.name || '');
+    logProposalEvent(conCurrentJobId, 'co_emailed', `Change Order "${co.title||''}" emailed to ${epWho(job.email, cc)}`, job.name || '');
   }).catch(e => finish('Error sending email: ' + e.message));
 }
 window.confirmSendChangeOrderEmail = confirmSendChangeOrderEmail;
@@ -34676,8 +34784,8 @@ function tplComputePaint() {
   const sqft = parseFloat(document.getElementById('tplPaintSqft')?.value) || 0;
   const grade = _tplSelectedGrade;
   const numPackages = paintPackagesForSqft(sqft);
-  const pkgCost = numPackages * PAINT_PACKAGE_COST;
-  const pkgPrice = numPackages * PAINT_PACKAGE_PRICE;
+  const pkgCost = numPackages * PAINT_MATERIALS_PACKAGE_ITEMS.reduce((t, i) => t + i.unitCost, 0);
+  const pkgPrice = numPackages * PAINT_MATERIALS_PACKAGE_ITEMS.reduce((t, i) => t + i.unitPrice, 0);
   const paintCost = sqft * PAINT_PRODUCT[grade].cost;
   const paintPrice = sqft * PAINT_PRODUCT[grade].price;
   const laborCost = sqft * PAINT_LABOR[grade].cost;
@@ -35551,7 +35659,7 @@ async function wizAddTemplateToEstimate(templateId) {
   let order = 0;
   for (const line of lines) {
     const lineQty = (line.qty || 1) * qty;
-    const data = {
+    const data = jrLine({
       desc: line.desc || '',
       qty: lineQty,
       unit: line.unit || 'ea',
@@ -35562,7 +35670,7 @@ async function wizAddTemplateToEstimate(templateId) {
       notes: sharedNotes,
       order: order++,
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-    };
+    }, jrJob());
     await coll('jobs').doc(conCurrentJobId)
       .collection('estimateGroups').doc(groupId)
       .collection('subgroups').doc(subgroupId)
@@ -36206,7 +36314,7 @@ window.bqBack = bqBack;
 
 function bqComputePricing(ctx) {
   const lines = []; // { category, item, cost, price, note }
-  const push = (category, item, cost, note) => lines.push({ category, item, cost: cost, price: jtxdGuidedPrice(item, cost), note: note||'' });
+  const push = (category, item, base, note) => { const cost = jrGuidedCost(item, base, jrJob()); lines.push({ category, item, cost: cost, price: jtxdGuidedPrice(item, cost), note: note||'' }); };
   const g = v => v; // grade key passthrough, values already match BQ_PRICE keys
 
   // Haul Off (job-level)
@@ -36425,7 +36533,7 @@ async function bqCommit() {
     addPromises.push(coll('jobs').doc(conCurrentJobId).collection('estimateGroups').doc(group.id)
       .collection('subgroups').doc(subgroup.id).collection('items').add({
         desc: `${l.category} — ${l.item}`, qty: 1, unit: 'ea', costType: isLabor ? 'Labor' : 'Materials',
-        unitCost: l.cost, markup: isLabor ? 17 : 20, unitPrice: l.price, notes: l.note || '', order: order++,
+        unitCost: l.cost, markup: jrMarkup(jrJob(), isLabor ? 'Labor' : 'Materials'), unitPrice: l.price, notes: l.note || '', order: order++,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       }));
   }
@@ -36924,7 +37032,7 @@ function rwBuildLines(cart) {
     if (!groups[key]) { groups[key] = { category: e.category, step: e.stepLabel || e.category, mat: [], sup: [], lab: [] }; order.push(key); }
     const g = groups[key];
     const qty = Number(e.qty) || 0;
-    if (e.custom) { const c = Number(e.cost) || 0; (e.kind === 'Labor' ? g.lab : g.mat).push({ name: e.desc, qty: 1, unit: 'ea', cost: c, price: Math.round(c * (e.kind === 'Labor' ? 1.17 : 1.2) * 100) / 100, custom: true }); continue; }
+    if (e.custom) { const c = Number(e.cost) || 0; (e.kind === 'Labor' ? g.lab : g.mat).push({ name: e.desc, qty: 1, unit: 'ea', cost: c, price: Math.round(c * (1 + jrMarkup(jrJob(), e.kind === 'Labor' ? 'Labor' : 'Materials') / 100) * 100) / 100, custom: true }); continue; }
     if (qty <= 0) continue;
     const it = rwFindCat(e.name, !!e.labor); if (!it) continue;
     if (it.materials && !e.labor) {
@@ -37411,7 +37519,7 @@ const BEDROOM_GUIDED_FLOW = [
 
 function rqComputePricing(ctx) {
   const lines = [];
-  const push = (category, item, cost, note) => lines.push({ category, item, cost, price: jtxdGuidedPrice(item, cost), note: note||'' });
+  const push = (category, item, base, note) => { const cost = jrGuidedCost(item, base, jrJob()); lines.push({ category, item, cost, price: jtxdGuidedPrice(item, cost), note: note||'' }); };
 
   if (ctx.jobContext_scope === 'Standalone job') push('Haul Off', 'Standalone job debris disposal', RQ_PRICE.haulOff.standalone);
   else push('Haul Off', 'Part of whole-house remodel (covered elsewhere)', 0);
@@ -37542,7 +37650,7 @@ async function rqCommit() {
     addPromises.push(coll('jobs').doc(conCurrentJobId).collection('estimateGroups').doc(group.id)
       .collection('subgroups').doc(subgroup.id).collection('items').add({
         desc: `${l.category} — ${l.item}`, qty: 1, unit: 'ea', costType: isLabor ? 'Labor' : 'Materials',
-        unitCost: l.cost, markup: isLabor ? 17 : 20, unitPrice: l.price, notes: l.note || '', order: order++,
+        unitCost: l.cost, markup: jrMarkup(jrJob(), isLabor ? 'Labor' : 'Materials'), unitPrice: l.price, notes: l.note || '', order: order++,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       }));
   }
@@ -37633,7 +37741,7 @@ const KITCHEN_GUIDED_FLOW = [
 
 function kqComputePricing(ctx) {
   const lines = [];
-  const push = (category, item, cost) => lines.push({ category, item, cost, price: jtxdGuidedPrice(item, cost) });
+  const push = (category, item, base) => { const cost = jrGuidedCost(item, base, jrJob()); lines.push({ category, item, cost, price: jtxdGuidedPrice(item, cost) }); };
 
   // Cabinets
   if (ctx.cabinets_grade && ctx.cabinets_grade !== 'No Preference') {
@@ -37912,7 +38020,7 @@ async function kqCommit() {
     addPromises.push(coll('jobs').doc(conCurrentJobId).collection('estimateGroups').doc(group.id)
       .collection('subgroups').doc(subgroup.id).collection('items').add({
         desc: `${l.category} — ${l.item}`, qty: 1, unit: 'ea', costType: isLabor ? 'Labor' : 'Materials',
-        unitCost: l.cost, markup: isLabor ? 17 : 20, unitPrice: l.price, notes: '', order: order++,
+        unitCost: l.cost, markup: jrMarkup(jrJob(), isLabor ? 'Labor' : 'Materials'), unitPrice: l.price, notes: '', order: order++,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       }));
   }
@@ -38698,6 +38806,10 @@ window.saveJob = function(openEstimate) {
   // name comes from the auto-generated, read-only job number field.
   const finalName = name || conGenJobNumber();
   if (!client) { alert('Client name is required.'); return; }
+  const jobType = document.getElementById('jobType').value;
+  if (!jobType) { alert('Pick a job type. It sets the labor rate for this job.'); document.getElementById('jobType').focus(); return; }
+  const email2 = document.getElementById('jobEmail2')?.value.trim() || '';
+  if (email2 && !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email2)) { alert('The second email doesn\'t look right. Enter one email address.'); document.getElementById('jobEmail2').focus(); return; }
 
   const newStatus = document.getElementById('jobStatus').value;
   let closedLostReason = null;
@@ -38718,6 +38830,7 @@ window.saveJob = function(openEstimate) {
     customerId,
     phone: document.getElementById('jobPhone').value.trim(),
     email: document.getElementById('jobEmail').value.trim(),
+    email2,
     address: document.getElementById('jobAddress').value.trim(),
     status: newStatus,
     statusDate: new Date().toISOString().split('T')[0],
@@ -38738,9 +38851,11 @@ window.saveJob = function(openEstimate) {
   if (conEditingJobId) {
     const existingJob = conJobs.find(j => j.id === conEditingJobId);
     const prevStatus = existingJob ? existingJob.status : '';
+    const beforeEdit = existingJob ? { ...existingJob } : null;
     coll('jobs').doc(conEditingJobId).update(data)
       .then(() => {
         kClose('newJobModal');
+        if (beforeEdit) jrAfterTypeChange(beforeEdit, jobType).catch(e => alert('The labor lines were not changed: ' + e.message));
         if (prevStatus && prevStatus !== newStatus) {
           logStatusChangeActivity(conEditingJobId, prevStatus, newStatus, closedLostReason);
         }
@@ -38754,6 +38869,7 @@ window.saveJob = function(openEstimate) {
     data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
     data.createdBy = conCurrentUser ? conCurrentUser.email : 'unknown';
     data.actualCost = 0;
+    if (isJTXDCompany()) Object.assign(data, jrStamp(jobType, companyProfile)); // JOB_RATES_V1
     coll('jobs').add(subDoc(data))
       .then(ref => {
         kClose('newJobModal');
@@ -41615,7 +41731,6 @@ Object.assign(window, { connectBluevine, bankRefresh, bankShowReport, bankToggle
 // a NO GO. A line that truly isn't needed is marked "Not needed" (kept at 0).
 // ════════════════════════════════════════════════════
 const STD_GROUP_NAME = 'Job Standards';
-const STD_MAT_MARKUP = 20, STD_LAB_MARKUP = 17;
 const KOALA_BASE = { '1bd/1ba': 125, '2bd/1ba': 160, '3bd/1ba': 200, '4bd/1ba': 250 };
 const KOALA_ADD = { fullBath: ['Extra full bath', 50], halfBath: ['Extra half bath', 25], room: ['Extra bed/bonus/family room', 40], stairs: ['Stairwell', 40], basement: ['Basement', 60] };
 const STD_DESIGN_EXEMPT = /\bslag\b|\bdyer\b/i;
@@ -41639,10 +41754,11 @@ function stdCleanDesc(cfg) {
 function stdLineDefs(job) {
   const cl = (job && job.stdClean) || {};
   const r2 = v => Math.round(v * 100) / 100;
+  const MM = jrMarkup(job, 'Materials'), LM = jrMarkup(job, 'Labor'); // JOB_RATES_V1
   const defs = [
-    { key: 'dumpster', desc: 'Dumpster rental', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 650, markup: STD_MAT_MARKUP },
-    { key: 'trashout', desc: 'Trash-out / haul-away labor', costType: 'Labor', unit: 'hr', qty: 8, unitCost: 100, markup: STD_LAB_MARKUP },
-    { key: 'clean', desc: stdCleanDesc(cl), costType: 'Materials', unit: 'ea', qty: 1, unitCost: stdCleanCost(cl), markup: STD_MAT_MARKUP },
+    { key: 'dumpster', desc: 'Dumpster rental', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 650, markup: MM },
+    { key: 'trashout', desc: 'Trash-out / haul-away labor', costType: 'Labor', unit: 'hr', qty: 8, unitCost: 100 * jrFactor(job), markup: LM },
+    { key: 'clean', desc: stdCleanDesc(cl), costType: 'Materials', unit: 'ea', qty: 1, unitCost: stdCleanCost(cl), markup: MM },
     { key: 'setup', desc: 'Job Setup & Protection', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 0, markup: 0, unitPrice: 250 },
     { key: 'permitCoord', desc: 'Permit Coordination', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 500, markup: 0, unitPrice: 500 },
     { key: 'permit', desc: 'Building permit', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 0, markup: 0, unitPrice: 0, pctOfJob: 0.016 },
@@ -41788,7 +41904,7 @@ async function stdSetClean(k, v) {
   const gRef = await stdGroupRef(job.id, false); if (!gRef) return;
   const s = await gRef.collection('items').where('stdKey', '==', 'clean').limit(1).get();
   const c = stdCleanCost(cl);
-  if (!s.empty) await s.docs[0].ref.update({ desc: stdCleanDesc(cl), unitCost: c, markup: STD_MAT_MARKUP, unitPrice: Math.round(c * (1 + STD_MAT_MARKUP / 100) * 100) / 100 });
+  if (!s.empty) await s.docs[0].ref.update({ desc: stdCleanDesc(cl), unitCost: c, markup: jrMarkup(job, 'Materials'), unitPrice: Math.round(c * (1 + jrMarkup(job, 'Materials') / 100) * 100) / 100 });
 }
 async function stdCheckNow(btn) {
   const out = document.getElementById('stdCheckOut'); if (btn) btn.disabled = true;

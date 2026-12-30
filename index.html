@@ -4117,6 +4117,7 @@
           </div>
           <div><label class="small muted">Client Phone</label><input id="jobPhone" placeholder="(314) 555-0100" /></div>
           <div><label class="small muted">Client Email</label><input id="jobEmail" placeholder="john@email.com" /></div>
+          <div><label class="small muted">Second Email (optional)</label><input id="jobEmail2" type="email" placeholder="partner@email.com" /><div class="small muted" style="font-size:.7rem;margin-top:3px">Also gets invoices, proposals and change orders</div></div>
           <div id="jobAddressPickerRow" style="display:none"><label class="small muted">Choose Property</label>
             <select id="jobAddressPicker" onchange="document.getElementById('jobAddress').value=this.value"></select></div>
           <div><label class="small muted">Job Address</label><input id="jobAddress" placeholder="123 Main St, St. Peters, MO" autocomplete="off" autocorrect="off" spellcheck="false" /></div>
@@ -4139,12 +4140,12 @@
             </select>
           </div>
           <div><label class="small muted">Job Type</label>
-            <select id="jobType">
+            <select id="jobType" onchange="jobTypeHint()">
               <option value="Residential Remodel">Residential Remodel</option>
               <option value="New Construction">New Construction</option>
               <option value="Commercial">Commercial</option>
               <option value="Repair/Service">Repair/Service</option>
-            </select>
+            </select><div id="jobTypeHint" class="small muted" style="font-size:.7rem;margin-top:3px"></div>
           </div>
           <div><label class="small muted">Appointment Set Date</label><input id="jobAppointmentSetDate" type="date" onchange="onAppointmentSetDateChange()" /></div>
           <div id="jobContractValueRow" style="display:none"><label class="small muted">Contract Value ($)</label><input id="jobContractValue" type="number" step="0.01" placeholder="0.00" /></div>
@@ -4296,6 +4297,7 @@
       <div class="modal-body" style="flex:1;overflow-y:auto">
         <div style="display:grid;grid-template-columns:70px 1fr;gap:8px 12px;font-size:.88rem;margin-bottom:14px">
           <div class="muted">To:</div><div id="emailPreviewTo" style="font-weight:600"></div>
+          <div id="emailPreviewCcRow" style="display:contents"><div class="muted">Also to:</div><div><input id="emailPreviewCc" type="email" placeholder="Second email (optional)" style="width:100%;max-width:340px;box-sizing:border-box;padding:7px 9px" /></div></div>
           <div class="muted">Subject:</div><div id="emailPreviewSubject" style="font-weight:600"></div>
         </div>
         <div class="muted small" style="margin-bottom:6px">Email message:</div>
@@ -4391,7 +4393,7 @@
           </div>
           <div class="full" id="estItemSubWrap" style="display:none"><label class="small muted" style="display:block;margin-bottom:5px">Which subcontractor? <span style="font-weight:400">(the office gets a to-do to call them when the customer signs)</span></label>
             <select id="estItemSubVendor" onchange="estSubVendorChange(this)"></select></div>
-          <div><label class="small muted" style="display:block;margin-bottom:5px">Unit Cost ($)</label>
+          <div><label class="small muted" style="display:block;margin-bottom:5px">Unit Cost ($) <span id="estItemRateHint" style="color:var(--muted);font-weight:400"></span></label>
             <input id="estItemUnitCost" type="number" step="0.01" placeholder="0.00" oninput="clearUnitPriceOverride();calcEstItemPreview()" /></div>
           <div id="estItemMarkupWrap"><label class="small muted" style="display:block;margin-bottom:5px">Markup (%)</label>
             <input id="estItemMarkup" type="number" step="0.1" value="15" oninput="clearUnitPriceOverride();calcEstItemPreview()" /></div>
@@ -4444,7 +4446,7 @@
               <option value="Void">Void</option>
             </select>
           </div>
-          <div><label class="small muted">Days Added to Schedule</label><input id="coDays" type="number" placeholder="0" /></div>
+          <div><label class="small muted">Days Added to Schedule</label><input id="coDays" type="number" min="0" placeholder="0" oninput="coDaysTyped(this)" /><div id="coDaysNote" class="small muted" style="font-size:.7rem;margin-top:3px"></div></div>
           <div class="full"><label class="small muted">Reason / Scope (what the customer is asking for)</label><textarea id="coReason" rows="2" placeholder="Describe the scope change and reason..."></textarea></div>
         </div>
 
@@ -4461,7 +4463,7 @@
             <div id="coCatalogResults" style="margin-top:8px;max-height:220px;overflow-y:auto"></div>
             <div class="small muted" style="margin-top:6px;font-size:.7rem">Picking a result with both a materials and labor price adds both lines automatically.</div>
           </div>
-          <div class="small muted" style="font-size:.7rem;margin-bottom:4px">Type your cost and the price fills in with your markup. On a phone, swipe left/right to see every column.</div>
+          <div class="small muted" style="font-size:.7rem;margin-bottom:4px">Type your cost and the price fills in with your markup.<span id="coRateNote"></span> On a phone, swipe left/right to see every column.</div>
           <!-- Line items are a fixed-width grid (real dollar-figure
                columns need a real minimum width to stay readable/
                editable) that's wider than a phone screen -- this scrolls
@@ -5448,10 +5450,11 @@
 <div class="photo-queue-badge" style="display:none;position:fixed;bottom:18px;right:18px;z-index:9999;background:#d97706;color:#fff;border-radius:999px;padding:8px 16px;font-size:.8rem;font-weight:700;box-shadow:var(--shadow);align-items:center;gap:6px"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="kytrac-app.js?v=202612301045"></script>
-<script src="photo-estimate.js?v=202612291230"></script>
+<script src="jobrates.js?v=202612301140"></script>
+<script src="kytrac-app.js?v=202612301140"></script>
+<script src="photo-estimate.js?v=202612301140"></script>
 <script src="rooms.js?v=202612281115"></script>
-<script src="kytlead.js?v=202612271950"></script>
+<script src="kytlead.js?v=202612301140"></script>
 <script src="senior.js?v=202612121911"></script>
 <script src="inbox.js?v=202612221600"></script>
 <script src="notecomments.js?v=202612221600"></script>
