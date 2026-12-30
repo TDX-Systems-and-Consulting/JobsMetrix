@@ -26254,7 +26254,7 @@ async function getJobMarginBoth(jobId, fresh, opts) {
   if (!est.matPrice && !est.labPrice) return null;
   const tmE = calcTrueMargin(null, { materialsPrice: est.matPrice, laborPrice: est.labPrice, materialsCost: est.matCost, laborCost: est.labCost, feePrice: est.feePrice, feeCost: est.feeCost, subsPrice: est.subPrice, subsCost: est.subCost }, job);
   const a = await getJobActualInputs(job, est, opts || {});
-  const tmA = calcTrueMargin(null, { materialsPrice: a.matPrice, laborPrice: a.labPrice, materialsCost: a.matCost, realLaborCost: a.realLaborCost, processingFees: a.processingFees, feePrice: a.feePrice, feeCost: a.feeCost, subsPrice: est.subPrice, subsCost: est.subCost }, job);
+  const tmA = calcTrueMargin(null, { materialsPrice: a.matPrice, laborPrice: a.labPrice, materialsCost: a.matCost, realLaborCost: a.realLaborCost, processingFees: a.processingFees, feePrice: a.feePrice, feeCost: a.feeCost, subsPrice: est.subPrice, subsCost: est.subCost, laborCost: job.hoursFromCost ? est.labCost : 0 }, job);
   return { job, tmE, tmA, info: a.info };
 }
 // back-compat: Estimate-only
