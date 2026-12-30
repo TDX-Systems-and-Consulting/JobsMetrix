@@ -4159,6 +4159,7 @@ function editCurrentJob() {
   document.getElementById('jobModalTitle').textContent = 'Edit Job';
   document.getElementById('jobName').value = job.name || '';
   document.getElementById('jobClient').value = job.client || '';
+  document.getElementById('jobCustomerId').value = job.customerId || ''; // or saving an edit unlinks the customer
   document.getElementById('jobPhone').value = job.phone || '';
   document.getElementById('jobEmail').value = job.email || '';
   document.getElementById('jobAddress').value = job.address || '';
@@ -38574,8 +38575,9 @@ function jobCustomerSearch(q) {
   const drop = document.getElementById('jobCustomerDrop');
   if (!drop) return;
   const val = q.trim().toLowerCase();
-  // Clear linked customer id whenever user edits the name field
-  document.getElementById('jobCustomerId').value = '';
+  // Clear linked customer id when the name no longer matches it (just tapping in keeps the link)
+  const linkedEl = document.getElementById('jobCustomerId'), linked = allCustomers.find(c => c.id === linkedEl.value);
+  if (!linked || (linked.name||'').trim().toLowerCase() !== val) linkedEl.value = '';
 
   const matches = val.length === 0
     ? allCustomers.slice().sort((a,b) => (a.name||'').localeCompare(b.name||''))
@@ -38619,7 +38621,11 @@ function jobPickCustomer(id) {
   const addresses = (c.addresses && c.addresses.length) ? c.addresses : (c.address ? [c.address] : []);
   const pickerRow = document.getElementById('jobAddressPickerRow');
   const picker = document.getElementById('jobAddressPicker');
-  if (addresses.length > 1 && pickerRow && picker) {
+  // KEEP_JOB_ADDRESS_V1 (Travis 12/30/26): on a job that already has an address, picking a
+  // customer never replaces it. Doing that turned Mayapple into the customer's other property.
+  if (conEditingJobId && document.getElementById('jobAddress').value.trim()) {
+    if (pickerRow) pickerRow.style.display = 'none';
+  } else if (addresses.length > 1 && pickerRow && picker) {
     picker.innerHTML = addresses.map(a => `<option value="${a.replace(/"/g,'&quot;')}">${a}</option>`).join('');
     picker.value = addresses[0];
     document.getElementById('jobAddress').value = addresses[0];
