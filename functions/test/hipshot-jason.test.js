@@ -9,10 +9,10 @@ test('paint and flooring follow his table', () => {
   const t = { 600: 8000, 900: 8000, 1000: 8000, 1200: 10000, 1500: 13000, 1800: 16000, 1900: 16000, 2000: 16000, 2200: 18000, 2500: 21000, 1050: 9000 };
   for (const [s, v] of Object.entries(t)) assert.strictEqual(J.paintFloor(Number(s), R), v, s + ' sq ft');
 });
-test('midgrade kitchen example is $20,750 with appliances', () => {
+test('design-grade kitchen example is $20,750 with appliances', () => {
   const v = J.lineValue({ kind: 'kitchen', opts: { grade: 'M', cabinets: 15, counter: 'stone', counterSqft: 30, backsplash: true, appliances: true } }, J.normalizeHouse(H), R);
   assert.strictEqual(v.total, 20750);
-  assert.match(v.scope, /midgrade kitchen renovation with stone countertops, backsplash and appliances/);
+  assert.match(v.scope, /design-grade kitchen renovation with stone countertops, backsplash and appliances/);
   const rp = J.lineValue({ kind: 'kitchen', opts: { repaint: true, cabinets: 10 } }, J.normalizeHouse(H), R);
   assert.strictEqual(rp.total, 2500);
 });

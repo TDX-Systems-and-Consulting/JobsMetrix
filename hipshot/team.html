@@ -98,7 +98,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-<script src="jason.js?v=202612301240"></script>
+<script src="jason.js?v=202612301245"></script>
 <script>
 firebase.initializeApp({ apiKey: 'AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ', authDomain: 'kytrac-72d91.firebaseapp.com', projectId: 'kytrac-72d91', storageBucket: 'kytrac-72d91.firebasestorage.app' });
 const db = firebase.firestore(), auth = firebase.auth(), storage = firebase.storage(), CID = 'mtOiSAzppjVbxKdHRJBH';
@@ -188,7 +188,7 @@ const sel = (o, key, pairs) => '<select data-o="' + key + '">' + pairs.map(([v, 
 const cb = (o, key, t) => '<label class="cb"><input type="checkbox" data-o="' + key + '"' + (o[key] ? ' checked' : '') + '> ' + t + '</label>';
 const inp = (o, key, t, ph) => '<label class="f">' + t + '<input inputmode="decimal" data-o="' + key + '" value="' + esc(o[key]) + '" placeholder="' + esc(ph || '') + '"></label>';
 function optsHtml(l) {
-  const o = l.opts || {}, G = [['C', 'Contractor'], ['M', 'Midgrade'], ['H', 'Higher-end']];
+  const o = l.opts || {}, G = [['C', 'Contractor'], ['M', 'Design grade'], ['H', 'Higher-end']];
   switch (l.kind) {
     case 'paint': return inp(o, 'sqft', 'Sq ft (blank = house)', D.house.sqft);
     case 'floor': return inp(o, 'sqft', 'Sq ft (blank = house)', D.house.sqft) + cb(o, 'hardwood', 'Hardwood (on request)');
@@ -196,10 +196,10 @@ function optsHtml(l) {
       + cb(o, 'repaint', 'Repaint, not replace') + '<label class="f">Countertops' + sel(o, 'counter', [['none', 'None'], ['laminate', 'Laminate'], ['stone', 'Stone']]) + '</label>'
       + (o.counter === 'stone' ? inp(o, 'counterSqft', 'Stone sq ft', '30') : o.counter === 'laminate' ? inp(o, 'laminate', 'Laminate $ (stock lengths)', '0') : '')
       + cb(o, 'backsplash', 'Backsplash') + cb(o, 'appliances', 'Appliances $5K');
-    case 'bath': return '<label class="f">Grade' + sel(o, 'grade', [['C', 'Contractor $7-8K'], ['M', 'Midgrade, tile surround $9-12K'], ['H', 'Higher-end, tile floor + walls $12-18K']]) + '</label>';
-    case 'halfBath': return '<label class="f">Grade' + sel(o, 'grade', [['C', 'Contractor $3-4K'], ['M', 'Midgrade $4-5K'], ['H', 'Higher-end $5-6K']]) + '</label>';
-    case 'lighting': return '<label class="f">Grade' + sel(o, 'grade', [['C', 'Contractor $5K'], ['M', 'Midgrade $5K'], ['H', 'Higher-end $7.5K']]) + '</label>';
-    case 'bathPart': return cb(o, 'toilet', 'Toilet $400') + '<label class="f">Vanity' + sel(o, 'vanity', [['', 'None'], ['C', 'Contractor $500'], ['M', 'Midgrade $800']]) + '</label>' + cb(o, 'floor', 'Flooring') + '<label class="f">Tile surround' + sel(o, 'surround', [['', 'None'], ['std', 'New surround $3K'], ['ceiling', 'To the ceiling $4K']]) + '</label>' + cb(o, 'mirror', 'Mirror') + cb(o, 'light', 'Light fixture');
+    case 'bath': return '<label class="f">Grade' + sel(o, 'grade', [['C', 'Contractor $7-8K'], ['M', 'Design grade, tile surround $9-12K'], ['H', 'Higher-end, tile floor + walls $12-18K']]) + '</label>';
+    case 'halfBath': return '<label class="f">Grade' + sel(o, 'grade', [['C', 'Contractor $3-4K'], ['M', 'Design grade $4-5K'], ['H', 'Higher-end $5-6K']]) + '</label>';
+    case 'lighting': return '<label class="f">Grade' + sel(o, 'grade', [['C', 'Contractor $5K'], ['M', 'Design grade $5K'], ['H', 'Higher-end $7.5K']]) + '</label>';
+    case 'bathPart': return cb(o, 'toilet', 'Toilet $400') + '<label class="f">Vanity' + sel(o, 'vanity', [['', 'None'], ['C', 'Contractor $500'], ['M', 'Design grade $800']]) + '</label>' + cb(o, 'floor', 'Flooring') + '<label class="f">Tile surround' + sel(o, 'surround', [['', 'None'], ['std', 'New surround $3K'], ['ceiling', 'To the ceiling $4K']]) + '</label>' + cb(o, 'mirror', 'Mirror') + cb(o, 'light', 'Light fixture');
     case 'unitAllow': return '<label class="f" style="flex:2">What the investor reads<input data-f="scope" value="' + esc(l.scope) + '" placeholder="e.g. full kitchen, bathroom and flooring renovation allowance"></label>';
     case 'roof': return '<label class="f">Roof' + sel(o, 'type', [['standard', 'Standard peaked $10K'], ['complex', 'Flat or multilevel $15-20K']]) + '</label>';
     case 'hvac': return '<label class="f">What' + sel(o, 'what', [['both', 'Furnace + A/C $7-9K'], ['furnace', 'Furnace only $4-5K'], ['ac', 'A/C only $4-6K'], ['boiler', 'Boiler conversion $20K+']]) + '</label>';

@@ -574,3 +574,6 @@ ul.clean li{margin:4px 0}
 /* EXTRA_LIVING_V1: worked-out total beside the two size boxes */
 .calc{display:block;font-size:1.25rem;font-weight:700;padding:11px 0;font-variant-numeric:tabular-nums}
 .grid3>.q{display:flex;flex-direction:column;justify-content:flex-end}
+/* Finish levels: home value under each name */
+.tiers small{display:block;font-size:.82rem;font-weight:400;color:var(--muted);margin-top:3px}
+@media(max-width:640px){.tiers label{width:100%}}

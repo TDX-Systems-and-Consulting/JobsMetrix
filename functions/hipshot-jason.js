@@ -53,7 +53,7 @@
     return p.plateau + Math.ceil((s - p.plateauEnd) / p.perSqft) * p.step;
   }
 
-  const GRADE = { C: 'Contractor-grade', M: 'Midgrade', H: 'Higher-end' };
+  const GRADE = { C: 'Contractor-grade', M: 'Design-grade', H: 'Higher-end' };
   const GROUPS = ['Exterior', 'Interior', 'Mechanical', 'Basement'];
   const range = g => Array.isArray(g) ? g : [g, g];
   const smallArea = 'Price this area by its size; the whole-house minimum does not apply';
@@ -92,7 +92,7 @@
     } },
     halfBath: { name: 'Half bathroom', group: 'Interior', calc(o, h, R) {
       const g = GRADE[o.grade] ? o.grade : 'C', guide = (R.halfBath || DEFAULT_RATES.halfBath)[g];
-      const what = { C: 'half bathroom renovation, contractor-grade finishes', M: 'half bathroom renovation, midgrade finishes', H: 'half bathroom renovation, higher-end finishes' }[g];
+      const what = { C: 'half bathroom renovation, contractor-grade finishes', M: 'half bathroom renovation, design-grade finishes', H: 'half bathroom renovation, higher-end finishes' }[g];
       return { amount: guide[1], guide, scope: what, single: true };
     } },
     lighting: { name: 'Lighting & mirrors', group: 'Interior', calc(o, h, R) {
