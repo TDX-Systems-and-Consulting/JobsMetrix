@@ -7492,7 +7492,8 @@ async function fetchEstimateCostSplitFresh(jobId) {
     // SUB_LINES_NOT_CREW_V1 (Travis 12/29/26): sub bid lines (electrical, plumbing, LVP install)
     // are neither labor nor materials -- they cost what the sub charges, not crew pay.
     if (data.costType === 'Subcontractor') subLineCost += (data.unitCost || 0) * (data.qty || 1);
-    else if (data.costType !== 'Materials' && !data.isFee) laborOnly += price;
+    // Crew pay comes from the labor line's cost (the $100/person-hour basis), whatever its markup is.
+    else if (data.costType !== 'Materials' && !data.isFee) laborOnly += (data.unitCost || 0) * (data.qty || 1) * (1 + JTXD_LOCKED_RATES.laborMarkupPct);
   };
   const jobRef = coll('jobs').doc(jobId);
   const groupsSnap = await jobRef.collection('estimateGroups').get();
