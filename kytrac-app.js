@@ -31637,7 +31637,15 @@ let _pendingProposalEmail = null;
 async function sendProposalViaEmail(btn) {
   try {
     const probs = await stdProblems(conCurrentJobId);
-    if (probs.length) { alert("This proposal can't go out yet:\n\n• " + probs.join('\n• ')); return; }
+    if (probs.length) {
+      // GO_NOGO_OWNER_OVERRIDE_V1 (Travis 12/30/26): the owner can send a NO GO proposal anyway; it's logged on the job.
+      const isOwner = currentUserRole === 'Owner' || !!(currentUserTeamData && currentUserTeamData.fullAccessOverride);
+      if (!isOwner) { alert("This proposal can't go out yet:\n\n• " + probs.join('\n• ') + "\n\nOnly the owner can send it anyway."); return; }
+      if (!confirm("This proposal is flagged:\n\n• " + probs.join('\n• ') + "\n\nYou're the owner. Send it anyway?\n(OK = send anyway and log the override, Cancel = go back)")) return;
+      const who = (conCurrentUser && (conCurrentUser.email || conCurrentUser.displayName)) || 'owner';
+      coll('jobs').doc(conCurrentJobId).update({ goNoGoOverride: { by: who, at: new Date().toISOString(), problems: probs } }).catch(() => {});
+      if (typeof logProposalEvent === 'function') { try { logProposalEvent(conCurrentJobId, 'nogo_override', 'Sent past NO GO by ' + who); } catch (e) {} }
+    }
   } catch (e) { console.warn('Go/No-Go check failed', e); alert('Could not run the Go/No-Go check: ' + e.message + '\nTry again.'); return; }
   return _sendProposalViaEmail(btn);
 }
