@@ -3714,7 +3714,7 @@ function paintJobMoney(job, b) {
   put('fbarLaborBilled', ready ? fmt(tm.laborPrice) : wait);
   put('fbarMaterialsBilled', ready ? fmt((tm.materialsPrice || 0) - (tm.subsPrice || 0)) : wait, undefined, ready ? `Sub bids are in Subs Billed · real materials + sub cost ${fmt(tm.materialsCostReal)}` : '');
   put('fbarSubsBilled', ready ? fmt(tm.subsPrice || 0) : wait, undefined, ready ? `Sub bids ${fmt(tm.subsCost || 0)} · markup ${fmt((tm.subsPrice || 0) - (tm.subsCost || 0))}` : '');
-  put('fbarSubLabor', ready ? fmt(tm.realLaborCost) : wait, undefined, ready ? (info.subFromEstimate ? '60% of labor before the 15% markup — enter the agreed sub amounts on the Subs tab' : 'Agreed sub amounts' + (info.hourlyLabor ? ' + hourly labor' : '')) : '');
+  put('fbarSubLabor', ready ? fmt(tm.realLaborCost) : wait, undefined, ready ? (info.subFromEstimate ? `Labor line cost × ${Math.round(subPayRatio(job) * 100)}% ($${jobCrewRate(job)}/hr per person) — enter the agreed sub amounts on the Subs tab` : 'Agreed sub amounts' + (info.hourlyLabor ? ' + hourly labor' : '')) : '');
   const subLbl = el('fbarSubLaborLabel'); if (subLbl) subLbl.textContent = ready && !info.subFromEstimate ? 'Sub Labor (agreed)' : `Sub Labor (${Math.round(subPayRatio((typeof conJobs !== 'undefined' ? conJobs.find(j => j.id === conCurrentJobId) : null)) * 100)}% est.)`;
   if (ready && tm.pricingV2) {   // PRICING_V2: Jason is overhead now
     const jl0 = el('fbarJasonPayLabel'); if (jl0) jl0.textContent = 'Overhead + Marketing';
