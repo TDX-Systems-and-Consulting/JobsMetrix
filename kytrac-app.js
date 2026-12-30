@@ -25962,7 +25962,10 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   const materialsCushion = v2 ? Math.max(0, Math.min(_matNetMarkup, _matCostForSplit * MAT_CUSHION_PCT)) : 0;
   const markupToProfit = v2 ? Math.max(0, _matNetMarkup - materialsCushion) : 0;
   const rem2 = rem1 - flex + markupToProfit;
-  const taxes = rem2 * JTXD_LOCKED_RATES.taxes;
+  // JOB_TAX_PCT_V1 (Travis 12/29/26): one job can set aside a different tax share (Mayapple: 0%,
+  // the tax bucket went back into the price). Every other job keeps 27.5%.
+  const _jobTax = Number(job && job.taxesPct);
+  const taxes = rem2 * ((job && job.taxesPct != null && _jobTax >= 0) ? _jobTax : JTXD_LOCKED_RATES.taxes);
   const retainedEarnings = rem2 - taxes;
 
   const trueMarginPct = revenue > 0 ? (retainedEarnings / revenue) * 100 : 0;
@@ -26290,7 +26293,7 @@ function buildJobMarginRowsV2(tm) {
     ['Marketing', tm.marketing, m0(bpd.marketing) + ' per crew-day: marketing pay + sponsorship (' + m0(bpd.marketingMonthly) + '/mo)', 'minus', 'up'],
     ['Flex → stays in Regular Checking', tm.flex, pct(R.flex) + ' of what\'s left; overrun money', 'minus'],
     ['+ Materials markup to profit', tm.markupToProfit || 0, 'Markup after its card fee, minus a ' + p(MAT_CUSHION_PCT) + '-of-materials overrun cushion (' + fhMoney(tm.materialsCushion || 0) + ') that stays in Checking', 'plus', 'up'],
-    ['Taxes', tm.taxes, pct(R.taxes) + ' of what\'s left after Flex + markup to profit', 'minus'],
+    ['Taxes', tm.taxes, pct(((typeof conJobs!=='undefined' && (conJobs.find(j=>j.id===conCurrentJobId)||{}).taxesPct!=null) ? (conJobs.find(j=>j.id===conCurrentJobId)).taxesPct : R.taxes)) + ' of what\'s left after Flex + markup to profit', 'minus'],
     ['Retained Earnings (real profit)', tm.retainedEarnings, 'Go/No-Go = Retained Earnings ÷ total price (floor ' + p(GO_NO_GO_FLOOR) + ')', 'total hl', 'up'],
     ['Go / No-Go', 'T:' + tm.goNoGo + ' · ' + p(tm.reOfRevenuePct), '', 'indent', 'up'],
 
@@ -26330,7 +26333,7 @@ function buildJobMarginRowsV1(tm) {
     ['Overhead', tm.overhead, pct(R.overhead) + ' of the Pool, all of it for rent, insurance, software', 'minus', 'up'],
     ['Marketing', tm.marketing, pct(R.marketing) + ' of the Pool', 'minus'],
     ['Flex → Checking', tm.flex, pct(R.flex) + ' of what\'s left; overrun money in operating Checking', 'minus'],
-    ['Taxes', tm.taxes, pct(R.taxes) + ' of what\'s left after Flex', 'minus'],
+    ['Taxes', tm.taxes, pct(((typeof conJobs!=='undefined' && (conJobs.find(j=>j.id===conCurrentJobId)||{}).taxesPct!=null) ? (conJobs.find(j=>j.id===conCurrentJobId)).taxesPct : R.taxes)) + ' of what\'s left after Flex', 'minus'],
     ['Retained Earnings', tm.retainedEarnings, 'Go/No-Go = Retained Earnings ÷ total price (floor 5%)', 'total hl', 'up'],
     ['Go / No-Go', 'T:' + tm.goNoGo + ' · ' + p(tm.reOfRevenuePct), '', 'indent', 'up'],
 
@@ -29500,7 +29503,7 @@ function jsModel(d) {
     ['Overhead for company bills (' + pct(R.overhead) + ' of Pool)', E.overhead, A.overhead, 'up', 'row'],
     ['Marketing (' + pct(R.marketing) + ' of Pool)', E.marketing, A.marketing, '', 'row'],
     ['Flex (' + pct(R.flex) + ' of remainder)', E.flex, A.flex, '', 'row'],
-    ['Taxes (' + pct(R.taxes) + ' of remainder after Flex)', E.taxes, A.taxes, '', 'row'],
+    ['Taxes (' + pct(((typeof conJobs!=='undefined' && (conJobs.find(j=>j.id===conCurrentJobId)||{}).taxesPct!=null) ? (conJobs.find(j=>j.id===conCurrentJobId)).taxesPct : R.taxes)) + ' of remainder after Flex)', E.taxes, A.taxes, '', 'row'],
     ['Retained Earnings', E.retainedEarnings, A.retainedEarnings, 'up', 'total'],
     ['Retained Earnings % of price', 'P:' + E.reOfRevenuePct, 'P:' + A.reOfRevenuePct, 'up', 'row'],
     ['GO / NO-GO (5% floor)', 'T:' + E.goNoGo, 'T:' + A.goNoGo, 'up', 'row'],
