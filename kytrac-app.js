@@ -25921,7 +25921,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // JTXD Pool (see realLaborCost above). Both converted to days at 8
   // hrs/day, the same workday length already used for crew burden calcs
   // elsewhere in the app (see getBurdenRate/crew size × days × 8 hrs).
-  const billedHours = laborAtCost(laborBilled) / JTXD_LOCKED_RATES.billedPerCrewHour; // LABOR_AT_COST_V1
+  const billedHours = ((job && job.hoursFromCost && laborCost > 0) ? laborCost : laborAtCost(laborBilled)) / JTXD_LOCKED_RATES.billedPerCrewHour; // LABOR_AT_COST_V1
   const efficiencyHours = billedHours / JTXD_LOCKED_RATES.laborEfficiency;
   const billedDays = billedHours / 8;
   const efficiencyDays = efficiencyHours / 8;
@@ -25945,8 +25945,10 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   const jtxdActual = laborBilled - realLaborCost - jasonCommission - superintendentPay - consultantPay - supervisionPay - feeLaborShare + (v2 ? feeIncome : 0);
 
   // PRICING_V2: overhead & marketing = the real monthly costs, per crew-day used.
+  // JOB_HOURS_FROM_COST_V1 (Travis 12/29/26, this job only): a job flagged hoursFromCost figures its
+  // crew-days (and so overhead and marketing) from the labor line cost, so its cut markup doesn't shrink them.
   const _bpd = jtxdBudgetPerCrewDay();
-  const crewDays = laborAtCost(laborBilled) / JTXD_LOCKED_RATES.billedPerCrewHour / 8; // LABOR_AT_COST_V1
+  const crewDays = ((job && job.hoursFromCost && laborCost > 0) ? laborCost : laborAtCost(laborBilled)) / JTXD_LOCKED_RATES.billedPerCrewHour / 8; // LABOR_AT_COST_V1
   const overhead = v2 ? crewDays * _bpd.overhead : jtxdActual * JTXD_LOCKED_RATES.overhead;
 
   // (2026-09-25 to 2026-11-16 superintendent + consultant were paid out of
