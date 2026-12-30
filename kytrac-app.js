@@ -25970,7 +25970,9 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   const _matNetMarkup = (materialsPrice - _matCostForSplit) - (revenue > 0 ? processingFees * (1 - laborBilled / revenue) : 0);
   const materialsCushion = v2 ? Math.max(0, Math.min(_matNetMarkup, _matCostForSplit * MAT_CUSHION_PCT)) : 0;
   const markupToProfit = v2 ? Math.max(0, _matNetMarkup - materialsCushion) : 0;
-  const rem2 = rem1 - flex + markupToProfit;
+  // SUB_MARKUP_PROFIT_V1 (Travis 12/30/26, this job only): the markup on sub bids is owner profit, not Checking.
+  const subMarkupProfit = (job && job.subMarkupToProfit) ? Math.max(0, subsPrice - subsCost) : 0;
+  const rem2 = rem1 - flex + markupToProfit + subMarkupProfit;
   // JOB_TAX_PCT_V1 (Travis 12/29/26): one job can set aside a different tax share (Mayapple: 0%,
   // the tax bucket went back into the price). Every other job keeps 27.5%.
   const _jobTax = Number(job && job.taxesPct);
@@ -25996,7 +25998,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   const materialsCostReal = (materialsCost > 0) // LIVE_PL_V1: real cost may exceed price (overrun eats Checking)
     ? materialsCost : materialsPrice / (1 + (v2 ? 0.20 : JTXD_LOCKED_RATES.materialsMarkupPct));
   const materialsMarkup = materialsPrice - materialsCostReal;
-  const checking = materialsMarkup + flex - feeMaterialsShare - markupToProfit + _mktToChecking; // STRIPE_FEES_V3; MAT_MARKUP_SPLIT_V1: only the cushion stays
+  const checking = materialsMarkup + flex - feeMaterialsShare - markupToProfit + _mktToChecking - subMarkupProfit; // STRIPE_FEES_V3; MAT_MARKUP_SPLIT_V1: only the cushion stays
   const overheadNet = overhead; // OVERHEAD_PROTECT_V1: all of Overhead goes to bills
   const jasonTotal = jasonCommission + superintendentPay + consultantPay;
   const laborShare = revenue > 0 ? laborBilled / revenue : 0;
