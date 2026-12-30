@@ -7166,6 +7166,7 @@ exports.quickCaptureFile = functions.runWith({ timeoutSeconds: 60 }).https.onCal
 // MAINT_V1 (12/15/26): Maintenance section (service call authorizations + master service agreements)
 Object.assign(exports, require('./maint'));
 Object.assign(exports, require('./co-sync')); // CO_SYNC_V1
+Object.assign(exports, require('./co-collect-close')); // CO_COLLECT_CLOSE_V1
 Object.assign(exports, require('./jaxed-todo')); // JAXED_TODO_V1
 
 // HIPSHOT_PRICES_V2 (Travis 12/24/26): public, read-only price ranges for the free Hipshot page
