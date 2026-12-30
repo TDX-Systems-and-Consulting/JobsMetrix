@@ -7485,10 +7485,14 @@ function renderFinancialsHub(jobId) {
 // (COO Budget Breakdown, Labor Budget, Cost to Complete, the KPI
 // dashboard), so this one fix speeds up all of them at once.
 async function fetchEstimateCostSplitFresh(jobId) {
-  let materials = 0, laborAndOther = 0;
+  let materials = 0, laborAndOther = 0, laborOnly = 0, subLineCost = 0;
   const addItem = data => {
     const price = (data.unitPrice || 0) * (data.qty || 1);
     if (data.costType === 'Materials') materials += price; else laborAndOther += price;
+    // SUB_LINES_NOT_CREW_V1 (Travis 12/29/26): sub bid lines (electrical, plumbing, LVP install)
+    // are neither labor nor materials -- they cost what the sub charges, not crew pay.
+    if (data.costType === 'Subcontractor') subLineCost += (data.unitCost || 0) * (data.qty || 1);
+    else if (data.costType !== 'Materials' && !data.isFee) laborOnly += price;
   };
   const jobRef = coll('jobs').doc(jobId);
   const groupsSnap = await jobRef.collection('estimateGroups').get();
@@ -7511,7 +7515,7 @@ async function fetchEstimateCostSplitFresh(jobId) {
       ));
     }));
   }));
-  return { materials, laborAndOther };
+  return { materials, laborAndOther, laborOnly, subLineCost };
 }
 
 // Same parallelization applied — see fetchEstimateCostSplitFresh above
@@ -26869,13 +26873,13 @@ async function computeRealJobCost(jobId) {
   // jobs sitting at the estimate stage -- fell through to this
   // placeholder and got labor=$0, silently understating Cost to
   // Complete down to materials-only.
-  const { laborAndOther: billedLabor } = await fetchEstimateCostSplitFresh(jobId);
+  const { laborOnly: billedLabor, subLineCost } = await fetchEstimateCostSplitFresh(jobId);
   // ONLY (the real $180/$300 sub pay ratio) -- NOT 40% of full Revenue
   // (the 2026-09-14 version). Materials dollars have nothing to do with
   // what a subcontractor is paid, and mixing them in drags this number
   // around based on a job's materials/labor mix instead of its real
   // labor cost.
-  return { materials, materialsSource, labor: subLaborEstimate(billedLabor, (typeof conJobs !== 'undefined' ? conJobs.find(j => j.id === jobId) : null)), source: 'PLACEHOLDER — 60% of labor before the 15% markup, no real subcontractor cost logged yet' };
+  return { materials, materialsSource, labor: subLaborEstimate(billedLabor, (typeof conJobs !== 'undefined' ? conJobs.find(j => j.id === jobId) : null)) + (subLineCost || 0), source: 'PLACEHOLDER — 60% of labor before the 15% markup, no real subcontractor cost logged yet' };
 }
 
 // Delegates to computeLockedBucketSplit (the real formula locked
