@@ -25953,7 +25953,9 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
 
   // (2026-09-25 to 2026-11-16 superintendent + consultant were paid out of
   // Overhead; see OVERHEAD_PROTECT_V1 above for the change.)
-  const marketing = v2 ? crewDays * _bpd.marketing : jtxdActual * JTXD_LOCKED_RATES.marketing;
+  // JOB_MARKETING_ADJ_V1 (Travis 12/29/26, this job only): a job can take dollars out of its marketing share
+  // (Mayapple: -$1,000, passed to the customer as a lower price). Other jobs have no adjustment.
+  const marketing = Math.max(0, (v2 ? crewDays * _bpd.marketing : jtxdActual * JTXD_LOCKED_RATES.marketing) + (Number(job && job.marketingAdjust) || 0));
   const rem1 = jtxdActual - overhead - marketing;
   const flex = rem1 * JTXD_LOCKED_RATES.flex;
   // markup (after its card fee) keeps a cushion of 5% of materials cost in
