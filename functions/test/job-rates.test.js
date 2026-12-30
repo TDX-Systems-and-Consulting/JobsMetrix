@@ -5,6 +5,9 @@ test('job type sets the labor rate; new jobs carry 18% and 17%', () => {
   assert.deepEqual(res, { laborRate: 125, matMarkup: 18, labMarkup: 17 }); assert.deepEqual(inv, { laborRate: 100, matMarkup: 18, labMarkup: 17 });
   assert.equal(J.jrStamp('Investor Rental').laborRate, 100); assert.equal(J.jrStamp('Repair/Service').laborRate, 100);
 });
+test('the saved markups are used once they are the new ones', () => {
+  assert.equal(J.jrStamp('Investor Flip', { defaultMaterialsMarkup: 20 }).matMarkup, 18); assert.equal(J.jrStamp('Investor Flip', { defaultMaterialsMarkup: 22, jobRatesV1: true }).matMarkup, 22);
+});
 test('a job made before job rates keeps 20% / 17% and its lines are left alone', () => {
   assert.equal(J.jrMarkup({}, 'Materials'), 20); assert.equal(J.jrMarkup({}, 'Labor'), 17);
   const l = { costType: 'Labor', unitCost: 100, markup: 17, unitPrice: 117 }; assert.equal(J.jrLine(l, {}), l);

@@ -1573,6 +1573,24 @@ async function jrAfterTypeChange(before, type) {
   await ref.update({ laborRate: to });
   if (typeof syncJobEstimateCost === 'function') syncJobEstimateCost(before.id);
 }
+// Runs once for JTXD, the first time an owner opens the app after job rates went in: saves the new 18% / 17%
+// in Settings and fills in the change order total on jobs that already had approved ones.
+let _jrFirstRunOn = false;
+async function jrFirstRun() {
+  if (_jrFirstRunOn || !isJTXDCompany() || companyProfile.jobRatesV1) return; _jrFirstRunOn = true;
+  try {
+    for (let i = 0; i < 60 && !conJobs.length; i++) await new Promise(r => setTimeout(r, 1000));
+    if (!conJobs.length || currentUserRole !== 'Owner' || !canOpenMoneyRecords()) { _jrFirstRunOn = false; return; }
+    for (const j of conJobs.slice()) {
+      if (j.coApprovedTotal !== undefined) continue;
+      const cos = await coll('jobs').doc(j.id).collection('changeorders').get({ source: 'server' });
+      const t = Math.round(cos.docs.map(d => d.data()).filter(c => ['Customer Approved', 'Approved', 'Invoiced', 'Paid'].includes(c.status)).reduce((x, c) => x + (Number(c.amount) || 0), 0) * 100) / 100;
+      if (t) await coll('jobs').doc(j.id).update({ coApprovedTotal: t });
+    }
+    const v = { defaultMaterialsMarkup: 18, defaultLaborMarkup: 17, jobRatesV1: true };
+    await coll('settings').doc('company').set(v, { merge: true }); Object.assign(companyProfile, v);
+  } catch (e) { console.warn('job rates first run', e.message); _jrFirstRunOn = false; }
+}
 Object.assign(window, { jobTypeFill, jobTypeHint, jrAfterTypeChange });
 
 function openNewJobModal() {
@@ -15881,6 +15899,7 @@ function loadCompanyProfile() {
     .then(doc => {
       if (doc.exists) {
         companyProfile = { ...DEFAULT_COMPANY_PROFILE, ...doc.data() };
+        jrFirstRun();
         setTimeout(() => { try { applyTenantMode(); } catch (e) {} }, 0); // LICENSED_TENANT_V1
         // NOTE: this used to auto-set ownerUid to conCurrentUser.uid here
         // (the JOBSMETRIX login's own Firebase UID, from the kytrac-72d91

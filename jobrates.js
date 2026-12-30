@@ -20,7 +20,8 @@
   const jrFactor = job => { const r = jobRates(job); return r ? r.labor / BASE : 1; };
   // What a new job is stamped with. profile = the company settings (default markups).
   function jrStamp(type, profile) {
-    const p = profile || {}, m = (v, d) => (v === undefined || v === null || v === '' || !isFinite(v)) ? d : Number(v);
+    // Until the new markups are saved in Settings (jobRatesV1), a saved 20% is the old standard, not a choice.
+    const p = profile && profile.jobRatesV1 ? profile : {}, m = (v, d) => (v === undefined || v === null || v === '' || !isFinite(v)) ? d : Number(v);
     return { laborRate: TYPES[type] || BASE, matMarkup: m(p.defaultMaterialsMarkup, 18), labMarkup: m(p.defaultLaborMarkup, 17) };
   }
   // A lead's customer type, as a job type.
