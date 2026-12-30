@@ -25,9 +25,14 @@
 function laborAtCost(laborBilled) {
   return (Number(laborBilled) || 0) / (1 + JTXD_LOCKED_RATES.laborMarkupPct);
 }
-function subLaborEstimate(laborBilled) {
-  return (Number(laborBilled) || 0) / (1 + JTXD_LOCKED_RATES.laborMarkupPct) * JTXD_LOCKED_RATES.realLaborCostPct;
+function subLaborEstimate(laborBilled, job) {
+  return (Number(laborBilled) || 0) / (1 + JTXD_LOCKED_RATES.laborMarkupPct) * subPayRatio(job);
 }
+// JOB_CREW_RATE_V1 (Travis 12/29/26): one job can pay the crew a different rate per person-hour
+// (JOB-2026-241 Mayapple: $55 instead of $60). Stored on the job as subPayPerHour; every other
+// job keeps the company rate ($60 per person-hour = 60% of labor before markup).
+function jobCrewRate(job) { const r = Number(job && job.subPayPerHour); return r > 0 ? r : (JTXD_LOCKED_RATES.billedPerCrewHour * JTXD_LOCKED_RATES.realLaborCostPct) / JTXD_LOCKED_RATES.crewSize; }
+function subPayRatio(job) { const r = Number(job && job.subPayPerHour); return r > 0 ? r / (JTXD_LOCKED_RATES.billedPerCrewHour / JTXD_LOCKED_RATES.crewSize) : JTXD_LOCKED_RATES.realLaborCostPct; }
 const JTXD_LOCKED_RATES = {
   overhead: 0.18,   // of JTXD Pool (Labor Billed minus real subcontractor/labor cost)
   marketing: 0.06,  // of JTXD Pool
@@ -3504,7 +3509,7 @@ function renderOnTrackCard(r) {
   const pc = v => Math.round(v * 100) + '%';
   const usedPct = r.estHours ? Math.min(100, r.actHours / r.estHours * 100) : 0;
   const donePct = Math.min(100, r.pctDone * 100);
-  const perPersonPaid = (R.billedPerCrewHour * R.realLaborCostPct) / R.crewSize;
+  const perPersonPaid = jobCrewRate(typeof conJobs !== 'undefined' ? conJobs.find(j => j.id === ((r && r.jobId) || conCurrentJobId)) : null);
   const overHours = r.projHours != null ? Math.max(0, r.projHours - r.estHours) : 0;
   const row = (k, v, sub) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(110,145,210,.08);font-size:.83rem"><span style="color:var(--muted)">${k}${sub ? `<div style="font-size:.72rem">${sub}</div>` : ''}</span><span style="font-weight:700;text-align:right">${v}</span></div>`;
   return `<div class="kt-card" style="padding:16px">
@@ -3709,7 +3714,7 @@ function paintJobMoney(job, b) {
   put('fbarLaborBilled', ready ? fmt(tm.laborPrice) : wait);
   put('fbarMaterialsBilled', ready ? fmt(tm.materialsPrice) : wait, undefined, ready ? `Real materials cost ${fmt(tm.materialsCostReal)} · markup ${fmt(tm.materialsMarkup)}` : '');
   put('fbarSubLabor', ready ? fmt(tm.realLaborCost) : wait, undefined, ready ? (info.subFromEstimate ? '60% of labor before the 15% markup — enter the agreed sub amounts on the Subs tab' : 'Agreed sub amounts' + (info.hourlyLabor ? ' + hourly labor' : '')) : '');
-  const subLbl = el('fbarSubLaborLabel'); if (subLbl) subLbl.textContent = ready && !info.subFromEstimate ? 'Sub Labor (agreed)' : 'Sub Labor (60% est.)';
+  const subLbl = el('fbarSubLaborLabel'); if (subLbl) subLbl.textContent = ready && !info.subFromEstimate ? 'Sub Labor (agreed)' : `Sub Labor (${Math.round(subPayRatio((typeof conJobs !== 'undefined' ? conJobs.find(j => j.id === conCurrentJobId) : null)) * 100)}% est.)`;
   if (ready && tm.pricingV2) {   // PRICING_V2: Jason is overhead now
     const jl0 = el('fbarJasonPayLabel'); if (jl0) jl0.textContent = 'Overhead + Marketing';
     put('fbarJasonPay', fmt(tm.overhead + tm.marketing), undefined, `Overhead ${fmt(tm.overhead)} + Marketing ${fmt(tm.marketing)} for ${(tm.crewDays || 0).toFixed(1)} crew-days`);
@@ -3758,7 +3763,7 @@ function paintEstimateMoneyTiles(tm, info) {
   set('estKpiDaysToComplete', tm.billedDays.toFixed(1) + ' / ' + tm.efficiencyDays.toFixed(1));
   paintCrewDays('estKpiDaysToComplete', tm.billedDays, tm.efficiencyDays);
   set('estKpiSubLabor', fmt(tm.realLaborCost));
-  const sl = document.getElementById('estKpiSubLaborLabel'); if (sl) sl.textContent = info.subFromEstimate ? 'Est. Subcontractor Labor (60%)' : 'Subcontractor Labor (agreed)';
+  const sl = document.getElementById('estKpiSubLaborLabel'); if (sl) sl.textContent = info.subFromEstimate ? `Est. Subcontractor Labor (${Math.round(subPayRatio((typeof conJobs !== 'undefined' ? conJobs.find(j => j.id === conCurrentJobId) : null)) * 100)}%)` : 'Subcontractor Labor (agreed)';
   const _lbl = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
   if (tm.pricingV2) {   // PRICING_V2: the four Jason tiles become the buckets
     set('estKpiJasonCommission', fmt(tm.overhead)); _lbl('estKpiJasonCommissionLabel', 'Overhead');
@@ -25886,7 +25891,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // real negotiated subcontractor amount once one exists for this job.
   // LIVE_PL_V1: a caller can pass the real committed sub cost (Actual column).
   const realLaborCost = (preAggregated && preAggregated.realLaborCost != null)
-    ? preAggregated.realLaborCost : subLaborEstimate(laborBilled); // SUB_LABOR_PRE_MARKUP_V1
+    ? preAggregated.realLaborCost : subLaborEstimate(laborBilled, job); // SUB_LABOR_PRE_MARKUP_V1
 
   // 5% earlier the same day, corrected down to 4% once Superintendent and
   // Consultant became their own separate pieces below). Same tier as
@@ -26198,7 +26203,7 @@ async function getJobActualInputs(job, est, opts) {
   });
   const subsPay = Object.values(byKey).reduce((a, b) => a + b, 0);
   const subCommitted = Math.max(subsTab, subsPay);
-  const subEstimate = subLaborEstimate(labPrice); // SUB_LABOR_PRE_MARKUP_V1
+  const subEstimate = subLaborEstimate(labPrice, job); // SUB_LABOR_PRE_MARKUP_V1
   Object.assign(info, { subCommitted, subPaid, subEstimate, subFromEstimate: !subCommitted, partnerPaid });
   if (partnerPaid) info.notes.push(`Jason (7 Pillars Contracting LLC): ${fhMoney(partnerPaid)} paid — counted as Jason's pay, not sub labor`);
   // SUBPAY_NOTE_V2: say where the agreed number comes from and how much is actually marked Paid
@@ -26870,7 +26875,7 @@ async function computeRealJobCost(jobId) {
   // what a subcontractor is paid, and mixing them in drags this number
   // around based on a job's materials/labor mix instead of its real
   // labor cost.
-  return { materials, materialsSource, labor: subLaborEstimate(billedLabor), source: 'PLACEHOLDER — 60% of labor before the 15% markup, no real subcontractor cost logged yet' };
+  return { materials, materialsSource, labor: subLaborEstimate(billedLabor, (typeof conJobs !== 'undefined' ? conJobs.find(j => j.id === jobId) : null)), source: 'PLACEHOLDER — 60% of labor before the 15% markup, no real subcontractor cost logged yet' };
 }
 
 // Delegates to computeLockedBucketSplit (the real formula locked
