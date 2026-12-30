@@ -25949,7 +25949,9 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // crew-days (and so overhead and marketing) from the labor line cost, so its cut markup doesn't shrink them.
   const _bpd = jtxdBudgetPerCrewDay();
   const crewDays = ((job && job.hoursFromCost && laborCost > 0) ? laborCost : laborAtCost(laborBilled)) / JTXD_LOCKED_RATES.billedPerCrewHour / 8; // LABOR_AT_COST_V1
-  const overhead = v2 ? crewDays * _bpd.overhead : jtxdActual * JTXD_LOCKED_RATES.overhead;
+  // JOB_OVERHEAD_ADJ_V1 (Travis 12/29/26, this job only): owners giving up salary on one job lowers its overhead
+  // (Mayapple: -$4,200, Travis + Jason $350/week each for 6 weeks, moved to crew pay).
+  const overhead = Math.max(0, (v2 ? crewDays * _bpd.overhead : jtxdActual * JTXD_LOCKED_RATES.overhead) + (Number(job && job.overheadAdjust) || 0));
 
   // (2026-09-25 to 2026-11-16 superintendent + consultant were paid out of
   // Overhead; see OVERHEAD_PROTECT_V1 above for the change.)
