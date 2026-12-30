@@ -26225,7 +26225,7 @@ async function getJobActualInputs(job, est, opts) {
   });
   const subsPay = Object.values(byKey).reduce((a, b) => a + b, 0);
   const subCommitted = Math.max(subsTab, subsPay);
-  const subEstimate = (contract > 0 || !(Number(est.labCost) > 0)) ? subLaborEstimate(labPrice, job) : Number(est.labCost) * subPayRatio(job); // SUB_LABOR_PRE_MARKUP_V1; CREW_FROM_COST_V1
+  const subEstimate = ((contract > 0 && !job.hoursFromCost) || !(Number(est.labCost) > 0)) ? subLaborEstimate(labPrice, job) : Number(est.labCost) * subPayRatio(job); // hoursFromCost jobs keep crew pay from hours after signing too // SUB_LABOR_PRE_MARKUP_V1; CREW_FROM_COST_V1
   Object.assign(info, { subCommitted, subPaid, subEstimate, subFromEstimate: !subCommitted, partnerPaid });
   if (partnerPaid) info.notes.push(`Jason (7 Pillars Contracting LLC): ${fhMoney(partnerPaid)} paid — counted as Jason's pay, not sub labor`);
   // SUBPAY_NOTE_V2: say where the agreed number comes from and how much is actually marked Paid
