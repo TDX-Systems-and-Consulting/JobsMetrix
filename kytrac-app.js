@@ -25863,6 +25863,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
     materialsCost = preAggregated.materialsCost || 0;
     feePrice = preAggregated.feePrice || 0; feeCost = preAggregated.feeCost || 0;
     subsPrice = preAggregated.subsPrice || 0; subsCost = preAggregated.subsCost || 0;
+    laborCost = preAggregated.laborCost || 0;
   } else {
   (allItems||[]).forEach(item => {
     const qty = item.qty || 1;
@@ -25902,7 +25903,7 @@ function calcTrueMargin(allItems, preAggregated, jobArg) {
   // real negotiated subcontractor amount once one exists for this job.
   // LIVE_PL_V1: a caller can pass the real committed sub cost (Actual column).
   const realLaborCost = (preAggregated && preAggregated.realLaborCost != null)
-    ? preAggregated.realLaborCost : subLaborEstimate(laborBilled, job); // SUB_LABOR_PRE_MARKUP_V1
+    ? preAggregated.realLaborCost : (laborCost > 0 ? laborCost * subPayRatio(job) : subLaborEstimate(laborBilled, job)); // SUB_LABOR_PRE_MARKUP_V1; CREW_FROM_COST_V1: crew pay = labor line cost x pay ratio, whatever the markup
 
   // 5% earlier the same day, corrected down to 4% once Superintendent and
   // Consultant became their own separate pieces below). Same tier as
@@ -26214,7 +26215,7 @@ async function getJobActualInputs(job, est, opts) {
   });
   const subsPay = Object.values(byKey).reduce((a, b) => a + b, 0);
   const subCommitted = Math.max(subsTab, subsPay);
-  const subEstimate = subLaborEstimate(labPrice, job); // SUB_LABOR_PRE_MARKUP_V1
+  const subEstimate = (contract > 0 || !(Number(est.labCost) > 0)) ? subLaborEstimate(labPrice, job) : Number(est.labCost) * subPayRatio(job); // SUB_LABOR_PRE_MARKUP_V1; CREW_FROM_COST_V1
   Object.assign(info, { subCommitted, subPaid, subEstimate, subFromEstimate: !subCommitted, partnerPaid });
   if (partnerPaid) info.notes.push(`Jason (7 Pillars Contracting LLC): ${fhMoney(partnerPaid)} paid — counted as Jason's pay, not sub labor`);
   // SUBPAY_NOTE_V2: say where the agreed number comes from and how much is actually marked Paid
@@ -26246,7 +26247,7 @@ async function getJobMarginBoth(jobId, fresh, opts) {
   if (!job) return null;
   const est = await getJobEstimateSplit(jobId, fresh);
   if (!est.matPrice && !est.labPrice) return null;
-  const tmE = calcTrueMargin(null, { materialsPrice: est.matPrice, laborPrice: est.labPrice, materialsCost: est.matCost, feePrice: est.feePrice, feeCost: est.feeCost, subsPrice: est.subPrice, subsCost: est.subCost }, job);
+  const tmE = calcTrueMargin(null, { materialsPrice: est.matPrice, laborPrice: est.labPrice, materialsCost: est.matCost, laborCost: est.labCost, feePrice: est.feePrice, feeCost: est.feeCost, subsPrice: est.subPrice, subsCost: est.subCost }, job);
   const a = await getJobActualInputs(job, est, opts || {});
   const tmA = calcTrueMargin(null, { materialsPrice: a.matPrice, laborPrice: a.labPrice, materialsCost: a.matCost, realLaborCost: a.realLaborCost, processingFees: a.processingFees, feePrice: a.feePrice, feeCost: a.feeCost, subsPrice: est.subPrice, subsCost: est.subCost }, job);
   return { job, tmE, tmA, info: a.info };
