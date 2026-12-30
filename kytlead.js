@@ -27,13 +27,12 @@ const KL_STAGES = [
   { key: 'appt',        label: 'Lead · appointment set', color: '#a78bfa', col: 'new' },
   { key: 'hipshot',     label: 'Hipshot Sent',          color: '#f97316' },
   { key: 'closing',     label: 'Investor Closing',      color: '#fb923c' },
-  { key: 'verbal',      label: 'Verbal Yes · needs estimate', color: '#a3e635' }, // NEEDS_ESTIMATE_V1: yes comes before the estimate
+  { key: 'verbal',      label: 'Verbal Yes',            color: '#a3e635' }, // NEEDS_ESTIMATE_V1: yes comes before the estimate
   { key: 'scope',       label: 'Full Scope Walk',       color: '#f59e0b' },
   { key: 'walkthrough', label: 'Full Scope Walk',       color: '#f59e0b', col: 'scope' },
   { key: 'estimating',  label: 'Full Scope Walk · estimating', color: '#f59e0b', col: 'scope' },
   { key: 'sent',        label: 'Proposal Sent',         color: '#eab308' },
   { key: 'followup',    label: 'Proposal Sent · revisions', color: '#eab308', col: 'sent' },
-  { key: 'verbal',      label: 'Verbal Yes',            color: '#a3e635' },
   { key: 'won',         label: 'Signed – Awaiting Deposit', color: '#1dbb87' },
   { key: 'deposit',     label: 'Deposit Paid → Operations', color: '#14b8a6' },
   { key: 'complete',    label: 'Project Complete',      color: '#0d9488' },
@@ -67,7 +66,10 @@ const KL_GOALS = { apptsLunches: 4, closed: 2, hipshots: 10,
   // 5% profit ($35,400/week = break-even); proposals ~2x that at a 50% close.
   marketingHours: 10, conversations: 15, proposalsValue: 81000, signedValue: 52700 };   // proposals: $52,700 ÷ 65% real close rate (by $, last 6 months)
 
-let _klLeads = [];
+let _klLeads = [];   // every lead except second cards for the same job (LEADS_CLEAN_V1)
+let _klAll = [];
+let _klLoaded = false;
+let _klLater = false; // the board's "Closed and later" view
 let _klUnsub = null;
 let _klTab = 'pipeline';
 let _klOwnerFilter = 'all';
@@ -97,8 +99,10 @@ window.canSeeLeads = canSeeLeads;
 function klStartListener() {
   if (_klUnsub || !conDb || !currentCompanyId) return;
   _klUnsub = coll('leads').onSnapshot(snap => {
-    _klLeads = [];
-    snap.forEach(d => _klLeads.push({ id: d.id, ...d.data() }));
+    _klAll = [];
+    snap.forEach(d => _klAll.push({ id: d.id, ...d.data() }));
+    _klLeads = klNoDoubles(_klAll);
+    _klLoaded = true;
     klSyncFromJobs();
     klRender();
     klUpdateBadge();
@@ -109,6 +113,43 @@ function klStartListener() {
   });
 }
 
+// LEADS_CLEAN_V1 (Travis 12/30/26): the board shows only live sales.
+// - An adopted card (id job_<jobId>) is a double when a real lead already owns that job.
+// - A card still in a sales stage comes off when its job is archived ("Delete" on the job),
+//   and comes back if the job is ever un-archived. Nothing is deleted.
+// The dupOf / jobArchived flags let the morning email and scorecard skip the same cards.
+function klDoubleOf(l, all) {
+  if (!l.jobId || !String(l.id).startsWith('job_')) return '';
+  const real = all.find(x => x.id !== l.id && x.jobId === l.jobId && !String(x.id).startsWith('job_'));
+  return real ? real.id : '';
+}
+function klNoDoubles(all) { return all.filter(l => !klDoubleOf(l, all)); }
+function klArchivedJob(l) { return !!(l.jobId && window._archivedJobIds && window._archivedJobIds.has(l.jobId)); }
+function klOffBoard(l) { return KL_OPEN.includes(l.stage) && klArchivedJob(l); }
+function klFlagLeads() {
+  if (!window._archivedJobIds) return; // jobs not loaded yet
+  const FV = firebase.firestore.FieldValue;
+  _klAll.forEach(l => {
+    if (l.isActivityLog) return;
+    const patch = {}, dup = klDoubleOf(l, _klAll), off = klOffBoard(l);
+    if (dup !== (l.dupOf || '')) {
+      patch.dupOf = dup || FV.delete();
+      // Calls and notes logged on the second card move to the real one.
+      const mine = dup ? (l.activity || []).filter(a => a.by && a.by !== 'auto') : [];
+      if (mine.length) coll('leads').doc(dup).update({ activity: FV.arrayUnion(...mine), companyId: currentCompanyId }).catch(() => {});
+    }
+    if (off !== !!l.jobArchived) patch.jobArchived = off ? true : FV.delete();
+    if (Object.keys(patch).length) coll('leads').doc(l.id).update({ ...patch, companyId: currentCompanyId }).catch(() => {});
+  });
+}
+// The Jobs list changed (new status, archived…): bring Leads along without waiting for a lead edit.
+function klJobsChanged() {
+  if (!_klLoaded) return;
+  clearTimeout(window._klJobsT);
+  window._klJobsT = setTimeout(() => { klSyncFromJobs(); klRender(); klUpdateBadge(); }, 800);
+}
+window.klJobsChanged = klJobsChanged;
+
 // After conversion the job is the source of truth for where the deal is.
 function klStageFromJob(status, cur) {
   if (!status) return null;
@@ -116,13 +157,14 @@ function klStageFromJob(status, cur) {
   if (['New Lead', 'Appointment Set'].includes(status)) return null; // lead decides (hipshot, closing…)
   if (status === 'Needs Estimate') return 'verbal'; // NEEDS_ESTIMATE_V1
   if (status === 'Building Estimate') return ['scope', 'walkthrough', 'estimating'].includes(cur) ? cur : 'scope';
-  if (status === 'Submitted') return ['sent', 'followup', 'verbal'].includes(cur) ? cur : 'sent';
+  if (status === 'Submitted') return ['sent', 'followup'].includes(cur) ? cur : 'sent';
   if (status === 'Awaiting Deposit') return 'won';
   if (['Complete', 'Closed Completed'].includes(status)) return 'complete';
   return 'deposit'; // To Be Scheduled and every operations status: deposit is in
 }
 function klSyncFromJobs() {
   if (!Array.isArray(conJobs)) return;
+  klFlagLeads();
   _klLeads.forEach(l => {
     if (!l.jobId || l.isActivityLog) return;
     const job = conJobs.find(j => j.id === l.jobId);
@@ -158,7 +200,8 @@ function klAdoptSalesJobs() {
   if (_klAdopting || !Array.isArray(conJobs) || !conJobs.length) return;
   if (!(currentUserRole === 'Owner' || (currentUserTeamData && currentUserTeamData.fullAccessOverride) || hasPermission('leads'))) return;
   const linked = new Set(_klLeads.filter(l => l.jobId).map(l => l.jobId));
-  const todo = conJobs.filter(j => KL_JOB_SALES.includes(j.status) && !linked.has(j.id) && !j.isTemplate && !j.serviceCall); // MAINT_V1: service calls live in Maintenance, not Leads
+  const known = new Set(_klAll.map(l => l.id)); // LEADS_CLEAN_V1: a job made from a lead already has its card
+  const todo = conJobs.filter(j => KL_JOB_SALES.includes(j.status) && !linked.has(j.id) && !(j.convertedFromLeadId && known.has(j.convertedFromLeadId)) && !j.isTemplate && !j.serviceCall); // MAINT_V1: service calls live in Maintenance, not Leads
   if (!todo.length) return;
   _klAdopting = true;
   Promise.all(todo.map(j => {
@@ -177,7 +220,7 @@ function klUpdateBadge() {
   const b = document.getElementById('navLeadsBadge');
   if (!b) return;
   const t = klToday(), me = klMe();
-  const due = _klLeads.filter(l => !l.isActivityLog && KL_OPEN.includes(l.stage) && l.nextDue && l.nextDue <= t && (!l.owner || l.owner.toLowerCase() === me)).length;
+  const due = _klLeads.filter(l => !l.isActivityLog && !klOffBoard(l) && KL_OPEN.includes(l.stage) && l.nextDue && l.nextDue <= t && (!l.owner || l.owner.toLowerCase() === me)).length;
   b.textContent = due;
   b.style.display = due ? 'inline-flex' : 'none';
 }
@@ -195,7 +238,7 @@ function klSetOwner(v) { _klOwnerFilter = v; klRender(); }
 window.klSetTab = klSetTab; window.klSetOwner = klSetOwner;
 
 function klVisible() {
-  return _klLeads.filter(l => !l.isActivityLog && (_klOwnerFilter === 'all'
+  return _klLeads.filter(l => !l.isActivityLog && !klOffBoard(l) && (_klOwnerFilter === 'all'
     || (_klOwnerFilter === 'me' ? (l.owner || '').toLowerCase() === klMe() : (l.owner || '').toLowerCase() === _klOwnerFilter)));
 }
 
@@ -269,13 +312,14 @@ function klPipelineHtml() {
   const hip = inCol('hipshot').concat(inCol('closing')), verbal = inCol('verbal'), signed = inCol('won');
   const proposals = inCol('scope').concat(inCol('sent'));
   const tiles = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      ${tile('🎯 Hipshots out', hip, '#f97316')}${tile('📐 Scoping + proposals', proposals, '#eab308')}${tile('🤝 Verbal yes', verbal, '#a3e635')}${tile('✍️ Signed, awaiting deposit', signed, '#1dbb87')}
+      ${tile('🎯 Hipshots out', hip, '#f97316')}${tile('🤝 Verbal yes', verbal, '#a3e635')}${tile('📐 Scoping + proposals', proposals, '#eab308')}${tile('✍️ Signed, awaiting deposit', signed, '#1dbb87')}
       ${tile('Total pipeline', hip.concat(proposals, verbal, signed), '#a3f2d2')}</div>`;
-  const cols = KL_COLUMNS.map(s => {
+  const cut90 = Date.now() - 90 * 864e5;
+  const laterN = leads.filter(l => KL_PARKED.includes(klColOf(l.stage)) && (l.stageChangedAt || 0) >= cut90).length;
+  const cols = KL_COLUMNS.filter(s => KL_PARKED.includes(s.key) === _klLater).map(s => {
     let ls = inCol(s.key);
     if (KL_PARKED.includes(s.key)) { // keep the board fast: last 90 days of closed deals
-      const cut = Date.now() - 90 * 864e5;
-      ls = ls.filter(l => (l.stageChangedAt || 0) >= cut);
+      ls = ls.filter(l => (l.stageChangedAt || 0) >= cut90);
     }
     ls.sort((a, b) => (a.nextDue || '9999').localeCompare(b.nextDue || '9999'));
     const tot = sum(ls);
@@ -288,9 +332,14 @@ function klPipelineHtml() {
       ${ls.map(klCard).join('') || '<div style="font-size:.74rem;color:var(--muted);font-style:italic;padding:6px">Drop a lead here</div>'}
     </div>`;
   }).join('');
-  return tiles + `<div style="font-size:.78rem;color:var(--muted);margin-bottom:8px">Sales lives here until the deposit is paid, then the job moves to Operations on the Jobs board. Drag a card to change its stage (Deposit Paid and Lost show the last 90 days). Hipshots count at their high number until there's an estimate.</div>
+  const drop = _klLater ? '' : ['nurture', 'postponed', 'lost'].map(k => `<span ondragover="event.preventDefault()" ondrop="klDrop(event,'${k}')" style="border:1px dashed ${klStage(k).color};border-radius:8px;padding:6px 12px;font-size:.76rem;color:var(--muted)">${klStage(k).label}</span>`).join('');
+  return tiles + `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+      <button class="btn" onclick="klToggleLater()">${_klLater ? '← Back to open sales' : 'Closed and later (' + laterN + ')'}</button>${drop ? '<span style="font-size:.76rem;color:var(--muted)">Drag here:</span>' + drop : ''}</div>
+    <div style="font-size:.78rem;color:var(--muted);margin-bottom:8px">${_klLater ? 'Deposit paid, finished and parked leads from the last 90 days. Their follow-ups keep running.' : 'Open sales only. When the deposit is paid, the card leaves and the job is in Operations on the Jobs board. Drag a card to change its stage. Hipshots count at their high number until there\'s an estimate.'}</div>
     <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:10px">${cols}</div>`;
 }
+function klToggleLater() { _klLater = !_klLater; klRender(); }
+window.klToggleLater = klToggleLater;
 function klDragStart(e, id) { _klDragId = id; try { e.dataTransfer.setData('text/plain', id); } catch (x) {} }
 async function klDrop(e, stage) {
   e.preventDefault();
@@ -391,7 +440,7 @@ function klScorecardHtml() {
   const won90 = leads.filter(l => l.stage === 'won' && (l.stageChangedAt || 0) >= cut && mine(l));
   const lost90 = leads.filter(l => l.stage === 'lost' && (l.stageChangedAt || 0) >= cut && mine(l));
   const closeRate = (won90.length + lost90.length) ? won90.length / (won90.length + lost90.length) : null;
-  const openVal = leads.filter(l => KL_OPEN.includes(l.stage) && mine(l)).reduce((s, l) => s + (Number(l.value) || 0), 0);
+  const openVal = leads.filter(l => KL_OPEN.includes(l.stage) && !klOffBoard(l) && mine(l)).reduce((s, l) => s + (Number(l.value) || 0), 0);
   const wk = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   // EFFORT_POSITIVE_V1 (Travis 12/10/26): effort is shown as progress, never red.
   const cell = (v, goal, unit) => {

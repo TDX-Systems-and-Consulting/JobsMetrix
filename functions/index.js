@@ -5277,6 +5277,7 @@ exports.kytleadMorningDigest = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCO
       leadsSnap.forEach(d => {
         const l = d.data();
         if (l.isActivityLog || !OPEN.includes(l.stage)) return;
+        if (l.dupOf || l.jobArchived) return; // LEADS_CLEAN_V1: second card, or its job was archived
         if (!l.nextDue && l.jobId) return; // converted: the job carries the next step
         const bucket = !l.nextDue ? 'none' : l.nextDue < today ? 'overdue' : l.nextDue === today ? 'today' : null;
         if (!bucket) return;
@@ -5580,7 +5581,7 @@ exports.kytleadOnWrite = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_KE
     const { companyId, leadId } = context.params;
     if (!change.after.exists) return null;
     const a = change.after.data();
-    if (a.isActivityLog) return null;
+    if (a.isActivityLog || a.dupOf) return null; // LEADS_CLEAN_V1: a second card never starts follow-ups
     const b = change.before.exists ? change.before.data() : null;
     const db = admin.firestore();
     const ref = change.after.ref;
@@ -5711,9 +5712,9 @@ exports.kytleadJobCompleted = functions.firestore
     if (a.status !== 'Closed Completed' || b.status === 'Closed Completed') return null;
     const db = admin.firestore();
     const leads = db.collection('companies').doc(companyId).collection('leads');
-    const q = await leads.where('jobId', '==', jobId).limit(1).get();
+    const q = await leads.where('jobId', '==', jobId).limit(5).get();
     if (!q.empty) {
-      const l = q.docs[0], ld = l.data();
+      const l = q.docs.find(d => !d.data().dupOf) || q.docs[0], ld = l.data();
       if (ld.stage !== 'complete') { await l.ref.update({ stage: 'complete', stageChangedAt: Date.now(), activity: admin.firestore.FieldValue.arrayUnion(kl2Act('stage', 'Job paid and closed → post-project follow-up')) }); return null; }
       // Already in Project Complete but held until payment: start it now.
       if (ld.cadence && ld.cadence.status === 'held') {
@@ -6153,6 +6154,7 @@ async function buildL10Packet(companyId) {
   let appts = 0, hips = 0, won = 0, mktHrs = 0, convos = 0; const newLeads = [];
   (leadsSnap ? leadsSnap.docs : []).forEach(d => {
     const l = d.data();
+    if (l.dupOf) return; // LEADS_CLEAN_V1
     (l.activity || []).forEach(a => { if (a.at >= wr.startMs && a.at <= wr.endMs && a.by !== 'auto') { if (a.type === 'appt' || a.type === 'lunch') appts++; if (a.type === 'hipshot') hips++; if (a.type === 'marketing') mktHrs += Number(a.hours) || 0; if (['call', 'text', 'email'].includes(a.type)) convos++; } });
     if (!l.isActivityLog && l.wonAt >= wr.startMs && l.wonAt <= wr.endMs) won++;
     const c = l10Ms(l.createdAt) || ((l.activity || [])[0] || {}).at || 0;
@@ -6987,7 +6989,7 @@ async function qcProcess(cid, capId, cap) {
   const jobs = jobsSnap.docs.filter(d => !d.id.startsWith('_') && !d.data().archived).map(d => { const j = d.data();
     return { id: d.id, n: j.jobNumber || '', name: j.name || '', client: j.client || '', addr: j.address || '', phone: j.phone || j.clientPhone || '', email: j.email || j.clientEmail || '', status: j.status || '' }; }).slice(0, 250);
   const leadsSnap = await db.collection('companies').doc(cid).collection('leads').get().catch(() => null);
-  const leads = leadsSnap ? leadsSnap.docs.filter(d => !/won|lost|dead|converted/i.test(String(d.data().stage || d.data().status || ''))).map(d => { const l = d.data();
+  const leads = leadsSnap ? leadsSnap.docs.filter(d => !d.data().dupOf && !d.data().jobArchived && !/won|lost|dead|converted/i.test(String(d.data().stage || d.data().status || ''))).map(d => { const l = d.data();
     return { id: d.id, name: l.name || l.contactName || '', addr: l.address || '', phone: l.phone || '', email: l.email || '' }; }).slice(0, 150) : [];
   const content = [];
   for (const p of (cap.photoPaths || []).slice(0, 20)) { // QC_PHOTOS_V2: AI reads the first 20; every photo is still filed

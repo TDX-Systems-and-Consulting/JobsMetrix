@@ -14772,10 +14772,13 @@ function conLoadJobs() {
   if (!conDb) return;
   coll('jobs').onSnapshot(snap => {
     conJobs = [];
+    const archivedIds = new Set(); // LEADS_CLEAN_V1: Leads takes these off its board
     snap.forEach(doc => {
       const job = { id: doc.id, ...doc.data() };
-      if (!job.archived) conJobs.push(job);
+      if (!job.archived) conJobs.push(job); else archivedIds.add(job.id);
     });
+    window._archivedJobIds = archivedIds;
+    if (typeof klJobsChanged === 'function') klJobsChanged();
     conJobs.sort((a,b) => {
       const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
       const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
@@ -40825,7 +40828,7 @@ async function wnLoadAll() {
     })).catch(() => {})));
   } catch (e) {}
   let leads = [];
-  try { const ls = await coll('leads').get(); ls.forEach(d => leads.push(d.data())); } catch (e) {}
+  try { const ls = await coll('leads').get(); ls.forEach(d => { if (!d.data().dupOf) leads.push(d.data()); }); } catch (e) {}
   const rows = per.flatMap(p => p.rows).concat(billRows);
   const outstanding = per.reduce((s, p) => s + p.outstanding, 0);
   return { rows, leads, outstanding, jobs };
