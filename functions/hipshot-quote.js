@@ -42,7 +42,9 @@ function clean(a) {
   return {
     type: pick(a.type, ['single', 'multi'], 'single'),
     units: n(a.units, 2, 8, 2),
-    sqft: n(a.sqft, 400, 10000, 1400), year: n(a.year, 1800, 2030, 0), stories: n(a.stories, 1, 4, 1),
+    // EXTRA_LIVING_V1 (Travis 12/30/26): sqft is above ground, as typed. The total is worked out in
+    // buildState, never stored here, because saved answers are cleaned and priced again later.
+    sqft: n(a.sqft, 400, 10000, 1400), extraSqft: n(a.extraSqft, 0, 10000, 0), year: n(a.year, 1800, 2030, 0), stories: n(a.stories, 1, 4, 1),
     goal: pick(a.goal, ['flip', 'rental'], 'flip'), finish: pick(a.finish, ['C', 'M', 'H'], 'C'),
     roof: pick(a.roof, ['good', 'replace', 'complex', 'unsure'], 'unsure'),
     hvac: pick(a.hvac, ['new', 'mid', 'old', 'acmissing', 'boiler', 'unsure'], 'unsure'),          // old = over 20 years
@@ -106,7 +108,7 @@ function partialUnitLines(a, sqft) {
 
 // Returns the Hipshot state (same shape the team tool saves), plus why-notes and review flags.
 function buildState(raw) {
-  const a = clean(raw), multi = a.type === 'multi';
+  const a = clean(raw), multi = a.type === 'multi', totalSqft = a.sqft + a.extraSqft;
   const lines = [], why = [], review = [];
   const add = (l, note) => { lines.push(Object.assign({ times: 1, opts: {} }, l)); if (note) why.push(note); };
   // ── Systems: "not sure" is included.
@@ -132,6 +134,7 @@ function buildState(raw) {
   if (a.foundation === 'major') { add(c('Foundation', 10000, 'Exterior', 'foundation repair', 20000)); review.push('Foundation: a professional assessment is recommended'); }
   // ── Exterior
   // Exterior paint: same as interior (Jason) — the whole-house paint formula on the house size.
+  // Above ground only: a finished basement adds no outside walls to paint.
   if (a.extPaint) add(c('Exterior painting', J.paintFloor(a.sqft), 'Exterior', 'exterior painting'));
   if (a.windows) add(c('Windows', PROVISIONAL.windowEach * a.windows, 'Exterior', 'replacement of ' + a.windows + ' window' + (a.windows > 1 ? 's' : '')));
   if (a.yard === 'light') add(c('Yard cleanup', PROVISIONAL.yardLight, 'Exterior', 'yard cleanup'));
@@ -173,7 +176,7 @@ function buildState(raw) {
     basementLines(a, add);
     // Building-wide unknowns live here, once (Jason), not on every unit.
     sections.push({ uid: 'bldg', name: 'Exterior, common areas & building systems', role: 'base', roundTo: 1000, spread: hidden ? 5000 : 0, lines });
-    const per = Math.max(300, Math.round(a.sqft / a.units));
+    const per = Math.max(300, Math.round(totalSqft / a.units));
     for (let i = 0; i < a.units; i++) {
       let cond = a.unitConditions[i] || 'unsure';
       if (cond === 'renovated') continue;
@@ -196,7 +199,7 @@ function buildState(raw) {
     sec.lines = sec.lines.filter(l => l.kind !== 'lighting' && !(l.kind === 'custom' && l.label === 'Lighting'));
     sec.lines.push({ kind: 'lighting', group: b.group || 'Interior', opts: { grade: a.finish }, times: 1 });
   });
-  return { state: { house: { type: a.type, sqft: a.sqft, year: a.year || '', stories: a.stories }, sections: sections.map(({ hidden, ...x }) => x) }, why, review, hidden, answers: a };
+  return { state: { house: { type: a.type, sqft: totalSqft, extraSqft: a.extraSqft, year: a.year || '', stories: a.stories }, sections: sections.map(({ hidden, ...x }) => x) }, why, review, hidden, answers: a };
 }
 
 function quote(raw) {

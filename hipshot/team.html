@@ -71,7 +71,9 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;
         <label class="f">Phone<input id="cPhone" inputmode="tel" autocomplete="off"></label>
         <label class="f">Email<input id="cEmail" inputmode="email" autocomplete="off"></label>
         <label class="f w2">Property address<input id="cAddr" autocomplete="off"></label>
-        <label class="f">House sq ft<input id="sqft" inputmode="numeric" value="1400"></label>
+        <label class="f">Above ground square footage<input id="sqft" inputmode="numeric" value="1400"></label>
+        <label class="f">Extra living area sq ft<input id="extraSqft" inputmode="numeric" placeholder="0"></label>
+        <label class="f">Total sq ft<input id="totalSqft" readonly tabindex="-1" value="1,400"></label>
         <label class="f">Year built<input id="year" inputmode="numeric" placeholder="Optional"></label>
       </div>
       <div class="chips" style="margin-top:8px"><span>Property</span><button id="typeSF" aria-pressed="true">Single-family</button><button id="typeMF" aria-pressed="false">Multifamily</button></div>
@@ -96,7 +98,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px;
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-<script src="jason.js?v=202612281405"></script>
+<script src="jason.js?v=202612301240"></script>
 <script>
 firebase.initializeApp({ apiKey: 'AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ', authDomain: 'kytrac-72d91.firebaseapp.com', projectId: 'kytrac-72d91', storageBucket: 'kytrac-72d91.firebasestorage.app' });
 const db = firebase.firestore(), auth = firebase.auth(), storage = firebase.storage(), CID = 'mtOiSAzppjVbxKdHRJBH';
@@ -110,7 +112,7 @@ const me = () => (auth.currentUser && auth.currentUser.email || '').toLowerCase(
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const msg = t => { $('msg').textContent = t || ''; };
 const newSection = (name, role) => ({ uid: uid(), name, role: role || 'base', spread: '', roundTo: '', lines: [], groupText: {} });
-function blank() { return { leadId: leads.doc().id, existing: false, contact: { name: '', phone: '', email: '', address: '' }, house: { sqft: 1400, year: '', type: 'single' }, notes: '', photos: [], sections: [newSection('Base renovation')], dirty: false }; }
+function blank() { return { leadId: leads.doc().id, existing: false, contact: { name: '', phone: '', email: '', address: '' }, house: { sqft: 1400, extraSqft: 0, year: '', type: 'single' }, notes: '', photos: [], sections: [newSection('Base renovation')], dirty: false }; }
 function saveDraft() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(D)); } catch (_) {} }
 function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (!(d && d.leadId && Array.isArray(d.sections) && d.sections.length)) return null;
   d.house.type = d.house.type || 'single'; d.sections.forEach(x => { x.role = x.role || (x.optional ? 'optional' : 'base'); }); return d; } catch (_) { return null; } }
@@ -134,16 +136,20 @@ async function start() {
 }
 
 // ── Property ─────────────────────────────────────────────────────────
+const sqNum = v => Math.max(0, Math.round(Number(String(v == null ? '' : v).replace(/[^0-9.]/g, ''))) || 0);
+const showTotal = () => { $('totalSqft').value = sqNum(D.house.sqft).toLocaleString(); };
+const setSqft = () => { D.house.extraSqft = sqNum($('extraSqft').value); D.house.sqft = sqNum($('sqft').value) + D.house.extraSqft; showTotal(); };
 function fill() {
   $('cName').value = D.contact.name; $('cPhone').value = D.contact.phone; $('cEmail').value = D.contact.email; $('cAddr').value = D.contact.address;
-  $('sqft').value = D.house.sqft; $('year').value = D.house.year; $('pNotes').value = D.notes; showType();
+  const xs = sqNum(D.house.extraSqft); // EXTRA_LIVING_V1: house.sqft is the total, extraSqft is part of it
+  $('sqft').value = Math.max(0, sqNum(D.house.sqft) - xs); $('extraSqft').value = xs || ''; showTotal(); $('year').value = D.house.year; $('pNotes').value = D.notes; showType();
   $('leadTag').textContent = D.existing ? 'Saved · editing' : 'New';
   renderPhotos('pPhotos', D.photos, 'p'); renderSections(); update(); showTab('new');
 }
 const bind = (id, fn) => $(id).addEventListener('input', () => { fn($(id).value); touch(); update(); });
 bind('cName', v => D.contact.name = v); bind('cPhone', v => D.contact.phone = v); bind('cEmail', v => D.contact.email = v); bind('cAddr', v => D.contact.address = v);
-bind('sqft', v => D.house.sqft = v); bind('year', v => D.house.year = v); bind('pNotes', v => D.notes = v);
-$('sqft').addEventListener('change', () => { renderSections(); update(); });
+bind('sqft', setSqft); bind('extraSqft', setSqft); bind('year', v => D.house.year = v); bind('pNotes', v => D.notes = v);
+['sqft', 'extraSqft'].forEach(id => $(id).addEventListener('change', () => { renderSections(); update(); }));
 const isMulti = () => D.house.type === 'multi';
 function showType() {
   $('typeSF').setAttribute('aria-pressed', !isMulti()); $('typeMF').setAttribute('aria-pressed', isMulti());
@@ -513,7 +519,7 @@ async function openLead(id) {
   const l = s.data(), h = l.hipshot || {};
   const ph = list => (list || []).map(p => isVid(p) ? { url: p.url, path: p.path, type: p.type, name: p.name || '' } : { url: p.url, path: p.path });
   D = { leadId: id, existing: true, contact: { name: l.name || '', phone: l.phone || '', email: l.email || '', address: l.address || '' },
-    house: { sqft: (h.house && h.house.sqft) || 1400, year: (h.house && h.house.year) || '', type: (h.house && h.house.type) || 'single' }, notes: h.notes || '', photos: ph(h.photos), dirty: false,
+    house: { sqft: (h.house && h.house.sqft) || 1400, extraSqft: (h.house && h.house.extraSqft) || 0, year: (h.house && h.house.year) || '', type: (h.house && h.house.type) || 'single' }, notes: h.notes || '', photos: ph(h.photos), dirty: false,
     sections: h.version === 2 && h.sections && h.sections.length ? h.sections.map(x => Object.assign({}, x, { groupText: x.groupText || {}, role: x.role || (x.optional ? 'optional' : 'base'), lines: (x.lines || []).map(li => Object.assign({ amountHigh: '' }, li, { opts: li.opts || {}, photos: ph(li.photos) })) })) : [newSection('Base renovation')] };
   saveDraft(); fill(); msg(l.jobId ? 'This one already has job ' + (l.jobNumber || '') + '. Changes here update the lead only.' : (h.version !== 2 ? 'This lead had no hipshot yet. Build it here and save.' : ''));
   history.replaceState(null, '', '?lead=' + id);

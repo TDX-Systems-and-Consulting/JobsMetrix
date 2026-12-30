@@ -570,3 +570,7 @@ ul.clean li{margin:4px 0}
   .tally{padding:16px 16px 14px}
   .tally-n{font-size:clamp(1.2rem,6.4vw,1.85rem)}
 }
+
+/* EXTRA_LIVING_V1: worked-out total beside the two size boxes */
+.calc{display:block;font-size:1.25rem;font-weight:700;padding:11px 0;font-variant-numeric:tabular-nums}
+.grid3>.q{display:flex;flex-direction:column;justify-content:flex-end}

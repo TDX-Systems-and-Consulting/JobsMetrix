@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&family=Yellowtail&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=20261228">
+<link rel="stylesheet" href="app.css?v=202612301240">
 </head>
 <body id="top">
 <header class="top"><div class="top-in">
@@ -102,7 +102,12 @@
       <label><input type="radio" name="type" value="multi"> 2–8 units</label></div></div>
     <div class="q" id="unitsQ" hidden><label for="units">How many units?</label><input type="number" id="units" min="2" max="8" value="4" inputmode="numeric"></div>
     <div class="grid3">
-      <div class="q"><label for="sqft">Living area (sq ft)</label><input type="number" id="sqft" min="400" max="10000" value="1200" inputmode="numeric"></div>
+      <div class="q"><label for="sqft">Above ground square footage</label><input type="number" id="sqft" min="400" max="10000" value="1200" inputmode="numeric"></div>
+      <div class="q"><label for="extraSqft">Extra living area sq ft</label><input type="number" id="extraSqft" min="0" max="10000" placeholder="0" inputmode="numeric" aria-describedby="extraHelp"></div>
+      <div class="q"><label for="totalSqft">Total sq ft</label><output id="totalSqft" for="sqft extraSqft" class="calc">1,200</output></div>
+    </div>
+    <p class="hint" id="extraHelp">Extra living area is finished space below ground, like a finished basement. Leave it blank if there is none.</p>
+    <div class="grid2">
       <div class="q"><label for="year">Year built</label><input type="number" id="year" min="1800" max="2030" placeholder="e.g. 1955" inputmode="numeric"></div>
       <div class="q"><label for="stories">Stories</label><input type="number" id="stories" min="1" max="4" value="1" inputmode="numeric"></div>
     </div>
@@ -311,16 +316,18 @@ function syncType() {
 }
 document.querySelectorAll('input[name=type]').forEach(r => r.addEventListener('change', syncType));
 $('units').addEventListener('change', unitRows);
+const showTotalSqft = () => { $('totalSqft').textContent = (Math.max(0, Number($('sqft').value) || 0) + Math.max(0, Number($('extraSqft').value) || 0)).toLocaleString(); };
+$('sqft').addEventListener('input', showTotalSqft); $('extraSqft').addEventListener('input', showTotalSqft); showTotalSqft();
 document.querySelectorAll('input[name=kitchen]').forEach(r => r.addEventListener('change', () => { $('kitchenMore').hidden = radio('kitchen') === 'keep'; }));
 document.querySelectorAll('input[name=floorScope]').forEach(r => r.addEventListener('change', () => { $('floorSqftQ').hidden = radio('floorScope') !== 'some'; $('hardwoodRow').hidden = radio('floorScope') !== 'all'; }));
 $('wizBack').onclick = () => { showStep(wizAt - 1); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('wizNext').onclick = () => {
   $('err').textContent = '';
-  if (visibleSteps()[wizAt].dataset.step === 'property' && !(Number($('sqft').value) >= 400)) { $('err').textContent = 'Enter the living area in square feet.'; $('sqft').focus(); return; }
+  if (visibleSteps()[wizAt].dataset.step === 'property' && !(Number($('sqft').value) >= 400)) { $('err').textContent = 'Enter the above ground square footage (400 or more).'; $('sqft').focus(); return; }
   showStep(wizAt + 1); window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 function answers() {
-  return { type: radio('type'), units: $('units').value, sqft: $('sqft').value, year: $('year').value, stories: $('stories').value, goal: radio('goal'), finish: radio('finish'),
+  return { type: radio('type'), units: $('units').value, sqft: $('sqft').value, extraSqft: $('extraSqft').value, year: $('year').value, stories: $('stories').value, goal: radio('goal'), finish: radio('finish'),
     roof: radio('roof'), hvac: radio('hvac'), waterHeater: radio('waterHeater'), panel: radio('panel'), knob: radio('knob'), stack: radio('stack'), lateral: radio('lateral'), foundation: radio('foundation'),
     kitchen: radio('kitchen'), cabinets: $('cabinets').value, counterFt: $('counterFt').value, appliances: radio('appliances') !== 'no', fullBathReno: $('fullBathReno').value, bathUpdate: $('bathUpdate').value, halfBathReno: $('halfBathReno').value, halfBathUpdate: $('halfBathUpdate').value,
     paint: $('paint').checked, extPaint: $('extPaint').checked, floorScope: radio('floorScope'), floorSqft: $('floorSqft').value, hardwood: $('hardwood').checked && radio('floorScope') === 'all', lighting: $('lighting').checked, drywall: radio('drywall'), openWalls: $('openWalls').value, bigOpening: $('bigOpening').checked,
@@ -388,7 +395,7 @@ $('af').addEventListener('submit', async e => {
 });
 $('f').addEventListener('submit', e => {
   e.preventDefault(); $('err').textContent = '';
-  if (!(Number($('sqft').value) >= 400)) { $('err').textContent = 'Enter the living area in square feet.'; $('sqft').focus(); showStep(0); return; }
+  if (!(Number($('sqft').value) >= 400)) { $('err').textContent = 'Enter the above ground square footage (400 or more).'; $('sqft').focus(); showStep(0); return; }
   if (!auth.currentUser) { setMode(false); $('f').hidden = true; $('acct').hidden = false; window.scrollTo({ top: 0 }); return; }
   runQuote();
 });

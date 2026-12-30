@@ -7383,6 +7383,7 @@ exports.hipshotBidRequest = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT
     try {
       const gmail = await getGmailClient(sendAsFor(JTXD_COMPANY_ID));
       const text = [`New bid request from the Hipshot investor calculator.`, ``, `${name} · ${phone} · ${email}`, `Property: ${address || '(not given)'}`,
+        `Size: ${(q.answers.sqft + q.answers.extraSqft).toLocaleString()} sq ft total${q.answers.extraSqft ? ` (${q.answers.sqft.toLocaleString()} above ground + ${q.answers.extraSqft.toLocaleString()} extra living area)` : ''}`,
         `Their range: $${q.low.toLocaleString()} - $${q.high.toLocaleString()}`, contingency ? `Contingency ends: ${contingency}` : '', s(b.status, 40) ? `Status: ${s(b.status, 40)}` : '',
         notes ? `Notes: ${s(b.message, 500)}` : '', ``, `Included because they weren't sure: ${q.why.join('; ') || 'nothing'}`, `Needs your eyes: ${q.review.join('; ') || 'nothing flagged'}`, q.notIncluded.length ? `NOT in their range (you price at walkthrough): ${q.notIncluded.join(', ')}` : '',
         ``, `Open it in Hipshot: https://jobsmetrix.com/hipshot/team.html?lead=${ref.id}`].filter(x => x !== '').join('\n');

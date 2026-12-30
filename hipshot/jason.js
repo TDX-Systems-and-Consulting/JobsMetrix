@@ -132,7 +132,9 @@
     h = h || {};
     const sqft = Math.min(20000, Math.max(300, Math.round(num(h.sqft)) || 1400));
     const year = Math.round(num(h.year));
-    return { sqft, stories: Math.min(4, Math.max(1, Math.round(num(h.stories)) || 1)), year: year >= 1700 && year <= 2100 ? year : null, multi: h.type === 'multi' };
+    // EXTRA_LIVING_V1: sqft is the TOTAL; extraSqft is the part of it that is below ground (finished basement).
+    const extraSqft = Math.min(sqft, Math.max(0, Math.round(num(h.extraSqft)) || 0));
+    return { sqft, extraSqft, stories: Math.min(4, Math.max(1, Math.round(num(h.stories)) || 1)), year: year >= 1700 && year <= 2100 ? year : null, multi: h.type === 'multi' };
   }
 
   // One line: the calc gives a suggestion; Jason's typed amounts win. A line can carry a range:
