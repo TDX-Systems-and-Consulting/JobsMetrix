@@ -24,8 +24,12 @@
   <div class="hero">
     <p class="hip-sign">Hipshot</p>
     <p class="badge"><i></i> St. Louis Hipshot</p>
-    <h1 class="h-big">Know the rehab number <em>before you make the offer.</em></h1>
-    <p class="h-sub">Tap the house to see how a Hipshot builds. Then answer about 20 quick questions on your own property and get a range from the pricing JTXD Contracting's estimator uses on real St. Louis properties.</p>
+    <h1 class="h-big">What will your project <em>cost to renovate?</em></h1>
+    <p class="h-sub">Pick what you're pricing. You'll get a Hipshot range from the pricing JTXD Contracting's estimator uses on real St. Louis properties. Every Hipshot number is a ballpark, not a bid.</p>
+    <div class="pick2" role="group" aria-label="What are you pricing?">
+      <button type="button" class="pick2-c" data-mode="house"><span class="pick2-i" aria-hidden="true">⌂</span><span class="pick2-t">Whole house</span><span class="pick2-s">Flips, rental turnovers and full renovations. Roof, systems, every room.</span></button>
+      <button type="button" class="pick2-c" data-mode="room"><span class="pick2-i" aria-hidden="true">▦</span><span class="pick2-t">Room by room</span><span class="pick2-s">Just a kitchen, a bath or a few rooms. Pick the rooms and the finish level.</span></button>
+    </div>
   </div>
 
   <figure class="walk" aria-label="Example: tap the work this house needs">
@@ -85,11 +89,17 @@
   <div id="qHead">
   <p class="hip-sign hip-sign-sm">Hipshot</p>
   <p class="eyebrow">Hipshot questionnaire</p>
-  <h1>What will this property <em>cost to renovate?</em></h1>
+  <h1>What will this project <em>cost to renovate?</em></h1>
   <p class="lead">Answer a few questions about the property. You'll get a Hipshot renovation range from our St. Louis team's pricing, built to keep you from coming up short. Every Hipshot number is a ballpark estimate, not a bid.</p>
   </div>
 
   <p class="lead" id="boot">Loading…</p>
+  <div id="modePick" hidden>
+    <div class="pick2" role="group" aria-label="What are you pricing?">
+      <button type="button" class="pick2-c" data-mode="house"><span class="pick2-i" aria-hidden="true">⌂</span><span class="pick2-t">Whole house</span><span class="pick2-s">Flips, rental turnovers and full renovations. Roof, systems, every room.</span></button>
+      <button type="button" class="pick2-c" data-mode="room"><span class="pick2-i" aria-hidden="true">▦</span><span class="pick2-t">Room by room</span><span class="pick2-s">Just a kitchen, a bath or a few rooms. Pick the rooms and the finish level.</span></button>
+    </div>
+  </div>
   <form id="f" novalidate hidden>
   <div class="wiz"><span class="wiz-kicker" id="wizKicker">Step 01</span><span class="wiz-count" id="wizCount">1 of 6</span></div>
   <div class="wiz-bar" aria-hidden="true"><span id="wizBar"></span></div>
@@ -365,10 +375,23 @@ async function saveAccount(extra) {
 auth.onAuthStateChanged(async u => {
   $('boot').hidden = true;
   // Show the questions right away; saving the account can take several seconds when the server is waking up.
-  if (u) { $('acct').hidden = true; if ($('result').hidden && $('bid').hidden && $('thanks').hidden) { $('f').hidden = false; showStep(0); } try { await saveAccount(); } catch (_) {} }
+  if (u) { $('acct').hidden = true;
+    // HIPSHOT_MODE_V1: Whole house runs the questionnaire; Room by room opens /hipshot/room/.
+    const mode = hsMode();
+    if (mode === 'room') { location.href = 'room/'; return; }
+    if ($('result').hidden && $('bid').hidden && $('thanks').hidden) { if (mode === 'house') { $('modePick').hidden = true; $('f').hidden = false; showStep(0); } else { $('modePick').hidden = false; $('f').hidden = true; } }
+    try { await saveAccount(); } catch (_) {} }
   else { account = null; showWho(); setMode(false); if (window.HipshotHandoff) HipshotHandoff.clearKytalystHandoff(); $('f').hidden = true; $('result').hidden = true; $('bid').hidden = true; $('thanks').hidden = true; $('acct').hidden = false; }
 });
 $('signOut').onclick = async e => { e.preventDefault(); await auth.signOut(); };
+function hsMode() { try { return sessionStorage.getItem('hsMode') || ''; } catch (_) { return ''; } }
+document.querySelectorAll('.pick2-c').forEach(b => b.addEventListener('click', () => {
+  const m = b.dataset.mode; try { sessionStorage.setItem('hsMode', m); } catch (_) {}
+  document.querySelectorAll('.pick2-c').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === m ? 'true' : 'false'));
+  if (!auth.currentUser) { $('acctHint').textContent = 'Create a free account to start your ' + (m === 'room' ? 'Room by room' : 'Whole house') + ' Hipshot. Your estimates stay saved.'; $('acctCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (m === 'room') { location.href = 'room/'; return; }
+  $('modePick').hidden = true; $('f').hidden = false; showStep(0); window.scrollTo({ top: 0 });
+}));
 function setMode(signIn) {
   signInMode = signIn;
   $('signupOnly').hidden = signIn; $('mktRow').hidden = signIn; $('aForgot').hidden = !signIn; $('passHint').hidden = signIn;
