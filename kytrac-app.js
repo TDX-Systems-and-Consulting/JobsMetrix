@@ -12981,6 +12981,50 @@ async function loadStandardPriceList(btn) {
 }
 window.loadStandardPriceList = loadStandardPriceList;
 
+// CATALOG_SHEET_V1 (Travis 12/31/26): the whole price list as a spreadsheet (CSV), by category.
+// Read only. Costs are the catalog's own base prices, even while a job with its own rates is open.
+// The Home Depot column is left blank to fill in; the link beside it searches homedepot.com for the item.
+async function exportCatalogSheet() {
+  const UNITS = { ea: 'Each', each: 'Each', sf: 'Sq ft', sqft: 'Sq ft', lf: 'Linear ft', hr: 'Hour', hrs: 'Hour', hour: 'Hour', hours: 'Hour', ls: 'Lump sum', sq: 'Square (100 sq ft)', yd: 'Cubic yd', gal: 'Gallon', gallons: 'Gallon', day: 'Day', ton: 'Ton', kit: 'Kit' };
+  const unitName = u => { const s = String(u || 'ea').trim(); return UNITS[s.toLowerCase()] || s; };
+  const rows = [], seen = new Set();
+  const add = (cat, title, unit, cost, type, list) => {
+    title = String(title || '').trim(); if (!title) return;
+    const r = { cat: cat || 'Uncategorized', title, unit: unitName(unit), cost: Math.round((Number(cost) || 0) * 1000) / 1000, type, list };
+    const key = [r.cat, r.title, r.unit, r.cost, r.type].join('|').toLowerCase(); if (seen.has(key)) return;
+    seen.add(key); rows.push(r);
+  };
+  const laborTitle = (name, desc, paired) => { const d = String(desc || '').trim(); return !d || (paired && d === name) ? name + (paired ? ' (install labor)' : '') : d; };
+  const own = typeof isCoreTenant === 'function' && isCoreTenant(); // a licensed company's list is already its own items
+  try {
+    jrUseJob(null, true);
+    Object.keys(CATALOG_DATA).forEach(trade => (CATALOG_DATA[trade] || []).forEach(it => {
+      const name = String(it.name || it.short || '').trim(), m = it.materials, l = it.labor;
+      if (m && m.unitCost != null) add(trade, name, m.unit, m.unitCost, 'Material', own ? 'Your catalog' : 'Standard list');
+      if (l && l.unitCost != null) add(trade, laborTitle(name, l.desc, !!m), l.unit, l.unitCost, 'Labor', own ? 'Your catalog' : 'Standard list');
+    }));
+  } finally { jrUseJob(jrJob(), true); }
+  if (!own) (catalogItems || []).forEach(c => {
+    const cat = c.trade || c.category, type = c.category === 'Materials' ? 'Material' : (c.category || 'Material');
+    add(cat, c.desc, c.unit, c.unitCost, type, 'Added by your team');
+    if (c.labor && Number(c.labor.unitCost) > 0) add(cat, laborTitle(c.desc || '', c.labor.desc, true), c.labor.unit || 'hr', c.labor.unitCost, 'Labor', 'Added by your team');
+  });
+  if (!rows.length) { alert('Your Cost Catalog is empty.'); return; }
+  const rank = t => t === 'Material' ? 0 : 1;
+  rows.sort((a, b) => a.cat.localeCompare(b.cat) || rank(a.type) - rank(b.type) || a.title.localeCompare(b.title));
+  const q = v => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const link = r => r.type === 'Material' && r.unit !== 'Hour' ? 'https://www.google.com/search?q=' + encodeURIComponent('site:homedepot.com ' + r.title.slice(0, 120)) : '';
+  const csv = '\ufeff' + ['Category,Title,Unit,Current Cost,Home Depot,Type,List,Find at Home Depot'].concat(rows.map(r =>
+    [q(r.cat), q(r.title), q(r.unit), r.cost, '', q(r.type), q(r.list), q(link(r))].join(','))).join('\r\n');
+  const d = new Date(), p2 = n => String(n).padStart(2, '0');
+  const name = 'Cost_Catalog_' + d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '.csv';
+  const file = new File([csv], name, { type: 'text/csv' });
+  // On a phone, the share sheet is how a file gets saved or opened in Numbers, Excel or Sheets.
+  if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Cost Catalog' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+window.exportCatalogSheet = exportCatalogSheet;
+
 // From a receipt: find the catalog items on it and save what was really paid.
 function openReceiptPriceUpdate(receiptId) {
   const r = (_rcReceipts || []).find(x => x.id === receiptId) || {};
