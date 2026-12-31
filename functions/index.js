@@ -7341,6 +7341,69 @@ exports.hipshotQuote = functions.runWith({ maxInstances: 5 }).https.onRequest(as
     return res.status(500).json({ error: 'Could not price it right now. Please call us.' });
   }
 });
+// HIPSHOT_ROOM_V1: Room by room Hipshot. Prices on the server so costs never reach the browser.
+const HIPSHOT_ROOM = require('./hipshot-room.js');
+exports.hipshotRoomQuote = functions.runWith({ maxInstances: 5 }).https.onRequest(async (req, res) => {
+  hqCors(req, res); res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') return res.status(204).send('');
+  if (req.method !== 'POST') return res.status(405).send('POST only');
+  const user = await hqUser(req);
+  if (!user || !user.email) return res.status(401).json({ error: 'Create your free account or sign in to see your range.' });
+  const col = admin.firestore().collection('companies').doc(JTXD_COMPANY_ID).collection('hipshotQuotes');
+  try {
+    const ip = hqIpKey(req);
+    const recent = await col.where('ip', '==', ip).get();
+    if (recent.docs.filter(d => (d.data().createdMs || 0) >= Date.now() - 600e3).length >= 40) return res.status(429).json({ error: 'Too many tries. Please call us.' });
+    const q = HIPSHOT_ROOM.quote(req.body || {});
+    if (q.error) return res.status(400).json({ error: q.error });
+    const ref = await col.add({ kind: 'room', ip, uid: user.uid, email: String(user.email).toLowerCase(), createdMs: Date.now(), answers: q.answers, rooms: q.rooms, low: q.low, high: q.high, page: String((req.body || {}).page || '').slice(0, 200) });
+    await hqCustomers().doc(user.uid).set({ uid: user.uid, email: String(user.email).toLowerCase(), lastSeenMs: Date.now(), lastQuoteMs: Date.now(), lastLow: q.low, lastHigh: q.high, quoteCount: admin.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {});
+    return res.status(200).json({ ok: true, quoteId: ref.id, finish: q.finish, rooms: q.rooms, low: q.low, high: q.high });
+  } catch (e) {
+    console.error('hipshotRoomQuote failed:', e.message);
+    return res.status(500).json({ error: 'Could not price it right now. Please call us.' });
+  }
+});
+// Walkthrough request from Room by room: lead with every answer, email to the Hipshot owner.
+async function hipshotRoomLead(req, res, co, qs, qd, b, s, name, phone, email) {
+  const q = HIPSHOT_ROOM.quote(qd.answers);
+  if (q.error) return res.status(400).json({ error: 'Run the estimate first.' });
+  const recent = await co.collection('leads').where('createdMs', '>=', Date.now() - 3600e3).get();
+  if (recent.docs.filter(d => d.data().source === 'Room by room Hipshot').length >= 20) return res.status(429).json({ error: 'Too many requests. Please call us.' });
+  let owner = '';
+  try { const r = await co.collection('settings').doc('notifyRouting').get(); owner = r.exists ? (r.data().hipshot || '') : ''; } catch (e) {}
+  owner = (owner || 'jason@7pillarsgroup.org').toLowerCase();
+  const address = s(b.address, 240), message = s(b.message, 2000);
+  const ct = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' }));
+  const today = `${ct.getFullYear()}-${String(ct.getMonth() + 1).padStart(2, '0')}-${String(ct.getDate()).padStart(2, '0')}`;
+  const money = n => '$' + Number(n).toLocaleString();
+  const label = { cab: 'New cabinets', cabN: 'Cabinets now', ctr: 'New countertops', ctrFt: 'Countertop feet', sink: 'Sink', bs: 'Backsplash', cans: 'Can lights', pend: 'Pendants', pendN: 'How many pendants', under: 'Under-cabinet lights', app: 'New appliances', appG: 'Appliance style', floor: 'Flooring', walls: 'Walls',
+    tub: 'Tub or shower', sw: 'Shower walls', valve: 'Shower valve', door: 'Shower door', frame: 'Glass door style', toilet: 'Toilet', bowl: 'Bowl shape', van: 'Vanity', sinks: 'Vanity sinks', vw: 'Vanity width', vf: 'Vanity faucet', mir: 'Mirror', light: 'Light', fan: 'Exhaust fan' };
+  const roomText = q.rooms.map(r => {
+    const z = q.answers.size[r.room], ans = r.room === 'Kitchen' ? q.answers.a.k : q.answers.a.b;
+    return [`${r.room}: ${money(r.low)} - ${money(r.high)} (${z.L} x ${z.W} ft, ${z.H} ft ceiling)`, `  Includes ${r.includes}.`]
+      .concat(Object.entries(ans).map(([k, v]) => `  ${label[k] || k}: ${v}`)).join('\n');
+  }).join('\n\n');
+  const summary = `Room by room Hipshot (${q.finish} grade): ${money(q.low)} - ${money(q.high)}`;
+  const ref = await co.collection('leads').add({
+    companyId: JTXD_COMPANY_ID, name, phone, email, address, type: 'Room remodel', source: 'Room by room Hipshot',
+    notes: [summary, roomText, message ? 'Their note: ' + message : ''].filter(Boolean).join('\n\n'),
+    stage: 'new', stageChangedAt: Date.now(), owner, nextStep: 'Call to set the walkthrough', nextDue: today, value: 0,
+    hipLow: q.low, hipHigh: q.high, roomHipshot: { finish: q.finish, rooms: q.rooms, answers: q.answers, savedMs: Date.now() },
+    createdMs: Date.now(), createdBy: 'room-hipshot', formPage: s(b.page, 300),
+    activity: [{ type: 'note', note: 'Walkthrough request from Room by room Hipshot: ' + money(q.low) + '-' + money(q.high) + ' (' + q.rooms.map(r => r.room).join(', ') + ')', at: Date.now(), by: 'room-hipshot' }],
+  });
+  await qs.ref.update({ leadId: ref.id });
+  if (qd.uid) await hqCustomers().doc(qd.uid).set(Object.assign({ bidRequested: true, bidLeadId: ref.id }, phone ? { phone } : {}), { merge: true }).catch(() => {});
+  try {
+    const gmail = await getGmailClient(sendAsFor(JTXD_COMPANY_ID));
+    const text = ['New walkthrough request from the Room by room Hipshot.', '', `${name} · ${phone} · ${email}`, `Address: ${address || '(not given)'}`, '', summary, '', roomText, message ? '\nTheir note: ' + message : '', '', 'Find it in JobsMetrix under Leads (source: Room by room Hipshot).'].filter(x => x !== '').join('\n');
+    const raw = buildRawMessage({ to: owner, fromEmail: sendAsFor(JTXD_COMPANY_ID), fromName: 'JobsMetrix Hipshot', replyTo: email || undefined,
+      subject: `Room by room walkthrough request: ${address || name}`, bodyText: text, bodyHtml: '<pre style="font:14px/1.5 -apple-system,Segoe UI,sans-serif;white-space:pre-wrap">' + text.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])) + '</pre>' });
+    await gmail.users.messages.send({ userId: 'me', requestBody: { raw } });
+  } catch (e) { console.warn('hipshotRoomLead email failed:', e.message); }
+  return res.status(200).json({ ok: true });
+}
 exports.hipshotBidRequest = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_KEY'], maxInstances: 5 }).https.onRequest(async (req, res) => {
   hqCors(req, res); res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).send('');
@@ -7355,6 +7418,7 @@ exports.hipshotBidRequest = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT
     if (!qs || !qs.exists) return res.status(400).json({ error: 'Run the estimate first.' });
     const qd = qs.data();
     if (qd.leadId) return res.status(200).json({ ok: true, already: true });
+    if (qd.kind === 'room') return await hipshotRoomLead(req, res, co, qs, qd, b, s, name, phone, email);
     const q = HIPSHOT_QUOTE.quote(qd.answers);
     const hourAgo = Date.now() - 3600e3;
     const recent = await co.collection('leads').where('createdMs', '>=', hourAgo).get();
