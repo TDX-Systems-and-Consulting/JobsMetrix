@@ -17,7 +17,7 @@ const KP = {
   fau: { 'Contractor Grade': 109, 'Design Grade': 219, 'Premium': 349 },
   bs: { 'Contractor Grade': 6, 'Design Grade': 8, 'Premium': 10 },
   pend: { 'Contractor Grade': 40, 'Design Grade': 75, 'Premium': 175 },
-  app: { White: [400, 600, 550, 180], Stainless: [500, 759, 700, 229], 'High-end stainless': [700, 1100, 1000, 400] },
+  app: { 'Black or white': [400, 600, 550, 180], White: [400, 600, 550, 180], Stainless: [500, 759, 700, 229], 'High-end stainless': [700, 1100, 1000, 400] },
 };
 const BP = {
   dry: { std: 0.54, mr: 0.71, sup: 0.07 },
@@ -38,14 +38,14 @@ const BP = {
 // Allowed answers. Anything else is dropped, numbers are clamped.
 const KQ = {
   cab: ['Yes', 'No'], cabN: 'num', ctr: ['Yes', 'No'], ctrFt: 'num', sink: ['Single bowl', 'Double bowl'], bs: ['Yes', 'No'], cans: 'num',
-  pend: ['Yes', 'No'], pendN: 'num', under: ['Yes', 'No'], app: ['Yes', 'No'], appG: ['White', 'Stainless', 'High-end stainless'],
+  pend: ['Yes', 'No'], pendN: 'num', under: ['Yes', 'No'], app: ['Yes', 'No'], appG: ['Black or white', 'White', 'Stainless', 'High-end stainless'],
   floor: ['LVP', 'Tile', 'Keep the existing floor'], walls: ['Patch and paint only', 'Some walls replaced', 'All walls replaced'],
 };
 const BQ = {
-  tub: ['Keep it', 'New tub and shower combo', 'New walk-in shower'], sw: ['Tile', 'One-piece surround'], valve: ['1 handle', '2 handles', '3 handles'],
+  tub: ['Keep it', 'New tub and shower combo', 'New walk-in shower'], sw: ['Tile', 'One-piece surround'], valve: ['Yes', 'No', '1 handle', '2 handles', '3 handles'],
   door: ['Glass door', 'Curtain rod'], frame: ['Framed', 'Frameless'], floor: ['LVP', 'Tile', 'Keep the existing floor'], toilet: ['New', 'Keep'],
   bowl: ['Round', 'Elongated'], van: ['New', 'Keep'], sinks: ['Single sink', 'Double sink'], vw: ['24 in', '30 in', '36 in', '60 in'],
-  vf: ['New', 'Keep'], mir: ['New', 'Keep'], light: ['Vanity bar light', 'Ceiling light'], fan: ['New', 'Keep', 'None'],
+  vf: ['New', 'Keep'], mir: ['New', 'Keep'], light: ['Vanity light', 'Ceiling light', 'Both', 'Keep the existing lights', 'Vanity bar light'], fan: ['New', 'Keep', 'None'],
   walls: ['Patch and paint only', 'Some walls replaced', 'All walls replaced'],
 };
 const NUM_MAX = { cabN: 80, ctrFt: 120, cans: 40, pendN: 12 };
@@ -89,7 +89,7 @@ function bathPrice(a, finish, z) {
   if (newTub) { M(BP.tub[a.tub][g]); Lb(600); }
   if (a.sw === 'Tile') { const q = a.tub === 'New walk-in shower' ? 77 : 60; M(BP.tile[g] * q); Lb(15 * q); }
   else if (a.sw === 'One-piece surround') { M(BP.sur[g]); if (!newTub) Lb(359); }
-  M(79.97); Lb(150);
+  if (a.valve && a.valve !== 'No') { M(79.97); Lb(150); } // HIPSHOT_ROOM_V2: one-handle valve only (code), yes/no
   if (a.door === 'Curtain rod') Lb(59); else if (a.door === 'Glass door') { M(BP.door[g]); Lb(a.frame === 'Frameless' ? 900 : 579); }
   if (a.floor === 'LVP') { M(BP.lvp[LVPG[finish]] * d.floor + 39.98); Lb(5 * d.floor + 35); } else if (a.floor === 'Tile') { M(BP.ftile[g] * d.floor); Lb(15 * d.floor); }
   if (a.toilet === 'New') { M(BP.toilet[g] + 49.42); Lb(100); }
@@ -99,7 +99,9 @@ function bathPrice(a, finish, z) {
   if (nf) M(BP.vf[g]);
   if (nv && nf) { M(57.94); Lb(389); } else if (nv) { Lb(200); M(57.94); Lb(100); } else if (nf) { Lb(100); M(57.94); Lb(100); }
   if (a.mir === 'New') { M(BP.mir[g]); Lb(50); }
-  if (a.light) { M(BP.light[a.light][g]); Lb(59); }
+  const vanL = a.light === 'Vanity light' || a.light === 'Vanity bar light' || a.light === 'Both', ceilL = a.light === 'Ceiling light' || a.light === 'Both';
+  if (vanL) { M(BP.light['Vanity bar light'][g]); Lb(59); }
+  if (ceilL) { M(BP.light['Ceiling light'][g]); Lb(59); }
   if (a.fan === 'New') { M(BP.fan[g]); Lb(59); }
   M(0.75 * d.paint); Lb(3 * d.paint);
   return m * MU.mat + l * MU.lab;
@@ -121,14 +123,14 @@ function bathIncludes(a) {
   const x = [];
   if (a.tub && a.tub !== 'Keep it') x.push(a.tub.toLowerCase());
   if (a.sw) x.push(a.sw.toLowerCase() + ' shower walls');
-  x.push('shower faucet and valve');
+  if (a.valve && a.valve !== 'No') x.push('new shower valve and trim');
   if (a.door) x.push(a.door === 'Glass door' ? (a.frame || '').toLowerCase() + ' glass door' : 'curtain rod');
   if (a.floor && a.floor !== 'Keep the existing floor') x.push(a.floor + ' flooring');
   if (a.toilet === 'New') x.push('toilet');
   if (a.van === 'New') x.push((a.sinks === 'Double sink' ? '60 in' : (a.vw || '')) + ' vanity');
   if (a.vf === 'New') x.push('vanity faucet');
   if (a.mir === 'New') x.push('mirror');
-  if (a.light) x.push(a.light.toLowerCase());
+  if (a.light === 'Both') x.push('vanity light and ceiling light'); else if (a.light === 'Vanity light' || a.light === 'Vanity bar light') x.push('vanity light'); else if (a.light === 'Ceiling light') x.push('ceiling light');
   if (a.fan === 'New') x.push('exhaust fan');
   x.push(a.walls && a.walls !== 'Patch and paint only' ? 'moisture-resistant drywall and paint' : 'patch and paint');
   return x.join(', ').replace(/\s+/g, ' ').trim();

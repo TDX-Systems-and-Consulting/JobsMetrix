@@ -83,13 +83,13 @@ const KQ=[
 ['pendN','How many pendants?','num','',a=>a.pend==='Yes'],
 ['under','Under-cabinet lights?',['Yes','No']],
 ['app','Buy and install new appliances?',['Yes','No']],
-['appG','Appliance style',['White','Stainless','High-end stainless'],'',a=>a.app==='Yes'],
+['appG','Appliance style',['Black or white','Stainless','High-end stainless'],'',a=>a.app==='Yes'],
 ['floor','Flooring',['LVP','Tile','Keep the existing floor']],
 ['walls','Walls',['Patch and paint only','Some walls replaced','All walls replaced']]];
 const BQ=[
 ['tub','Tub or shower',['Keep it','New tub and shower combo','New walk-in shower']],
 ['sw','Shower walls',['Tile','One-piece surround']],
-['valve','Shower faucet and valve',['1 handle','2 handles','3 handles']],
+['valve','New shower valve?',['Yes','No'],'New valves are one handle.'],
 ['door','Shower door',['Glass door','Curtain rod']],
 ['frame','Glass door style',['Framed','Frameless'],'',a=>a.door==='Glass door'],
 ['floor','Flooring',['LVP','Tile','Keep the existing floor']],
@@ -100,7 +100,7 @@ const BQ=[
 ['vw','Vanity width',a=>a.sinks==='Double sink'?['60 in']:['24 in','30 in','36 in'],'',a=>a.van==='New'],
 ['vf','Vanity faucet',['New','Keep']],
 ['mir','Mirror',['New','Keep']],
-['light','Light',['Vanity bar light','Ceiling light']],
+['light','New lights?',['Vanity light','Ceiling light','Both','Keep the existing lights']],
 ['fan','Exhaust fan',['New','Keep','None']],
 ['walls','Walls',['Patch and paint only','Some walls replaced','All walls replaced']]];
 const g=id=>document.getElementById(id),scr=g('screen');
