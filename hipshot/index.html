@@ -103,10 +103,10 @@
     <div class="q" id="unitsQ" hidden><label for="units">How many units?</label><input type="number" id="units" min="2" max="8" value="4" inputmode="numeric"></div>
     <div class="grid3">
       <div class="q"><label for="sqft">Above ground square footage</label><input type="number" id="sqft" min="400" max="10000" value="1200" inputmode="numeric"></div>
-      <div class="q"><label for="extraSqft">Extra living area sq ft</label><input type="number" id="extraSqft" min="0" max="10000" placeholder="0" inputmode="numeric" aria-describedby="extraHelp"></div>
+      <div class="q"><label for="extraSqft">Finished basement sq ft <span class="sub">(finished today)</span></label><input type="number" id="extraSqft" min="0" max="10000" placeholder="0" inputmode="numeric" aria-describedby="extraHelp"></div>
       <div class="q"><label for="totalSqft">Total sq ft</label><output id="totalSqft" for="sqft extraSqft" class="calc">1,200</output></div>
     </div>
-    <p class="hint" id="extraHelp">Extra living area is finished space below ground, like a finished basement. Leave it blank if there is none.</p>
+    <p class="hint" id="extraHelp">Only count basement space that is <b>already finished</b> today (walls, flooring, heat). Leave it blank if the basement is unfinished or there is no basement. To finish a basement, use the Basement questions in step 4.</p>
     <div class="grid2">
       <div class="q"><label for="year">Year built</label><input type="number" id="year" min="1800" max="2030" placeholder="e.g. 1955" inputmode="numeric"></div>
       <div class="q"><label for="stories">Stories</label><input type="number" id="stories" min="1" max="4" value="1" inputmode="numeric"></div>
@@ -189,10 +189,11 @@
       <div class="q"><label for="windows">Windows to replace</label><input type="number" id="windows" min="0" max="60" value="0" inputmode="numeric"></div>
       <div class="q"><span class="lbl">Yard cleanup</span><div class="opts"><label><input type="radio" name="yard" value="none" checked> None</label><label><input type="radio" name="yard" value="light"> Some</label><label><input type="radio" name="yard" value="heavy"> A lot</label></div></div>
     </div>
-    <div class="q"><label for="basement">Paint the basement?</label><select id="basement"><option value="none">No</option><option value="paint">Walls and floor</option><option value="ceiling">Walls, floor and ceiling</option></select></div>
+    <h3 style="margin:14px 0 4px">Basement</h3>
+    <div class="q"><label for="basement">Paint the basement? <span class="sub">(bare concrete walls and floor of an unfinished basement)</span></label><select id="basement"><option value="none">No painting</option><option value="paint">Paint the walls and floor</option><option value="ceiling">Paint the walls, floor and ceiling</option></select></div>
     <div class="q"><span class="lbl">Anything else it needs? <span class="sub">— we price these at the walkthrough</span></span><div class="opts" id="npOpts">
       <label><input type="checkbox" value="siding"> Siding</label><label><input type="checkbox" value="gutters"> Gutters</label><label><input type="checkbox" value="concrete"> Concrete</label>
-      <label><input type="checkbox" value="basementFinish"> Finish the basement</label><label><input type="checkbox" value="deck"> Deck or porch</label><label><input type="checkbox" value="fence"> Fence</label>
+      <label><input type="checkbox" value="basementFinish"> Finish an unfinished basement (framing, drywall, flooring)</label><label><input type="checkbox" value="deck"> Deck or porch</label><label><input type="checkbox" value="fence"> Fence</label>
       <label><input type="checkbox" value="refinish"> Refinish hardwood</label><label><input type="checkbox" value="extraRoom"> Finish an extra room (office, attic)</label><label><input type="checkbox" value="other"> Something else</label></div></div>
     <label class="check"><input type="checkbox" id="smells"> Smells (pets, smoke, mold), soft floors or water stains</label>
     <label class="check"><input type="checkbox" id="trashed"> Full of trash or belongings</label>
