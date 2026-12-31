@@ -278,8 +278,11 @@ function klDueChip(l) {
   const d = new Date(l.nextDue + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   return `<span style="font-size:.72rem;color:${c};font-weight:700">${l.nextDue < t ? 'Overdue · ' : l.nextDue === t ? 'Today · ' : ''}${d}</span>`;
 }
+// LEADS_MOBILE_SCROLL_V1 (12/31/26): draggable cards swallow touch scrolling on phones, so only
+// mouse devices get drag-and-drop. On a phone, change the stage inside the lead.
+function klCanDrag() { try { return window.matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return true; } }
 function klCard(l) {
-  return `<div draggable="true" ondragstart="klDragStart(event,'${l.id}')" onclick="klOpenLead('${l.id}')"
+  return `<div ${klCanDrag() ? `draggable="true" ondragstart="klDragStart(event,'${l.id}')"` : ''} onclick="klOpenLead('${l.id}')"
     style="background:var(--card-bg, rgba(8,18,36,.8));border:1px solid rgba(110,145,210,.18);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer">
     <div style="display:flex;justify-content:space-between;gap:6px">
       <div style="font-weight:700;font-size:.86rem;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(l.name || '(no name)')}</div>
@@ -337,7 +340,7 @@ function klPipelineHtml() {
   return tiles + `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
       <button class="btn" onclick="klToggleLater()">${_klLater ? '← Back to open sales' : 'Closed and later (' + laterN + ')'}</button>${drop ? '<span style="font-size:.76rem;color:var(--muted)">Drag here:</span>' + drop : ''}</div>
     <div style="font-size:.78rem;color:var(--muted);margin-bottom:8px">${_klLater ? 'Finished and parked leads from the last 90 days. Jobs with the deposit paid are on the Jobs board. Their follow-ups keep running.' : 'Open sales only. When the deposit is paid, the card leaves and the job is in Operations on the Jobs board. Drag a card to change its stage. Hipshots count at their high number until there\'s an estimate.'}</div>
-    <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:10px">${cols}</div>`;
+    <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain">${cols}</div>`;
 }
 function klToggleLater() { _klLater = !_klLater; klRender(); }
 window.klToggleLater = klToggleLater;
