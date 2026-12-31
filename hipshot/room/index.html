@@ -48,7 +48,7 @@ textarea:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 #boot{color:var(--mut)}
 </style></head>
 <body><main>
-<div class="topbar"><a href="../" id="toHouse">← Hipshot home</a><span><span id="who"></span> · <a href="#" id="signOut">Sign out</a></span></div>
+<div class="topbar"><span></span><span><span id="who"></span> · <a href="#" id="signOut">Sign out</a></span></div>
 <div class="top"><p class="sign">Hipshot</p><p class="eye">Room by room</p></div>
 <h1>What will these rooms <em>cost to renovate?</em></h1>
 <p class="lead">Pick the rooms you're remodeling and the finish level, answer a few questions, and get a Hipshot range for each room.</p>
@@ -150,9 +150,8 @@ g('next').addEventListener('click',async()=>{const L=steps(),cur=L[S.step];let m
  catch(err){nb.disabled=false;nb.textContent=txt;g('err').textContent=err.message;return}
  nb.disabled=false;S.step++;render();scrollTo({top:0})});
 g('back').addEventListener('click',()=>{if(S.step){S.step--;render()}});
-g('toHouse').addEventListener('click',()=>{try{sessionStorage.removeItem('hsMode')}catch(_){}});
 g('signOut').addEventListener('click',async e=>{e.preventDefault();await auth.signOut()});
-auth.onAuthStateChanged(u=>{if(!u){try{sessionStorage.setItem('hsMode','room')}catch(_){}location.replace('../');return}
+auth.onAuthStateChanged(u=>{if(!u){location.replace('/hipshot/retail');return}
  g('who').textContent=u.email||'';g('boot').hidden=true;g('app').hidden=false;render()});
 }
 </script></body></html>

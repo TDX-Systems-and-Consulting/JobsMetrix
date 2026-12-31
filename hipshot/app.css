@@ -588,3 +588,4 @@ ul.clean li{margin:4px 0}
 #modePick{margin:8px 0 24px}
 .qh-title{font-family:var(--serif);font-weight:500;font-size:clamp(2rem,4.4vw,3.2rem);line-height:1.08;margin:0 0 10px;color:#fff}
 .qh-title em{font-style:italic;color:var(--orange)}
+.walk[hidden]{display:none}

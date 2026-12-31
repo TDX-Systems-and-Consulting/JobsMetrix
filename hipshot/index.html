@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&family=Yellowtail&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=202612311400">
+<link rel="stylesheet" href="/hipshot/app.css?v=202612311600">
 </head>
 <body id="top">
 <header class="top"><div class="top-in">
@@ -25,18 +25,14 @@
     <p class="hip-sign hip-sign-sm">Hipshot</p>
     <p class="eyebrow">St. Louis Hipshot</p>
     <h1 class="qh-title">What will your project <em>cost to renovate?</em></h1>
-    <p class="h-sub">Pick what you're pricing. You'll get a Hipshot range from the pricing JTXD Contracting's estimator uses on real St. Louis properties. Every Hipshot number is a ballpark, not a bid.</p>
-    <div class="pick2" role="group" aria-label="What are you pricing?">
-      <button type="button" class="pick2-c" data-mode="house"><span class="pick2-i" aria-hidden="true">⌂</span><span class="pick2-t">Whole house</span><span class="pick2-s">Flips, rental turnovers and full renovations. Roof, systems, every room.</span></button>
-      <button type="button" class="pick2-c" data-mode="room"><span class="pick2-i" aria-hidden="true">▦</span><span class="pick2-t">Room by room</span><span class="pick2-s">Just a kitchen, a bath or a few rooms. Pick the rooms and the finish level.</span></button>
-    </div>
+    <p class="h-sub" id="heroSub">Answer a few questions about the property. You'll get a Hipshot range from the pricing JTXD Contracting's estimator uses on real St. Louis properties. Every Hipshot number is a ballpark, not a bid.</p>
   </div>
 
-  <figure class="walk" aria-label="Example: tap the work this house needs">
+  <figure class="walk" id="walkFig" aria-label="Example: tap the work this house needs">
     <div class="showcase">
       <div class="bp-label"><span>Example St. Louis brick home</span><span>HS / 01</span></div>
       <div id="house" class="house-stage">
-        <img class="house-photo" src="stl-brick-home.jpg" width="1152" height="864" alt="Twilight photograph of a St. Louis brick home used for the example Hipshot">
+        <img class="house-photo" src="/hipshot/stl-brick-home.jpg" width="1152" height="864" alt="Twilight photograph of a St. Louis brick home used for the example Hipshot">
         <button type="button" class="pt hotspot" data-p="roof" style="left:49%;top:18%" aria-pressed="false"><span>Roof</span></button>
         <button type="button" class="pt hotspot" data-p="win" style="left:38.5%;top:37%" aria-pressed="false"><span>Windows</span></button>
         <button type="button" class="pt hotspot" data-p="bath" style="left:67.5%;top:36.5%" aria-pressed="false"><span>Bath</span></button>
@@ -95,10 +91,6 @@
 
   <p class="lead" id="boot">Loading…</p>
   <div id="modePick" hidden>
-    <div class="pick2" role="group" aria-label="What are you pricing?">
-      <button type="button" class="pick2-c" data-mode="house"><span class="pick2-i" aria-hidden="true">⌂</span><span class="pick2-t">Whole house</span><span class="pick2-s">Flips, rental turnovers and full renovations. Roof, systems, every room.</span></button>
-      <button type="button" class="pick2-c" data-mode="room"><span class="pick2-i" aria-hidden="true">▦</span><span class="pick2-t">Room by room</span><span class="pick2-s">Just a kitchen, a bath or a few rooms. Pick the rooms and the finish level.</span></button>
-    </div>
   </div>
   <form id="f" novalidate hidden>
   <div class="wiz"><span class="wiz-kicker" id="wizKicker">Step 01</span><span class="wiz-count" id="wizCount">1 of 6</span></div>
@@ -279,7 +271,7 @@
   <div class="card" id="thanks" hidden><h2>Thanks, we've got it.</h2><p>Our team will reach out to set a walkthrough. Need us sooner? Call <a href="tel:3143297259">314-329-7259</a>.</p></div>
 </div>
 <footer class="built">Hipshot is built by <strong>JTXD Systems &amp; Consulting</strong> · <a href="https://jtxdgroup.com">jtxdgroup.com</a></footer>
-<script src="app.js"></script>
+<script src="/hipshot/app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script>
@@ -377,21 +369,21 @@ auth.onAuthStateChanged(async u => {
   // Show the questions right away; saving the account can take several seconds when the server is waking up.
   if (u) { $('acct').hidden = true;
     // HIPSHOT_MODE_V1: Whole house runs the questionnaire; Room by room opens /hipshot/room/.
-    const mode = hsMode();
-    if (mode === 'room') { location.href = 'room/'; return; }
-    if ($('result').hidden && $('bid').hidden && $('thanks').hidden) { if (mode === 'house') { $('modePick').hidden = true; $('f').hidden = false; showStep(0); } else { $('modePick').hidden = false; $('f').hidden = true; } }
+    if (hsMode() === 'room') { location.replace('/hipshot/retail/rooms/'); return; }
+    if ($('result').hidden && $('bid').hidden && $('thanks').hidden) { $('modePick').hidden = true; $('f').hidden = false; showStep(0); }
     try { await saveAccount(); } catch (_) {} }
   else { account = null; showWho(); setMode(false); if (window.HipshotHandoff) HipshotHandoff.clearKytalystHandoff(); $('f').hidden = true; $('result').hidden = true; $('bid').hidden = true; $('thanks').hidden = true; $('acct').hidden = false; }
 });
 $('signOut').onclick = async e => { e.preventDefault(); await auth.signOut(); };
-function hsMode() { try { return sessionStorage.getItem('hsMode') || ''; } catch (_) { return ''; } }
-document.querySelectorAll('.pick2-c').forEach(b => b.addEventListener('click', () => {
-  const m = b.dataset.mode; try { sessionStorage.setItem('hsMode', m); } catch (_) {}
-  document.querySelectorAll('.pick2-c').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === m ? 'true' : 'false'));
-  if (!auth.currentUser) { $('acctHint').textContent = 'Create a free account to start your ' + (m === 'room' ? 'Room by room' : 'Whole house') + ' Hipshot. Your estimates stay saved.'; $('acctCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-  if (m === 'room') { location.href = 'room/'; return; }
-  $('modePick').hidden = true; $('f').hidden = false; showStep(0); window.scrollTo({ top: 0 });
-}));
+// HIPSHOT_SPLIT_V1 (Travis 12/31): two links instead of one page with two buttons.
+// /hipshot/investor = the original whole-house Hipshot; /hipshot/retail = Room by room.
+function hsMode() { return /^\/hipshot\/retail/.test(location.pathname) ? 'room' : 'house'; }
+if (hsMode() === 'room') {
+  document.title = 'Room by room Hipshot · JTXD Contracting';
+  const sub = $('heroSub'); if (sub) sub.textContent = "Pick the rooms you're remodeling and the finish level, answer a few questions, and get a Hipshot range for each room. Every Hipshot number is a ballpark, not a bid.";
+  const fig = $('walkFig'); if (fig) fig.hidden = true;
+  const mk = document.querySelector('#mktRow span'); if (mk) mk.textContent = 'Email me remodeling tips and offers from JTXD Contracting. Unsubscribe anytime.';
+}
 function setMode(signIn) {
   signInMode = signIn;
   $('signupOnly').hidden = signIn; $('mktRow').hidden = signIn; $('aForgot').hidden = !signIn; $('passHint').hidden = signIn;

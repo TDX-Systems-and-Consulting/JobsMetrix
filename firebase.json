@@ -3,7 +3,10 @@
     "rules": "firestore.rules"
   },
   "storage": [
-    { "bucket": "kytrac-72d91.firebasestorage.app", "rules": "storage.rules" }
+    {
+      "bucket": "kytrac-72d91.firebasestorage.app",
+      "rules": "storage.rules"
+    }
   ],
   "hosting": {
     "public": ".",
@@ -69,18 +72,64 @@
     "redirects": [
       {
         "source": "/budget",
-        "destination": "/hipshot/",
+        "destination": "/hipshot/investor",
         "type": 302
       },
       {
-        "source": "/hipshot/investor",
-        "destination": "/hipshot/",
+        "source": "/hipshot",
+        "destination": "/hipshot/investor",
+        "type": 302
+      },
+      {
+        "source": "/hipshot/",
+        "destination": "/hipshot/investor",
+        "type": 302
+      },
+      {
+        "source": "/hipshot/index.html",
+        "destination": "/hipshot/investor",
         "type": 302
       },
       {
         "source": "/hipshot/investor.html",
-        "destination": "/hipshot/",
+        "destination": "/hipshot/investor",
         "type": 301
+      },
+      {
+        "source": "/hipshot/room",
+        "destination": "/hipshot/retail",
+        "type": 302
+      },
+      {
+        "source": "/hipshot/room/",
+        "destination": "/hipshot/retail",
+        "type": 302
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/hipshot/retail/rooms",
+        "destination": "/hipshot/room/index.html"
+      },
+      {
+        "source": "/hipshot/retail/rooms/**",
+        "destination": "/hipshot/room/index.html"
+      },
+      {
+        "source": "/hipshot/investor",
+        "destination": "/hipshot/index.html"
+      },
+      {
+        "source": "/hipshot/investor/**",
+        "destination": "/hipshot/index.html"
+      },
+      {
+        "source": "/hipshot/retail",
+        "destination": "/hipshot/index.html"
+      },
+      {
+        "source": "/hipshot/retail/**",
+        "destination": "/hipshot/index.html"
       }
     ]
   },
