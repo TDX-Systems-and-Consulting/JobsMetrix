@@ -1573,7 +1573,7 @@ async function jrAfterTypeChange(before, type) {
   await ref.update({ laborRate: to });
   if (typeof syncJobEstimateCost === 'function') syncJobEstimateCost(before.id);
 }
-// Runs once for JTXD, the first time an owner opens the app after job rates went in: saves the new 18% / 17%
+// Runs once for JTXD, the first time an owner opens the app after job rates went in: saves the new 18% / 15% (MARKUP_18_15_V1, Travis 12/31)
 // in Settings and fills in the change order total on jobs that already had approved ones.
 let _jrFirstRunOn = false;
 async function jrFirstRun() {
@@ -1587,7 +1587,7 @@ async function jrFirstRun() {
       const t = Math.round(cos.docs.map(d => d.data()).filter(c => ['Customer Approved', 'Approved', 'Invoiced', 'Paid'].includes(c.status)).reduce((x, c) => x + (Number(c.amount) || 0), 0) * 100) / 100;
       if (t) await coll('jobs').doc(j.id).update({ coApprovedTotal: t });
     }
-    const v = { defaultMaterialsMarkup: 18, defaultLaborMarkup: 17, jobRatesV1: true };
+    const v = { defaultMaterialsMarkup: 18, defaultLaborMarkup: 15, jobRatesV1: true };
     await coll('settings').doc('company').set(v, { merge: true }); Object.assign(companyProfile, v);
   } catch (e) { console.warn('job rates first run', e.message); _jrFirstRunOn = false; }
 }
@@ -30620,8 +30620,8 @@ function getDefaultMarkupForCostType(costType, companyDefault) {
   // JOB_RATES_V1: inside a job, that job's own markups win. JTXD jobs made before job rates keep 20% / 17%.
   const jr = companyDefault ? null : jrJob();
   if (jr && isJTXDCompany()) return jrMarkup(jr, costType);
-  const materialsRate = companyProfile.defaultMaterialsMarkup !== undefined ? companyProfile.defaultMaterialsMarkup : 20;
-  const laborRate = companyProfile.defaultLaborMarkup !== undefined ? companyProfile.defaultLaborMarkup : 17;
+  const materialsRate = companyProfile.defaultMaterialsMarkup !== undefined ? companyProfile.defaultMaterialsMarkup : 18;
+  const laborRate = companyProfile.defaultLaborMarkup !== undefined ? companyProfile.defaultLaborMarkup : 15; // MARKUP_18_15_V1
   return MATERIALS_RATE_COST_TYPES.has(costType) ? materialsRate : laborRate;
 }
 function onEstItemCostTypeChange() {

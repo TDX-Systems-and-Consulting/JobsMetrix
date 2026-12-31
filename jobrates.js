@@ -1,6 +1,6 @@
 /* JOB_RATES_V1 (Travis 12/30/26): the job type sets the labor rate.
    Residential Remodel = $125 per labor hour; Investor Flip, Investor Rental and Repair/Service = $100.
-   The crew is paid $60 an hour either way. New jobs: 18% markup on materials and subs, 17% on labor.
+   The crew is paid $60 an hour either way. New jobs: 18% markup on materials and subs, 15% on labor (Travis 12/31/26; was 17%).
    A new JTXD job carries its own numbers (laborRate, matMarkup, labMarkup), so later changes never
    move an existing estimate. A job without them (made before this) keeps the old $100, 20% and 17%.
    Prices in the catalog are written for $100 an hour. Opening a job switches every price list to that
@@ -22,7 +22,7 @@
   function jrStamp(type, profile) {
     // Until the new markups are saved in Settings (jobRatesV1), a saved 20% is the old standard, not a choice.
     const p = profile && profile.jobRatesV1 ? profile : {}, m = (v, d) => (v === undefined || v === null || v === '' || !isFinite(v)) ? d : Number(v);
-    return { laborRate: TYPES[type] || BASE, matMarkup: m(p.defaultMaterialsMarkup, 18), labMarkup: m(p.defaultLaborMarkup, 17) };
+    return { laborRate: TYPES[type] || BASE, matMarkup: m(p.defaultMaterialsMarkup, 18), labMarkup: m(p.defaultLaborMarkup, 15) };
   }
   // A lead's customer type, as a job type.
   function jrTypeFromLead(l) {
