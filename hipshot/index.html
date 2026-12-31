@@ -240,12 +240,12 @@
     <div class="box rev" id="npBox" hidden><b>Not included</b><ul class="clean" id="np"></ul><div style="margin-top:6px">We'll price these at the walkthrough. Add room for them in your budget.</div></div>
     <div class="box rev" id="revBox" hidden><b>Worth checking before you buy</b><ul class="clean" id="rev"></ul></div>
     <p class="fine">This is a preliminary ballpark, not a bid or a guaranteed price. The final number comes after an on-site walkthrough, confirmed scope and your selections.</p>
-    <div class="result-actions"><button class="ghost" id="edit">Change answers</button><button class="primary" id="bidBtn">Get a real bid</button></div>
+    <div class="result-actions"><button class="ghost" id="edit">Change answers</button><button class="primary" id="bidBtn">Request a walkthrough</button></div>
   </div>
 
   <div class="card" id="bid" hidden>
     <p class="eyebrow">Walkthrough request</p>
-    <h2>Get a real bid</h2>
+    <h2>Request a walkthrough</h2>
     <p class="hint">We'll call to set a walkthrough. If you're making an offer, ask for an inspection contingency (10 days is a good target) so you have our numbers before your deadline.</p>
     <form id="bf" novalidate>
       <input class="hp" type="text" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -261,7 +261,7 @@
       </div>
       <div class="q"><label for="bMsg">Anything else? <span class="sub">(optional)</span></label><textarea id="bMsg" placeholder="Photo or video links, what the owner told you, your timeline"></textarea></div>
       <p class="fine" style="margin-top:0">We use your contact information only to reach you about this property. We don't sell or share it.</p>
-      <button type="submit" class="primary" id="bGo">Send my bid request</button>
+      <button type="submit" class="primary" id="bGo">Send my walkthrough request</button>
       <div class="err" id="bErr" role="alert"></div>
     </form>
   </div>
@@ -446,7 +446,7 @@ $('bf').addEventListener('submit', async e => {
     if (!r.ok || !d.ok) throw new Error(d.error || 'Could not send it. Please call us.');
     $('bid').hidden = true; $('thanks').hidden = false; $('bidBtn').disabled = true; $('thanks').scrollIntoView({ behavior: 'smooth' });
   } catch (err) { $('bErr').textContent = err.message; }
-  $('bGo').disabled = false; $('bGo').textContent = 'Send my bid request';
+  $('bGo').disabled = false; $('bGo').textContent = 'Send my walkthrough request';
 });
 syncType();
 showStep(0);
