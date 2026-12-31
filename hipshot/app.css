@@ -577,3 +577,14 @@ ul.clean li{margin:4px 0}
 /* Finish levels: home value under each name */
 .tiers small{display:block;font-size:.82rem;font-weight:400;color:var(--muted);margin-top:3px}
 @media(max-width:640px){.tiers label{width:100%}}
+
+/* HIPSHOT_MODE_V1: Whole house / Room by room picker */
+.pick2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0 6px}
+.pick2-c{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:20px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;font:inherit}
+.pick2-c:hover,.pick2-c[aria-pressed="true"]{border-color:var(--orange);background:rgba(255,138,31,.08)}
+.pick2-i{font-size:1.6rem;color:var(--orange);line-height:1}
+.pick2-t{font-size:1.15rem;font-weight:700}
+.pick2-s{font-size:.9rem;opacity:.8;line-height:1.5}
+#modePick{margin:8px 0 24px}
+.qh-title{font-family:var(--serif);font-weight:500;font-size:clamp(2rem,4.4vw,3.2rem);line-height:1.08;margin:0 0 10px;color:#fff}
+.qh-title em{font-style:italic;color:var(--orange)}

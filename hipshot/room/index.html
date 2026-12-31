@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room by room Hipshot · JTXD Contracting</title>
+<meta name="description" content="Get a Hipshot range for your kitchen or bathroom remodel. Pick your rooms and finish level and answer a few questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&family=Yellowtail&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0c18;--card:#12142a;--line:rgba(255,255,255,.14);--ink:#f3f1ec;--mut:#b4b1c6;--or:#ff8a1f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{max-width:820px;margin:0 auto;padding:28px 18px 60px}
+.top{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.sign{font-family:Yellowtail,cursive;color:var(--or);font-size:clamp(2.4rem,5vw,3.4rem);line-height:1;margin:0;text-shadow:0 0 18px rgba(255,138,31,.55);transform:rotate(-4deg)}
+.eye{display:inline-flex;align-items:center;gap:.7rem;margin:0 0 .5rem;font-size:.72rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--or)}.eye::before{content:"";width:2rem;height:1.5px;background:currentColor}
+h1{font-family:"Playfair Display",Georgia,serif;font-weight:500;font-size:clamp(2rem,5vw,2.9rem);line-height:1.08;margin:.2rem 0 .5rem}
+h1 em{color:var(--or)}
+.lead{color:var(--mut);margin:0 0 18px}
+.sample{font-size:13px;color:var(--mut);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin-bottom:18px}
+.prog{display:flex;justify-content:space-between;font-size:13px;color:var(--or);font-weight:700}
+.bar{height:4px;background:rgba(255,255,255,.1);border-radius:2px;margin:6px 0 16px}.bar i{display:block;height:4px;background:var(--or);border-radius:2px;width:20%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.q{font-weight:600;margin:16px 0 6px}.q:first-child{margin-top:0}
+.hint{font-size:14px;color:var(--mut);margin:0 0 8px}
+.op{display:inline-block;margin:0 8px 8px 0;padding:10px 15px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.op:hover{border-color:rgba(255,138,31,.6)}
+.op.on{border-color:var(--or);background:rgba(255,138,31,.14)}
+.op.dim{opacity:.45}
+.op:focus-visible,input:focus-visible,.nav button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+input{background:#0b0d1d;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;width:120px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.err{color:#ff8f8f;font-size:14px;min-height:22px;margin-top:10px}
+.nav{display:flex;gap:10px;margin-top:8px}
+.nav button{min-height:48px;border-radius:999px;font:inherit;font-weight:700;cursor:pointer}
+#back{background:transparent;color:var(--ink);border:1px solid var(--line);padding:0 22px}
+#next{flex:1;background:var(--or);color:#1a0d00;border:0;letter-spacing:.08em;text-transform:uppercase;font-size:14px}
+.room{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;background:rgba(255,255,255,.03)}
+.room .t{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:600}
+.room .r{color:var(--or)}
+.tot{display:flex;justify-content:space-between;font-weight:700;font-size:18px;border-color:var(--or)}
+.fine{font-size:13px;color:var(--mut)}
+.topbar{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mut);margin-bottom:10px}.topbar a{color:var(--mut)}
+.form label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}.form input,.form textarea{width:100%}
+textarea{background:#0b0d1d;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;min-height:90px}
+textarea:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.hp{position:absolute;left:-9999px}
+.done{font-size:18px;font-weight:600}
+#boot{color:var(--mut)}
+</style></head>
+<body><main>
+<div class="topbar"><a href="../" id="toHouse">← Hipshot home</a><span><span id="who"></span> · <a href="#" id="signOut">Sign out</a></span></div>
+<div class="top"><p class="sign">Hipshot</p><p class="eye">Room by room</p></div>
+<h1>What will these rooms <em>cost to renovate?</em></h1>
+<p class="lead">Pick the rooms you're remodeling and the finish level, answer a few questions, and get a Hipshot range for each room.</p>
+<p id="boot">Loading…</p>
+<div id="app" hidden>
+<div class="prog"><span id="kick">Step 01</span><span id="cnt">1 of 4</span></div>
+<div class="bar"><i id="bar"></i></div>
+<div class="card" id="screen"></div>
+<div class="err" id="err" aria-live="polite"></div>
+<div class="nav" id="nav"><button id="back" type="button">Back</button><button id="next" type="button">Continue</button></div>
+</div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script>
+{
+firebase.initializeApp({ apiKey: 'AIzaSyDoFC2N0rrgwO-vY8SCPb3J-jKgSLYn5BQ', authDomain: 'kytrac-72d91.firebaseapp.com', projectId: 'kytrac-72d91' });
+const auth=firebase.auth(),API='https://us-central1-kytrac-72d91.cloudfunctions.net/';
+const authed=async()=>({'Content-Type':'application/json',Authorization:'Bearer '+await auth.currentUser.getIdToken()});
+const S={step:0,rooms:[],finish:'',size:{},a:{k:{},b:{}},quote:null,sent:false,form:{}};
+const steps=()=>['rooms','size',...S.rooms.map(r=>r==='Kitchen'?'k':'b'),'result','ask'];
+const ROOMS=['Kitchen','Full bath','Half bath','Bedroom','Living room','Basement'],LIVE=['Kitchen','Full bath'];
+const KQ=[
+['cab','New cabinets?',['Yes','No']],
+['cabN','How many cabinets are in the kitchen now?','num','Count each door box, upper and lower.',a=>a.cab==='Yes'],
+['ctr','New countertops?',['Yes','No']],
+['ctrFt','About how many feet of countertop?','num','Measure along the front edge.',a=>a.ctr==='Yes'],
+['sink','Sink',['Single bowl','Double bowl'],'Design and High-end include an undermount sink.',a=>a.ctr==='Yes'&&S.finish==='Contractor'],
+['bs','New backsplash?',['Yes','No']],
+['cans','How many recessed (can) lights?','num','Enter 0 for none.'],
+['pend','Pendant lights over an island?',['Yes','No']],
+['pendN','How many pendants?','num','',a=>a.pend==='Yes'],
+['under','Under-cabinet lights?',['Yes','No']],
+['app','Buy and install new appliances?',['Yes','No']],
+['appG','Appliance style',['White','Stainless','High-end stainless'],'',a=>a.app==='Yes'],
+['floor','Flooring',['LVP','Tile','Keep the existing floor']],
+['walls','Walls',['Patch and paint only','Some walls replaced','All walls replaced']]];
+const BQ=[
+['tub','Tub or shower',['Keep it','New tub and shower combo','New walk-in shower']],
+['sw','Shower walls',['Tile','One-piece surround']],
+['valve','Shower faucet and valve',['1 handle','2 handles','3 handles']],
+['door','Shower door',['Glass door','Curtain rod']],
+['frame','Glass door style',['Framed','Frameless'],'',a=>a.door==='Glass door'],
+['floor','Flooring',['LVP','Tile','Keep the existing floor']],
+['toilet','Toilet',['New','Keep']],
+['bowl','Bowl shape',['Round','Elongated'],'',a=>a.toilet==='New'],
+['van','Vanity',['New','Keep']],
+['sinks','Vanity sinks',['Single sink','Double sink'],'',a=>a.van==='New'],
+['vw','Vanity width',a=>a.sinks==='Double sink'?['60 in']:['24 in','30 in','36 in'],'',a=>a.van==='New'],
+['vf','Vanity faucet',['New','Keep']],
+['mir','Mirror',['New','Keep']],
+['light','Light',['Vanity bar light','Ceiling light']],
+['fan','Exhaust fan',['New','Keep','None']],
+['walls','Walls',['Patch and paint only','Some walls replaced','All walls replaced']]];
+const g=id=>document.getElementById(id),scr=g('screen');
+const mk=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x};
+const btn=(label,data,on,dim)=>{const b=mk('button','op'+(on?' on':'')+(dim?' dim':''),label);b.type='button';b.setAttribute('aria-pressed',on?'true':'false');Object.assign(b.dataset,data);return b};
+const fmt=(lo,hi)=>'$'+lo.toLocaleString()+' – $'+hi.toLocaleString();
+function addQs(list,ns){const a=S.a[ns];for(const q of list){if(q[4]&&!q[4](a))continue;const o=typeof q[2]==='function'?q[2](a):q[2];scr.append(mk('p','q',q[1]));if(q[3])scr.append(mk('p','hint',q[3]));
+ if(o==='num'){const i=mk('input');i.type='number';i.min='0';i.step='1';i.inputMode='numeric';i.setAttribute('aria-label',q[1]);i.value=a[q[0]]??'';i.dataset.k=q[0];i.dataset.ns=ns;scr.append(i)}
+ else{const d=mk('div');o.forEach(v=>d.append(btn(v,{k:q[0],ns,v},a[q[0]]===v)));scr.append(d)}}}
+function field(label,id,type,val,auto){const w=mk('div');const l=mk('label',null,label);l.htmlFor=id;const i=type==='textarea'?mk('textarea'):mk('input');if(type!=='textarea')i.type=type;i.id=id;i.value=val||'';if(auto)i.autocomplete=auto;i.dataset.f=id;w.append(l,i);return w}
+function render(){const L=steps(),cur=L[S.step],n=S.rooms.length?L.length-1:4,shown=Math.min(S.step+1,n);
+ g('kick').textContent='Step '+String(shown).padStart(2,'0');g('cnt').textContent=shown+' of '+n;g('bar').style.width=(shown/n*100)+'%';
+ g('back').style.visibility=S.step&&!S.sent?'visible':'hidden';g('nav').hidden=S.sent;
+ g('next').textContent=cur==='result'?'Request a walkthrough':cur==='ask'?'Send my walkthrough request':S.step===L.length-3?'See my range':'Continue';
+ g('err').textContent='';scr.textContent='';
+ if(cur==='rooms'){scr.append(mk('p','q','Which rooms are you remodeling?'),mk('p','hint','Pick any. Kitchen and Full bath are ready now; more rooms are coming soon.'));const d=mk('div');ROOMS.forEach(r=>d.append(btn(r,{room:r},S.rooms.includes(r),!LIVE.includes(r))));scr.append(d);
+  scr.append(mk('p','q','Finish level'),mk('p','hint','Contractor is basic and durable, Design is a step up, High-end is premium materials.'));const f=mk('div');['Contractor','Design','High-end'].forEach(v=>f.append(btn(v,{fin:v},S.finish===v)));scr.append(f)}
+ if(cur==='size'){for(const r of S.rooms){const z=S.size[r]||(S.size[r]={H:8});scr.append(mk('p','q',r+' size'));const row=mk('div','row');for(const [d,l] of [['L','Length (ft)'],['W','Width (ft)'],['H','Ceiling (ft)']]){const w=mk('div'),lb=mk('label',null,l),i=mk('input'),id='s'+r.replace(/\W/g,'')+d;lb.htmlFor=id;i.id=id;i.type='number';i.min='1';i.step='1';i.inputMode='numeric';i.value=z[d]||'';i.dataset.sz=r;i.dataset.d=d;w.append(lb,i);row.append(w)}scr.append(row)}}
+ if(cur==='k'){scr.append(mk('p','hint','Kitchen · '+S.finish+' grade'));addQs(KQ,'k')}
+ if(cur==='b'){scr.append(mk('p','hint','Full bath · '+S.finish+' grade'));addQs(BQ,'b')}
+ if(cur==='result'&&S.quote){for(const r of S.quote.rooms){const c=mk('div','room'),t=mk('div','t');t.append(mk('span',null,r.room+' · '+S.quote.finish+' grade · '+r.sqft+' sq ft'),mk('span','r',fmt(r.low,r.high)));c.append(t,mk('p','hint','Includes '+r.includes+'.'));scr.append(c)}
+  if(S.quote.rooms.length>1){const tot=mk('div','room tot');tot.append(mk('span',null,'Total'),mk('span','r',fmt(S.quote.low,S.quote.high)));scr.append(tot)}
+  scr.append(mk('p','fine','This is a Hipshot range, not a bid. A full walkthrough is needed for a full estimate.'))}
+ if(cur==='ask'){if(S.sent){scr.append(mk('p','done','Thanks! Your walkthrough request is in.'),mk('p','hint','Our team will call you to set up a time. Your range: '+fmt(S.quote.low,S.quote.high)+'.'));return}
+  const u=auth.currentUser||{},F=S.form,w=mk('div','form');w.append(mk('p','q','Request a walkthrough'),mk('p','hint','We will call to set a time to see the rooms and give you a full estimate.'),
+  field('Your name','fName','text',F.fName??(u.displayName||''),'name'),field('Phone','fPhone','tel',F.fPhone,'tel'),field('Email','fEmail','email',F.fEmail??(u.email||''),'email'),field('Address of the home','fAddr','text',F.fAddr,'street-address'),field('Anything we should know? (optional)','fMsg','textarea',F.fMsg));
+  const hp=mk('input','hp');hp.id='website';hp.tabIndex=-1;hp.autocomplete='off';hp.setAttribute('aria-hidden','true');w.append(hp);scr.append(w)}}
+scr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.room){if(!LIVE.includes(d.room)){g('err').textContent=d.room+' is coming soon. Kitchen and Full bath are ready now.';return}S.rooms=S.rooms.includes(d.room)?S.rooms.filter(x=>x!==d.room):[...S.rooms,d.room];render();return}
+ if(d.fin){S.finish=d.fin;render();return}
+ if(d.k){S.a[d.ns][d.k]=d.v;render()}});
+scr.addEventListener('input',e=>{const t=e.target;g('err').textContent='';if(t.dataset.f){S.form[t.dataset.f]=t.value;return}const v=t.value===''?'':Math.round(+t.value);if(t.dataset.sz)S.size[t.dataset.sz][t.dataset.d]=v;else if(t.dataset.k)S.a[t.dataset.ns][t.dataset.k]=v});
+const missing=(list,ns)=>list.find(q=>(!q[4]||q[4](S.a[ns]))&&(S.a[ns][q[0]]===undefined||S.a[ns][q[0]]===''));
+async function getQuote(){const r=await fetch(API+'hipshotRoomQuote',{method:'POST',headers:await authed(),body:JSON.stringify({rooms:S.rooms,finish:S.finish,size:S.size,a:S.a,page:location.pathname})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Could not price it right now. Please call us.');S.quote=d}
+async function send(){const F=S.form;if(!(F.fName||'').trim()||(!(F.fPhone||'').trim()&&!(F.fEmail||'').trim()))throw new Error('Add your name and a phone or email.');
+ const r=await fetch(API+'hipshotBidRequest',{method:'POST',headers:await authed(),body:JSON.stringify({quoteId:S.quote.quoteId,name:F.fName,phone:F.fPhone,email:F.fEmail,address:F.fAddr,message:F.fMsg,website:(g('website')||{}).value||'',page:location.pathname})});
+ const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Could not send it. Please call us.');S.sent=true}
+g('next').addEventListener('click',async()=>{const L=steps(),cur=L[S.step];let m;
+ if(cur==='rooms'&&!S.rooms.length){g('err').textContent='Pick at least one room.';return}
+ if(cur==='rooms'&&!S.finish){g('err').textContent='Pick a finish level.';return}
+ if(cur==='size'){const bad=S.rooms.find(r=>!(S.size[r]&&S.size[r].L&&S.size[r].W));if(bad){g('err').textContent='Enter the length and width for the '+bad.toLowerCase()+'.';return}}
+ if(cur==='k'&&(m=missing(KQ,'k'))){g('err').textContent='Answer: '+m[1];return}
+ if(cur==='b'&&(m=missing(BQ,'b'))){g('err').textContent='Answer: '+m[1];return}
+ const nb=g('next'),txt=nb.textContent;
+ try{if(L[S.step+1]==='result'){nb.disabled=true;nb.textContent='Pricing…';await getQuote()}
+  if(cur==='ask'){nb.disabled=true;nb.textContent='Sending…';await send();render();scrollTo({top:0});nb.disabled=false;return}}
+ catch(err){nb.disabled=false;nb.textContent=txt;g('err').textContent=err.message;return}
+ nb.disabled=false;S.step++;render();scrollTo({top:0})});
+g('back').addEventListener('click',()=>{if(S.step){S.step--;render()}});
+g('toHouse').addEventListener('click',()=>{try{sessionStorage.removeItem('hsMode')}catch(_){}});
+g('signOut').addEventListener('click',async e=>{e.preventDefault();await auth.signOut()});
+auth.onAuthStateChanged(u=>{if(!u){try{sessionStorage.setItem('hsMode','room')}catch(_){}location.replace('../');return}
+ g('who').textContent=u.email||'';g('boot').hidden=true;g('app').hidden=false;render()});
+}
+</script></body></html>
