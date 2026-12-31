@@ -36394,6 +36394,9 @@ function bqComputePricing(ctx) {
     const sqft = ctx.drywall_sqft || 0;
     if (rate !== undefined && sqft > 0) push('Drywall', `Materials (${key}) x ${sqft} sqft`, rate * sqft);
     if (sqft > 0) push('Drywall', `Standard supplies x ${sqft} sqft`, BQ_PRICE.drywall.supplies * sqft);
+    // GUIDED_DRYWALL_LABOR_V1 (Travis 12/31/26): kitchen and bath drywall had materials only; add the same
+    // per-sqft labor the room walkthroughs use (RQ_PRICE.drywall.fullInstall.labor).
+    if (sqft > 0) push('Drywall', `Labor x ${sqft} sqft`, RQ_PRICE.drywall.fullInstall.labor * sqft);
   }
 
   // Wall Tile -- now multiplies by real captured sqft
@@ -37904,6 +37907,9 @@ function kqComputePricing(ctx) {
     const sqft = ctx.drywall_sqft || 0;
     if (rate !== undefined && sqft > 0) push('Drywall', `Materials (${key}) x ${sqft} sqft`, rate * sqft);
     if (sqft > 0) push('Drywall', `Standard supplies x ${sqft} sqft`, BQ_PRICE.drywall.supplies * sqft);
+    // GUIDED_DRYWALL_LABOR_V1 (Travis 12/31/26): kitchen and bath drywall had materials only; add the same
+    // per-sqft labor the room walkthroughs use (RQ_PRICE.drywall.fullInstall.labor).
+    if (sqft > 0) push('Drywall', `Labor x ${sqft} sqft`, RQ_PRICE.drywall.fullInstall.labor * sqft);
   }
 
   // Paint (reference data, shared with Bathroom -- see PAINT_PRICE)
