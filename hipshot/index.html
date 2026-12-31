@@ -380,6 +380,7 @@ $('signOut').onclick = async e => { e.preventDefault(); await auth.signOut(); };
 function hsMode() { return /^\/hipshot\/retail/.test(location.pathname) ? 'room' : 'house'; }
 if (hsMode() === 'room') {
   document.title = 'Room by room Hipshot · JTXD Contracting';
+  const ht = document.querySelector('#acct .qh-title'); if (ht) ht.innerHTML = 'What will your room <em>cost?</em>';
   const sub = $('heroSub'); if (sub) sub.textContent = "Pick the rooms you're remodeling and the finish level, answer a few questions, and get a Hipshot range for each room. Every Hipshot number is a ballpark, not a bid.";
   const fig = $('walkFig'); if (fig) fig.hidden = true;
   const mk = document.querySelector('#mktRow span'); if (mk) mk.textContent = 'Email me remodeling tips and offers from JTXD Contracting. Unsubscribe anytime.';
