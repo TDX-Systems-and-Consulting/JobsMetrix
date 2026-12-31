@@ -36394,9 +36394,9 @@ function bqComputePricing(ctx) {
     const sqft = ctx.drywall_sqft || 0;
     if (rate !== undefined && sqft > 0) push('Drywall', `Materials (${key}) x ${sqft} sqft`, rate * sqft);
     if (sqft > 0) push('Drywall', `Standard supplies x ${sqft} sqft`, BQ_PRICE.drywall.supplies * sqft);
-    // GUIDED_DRYWALL_LABOR_V1 (Travis 12/31/26): kitchen and bath drywall had materials only; add the same
-    // per-sqft labor the room walkthroughs use (RQ_PRICE.drywall.fullInstall.labor).
-    if (sqft > 0) push('Drywall', `Labor x ${sqft} sqft`, RQ_PRICE.drywall.fullInstall.labor * sqft);
+    // GUIDED_DRYWALL_LABOR_V2 (Travis 12/31/26): drywall is $6.50/sqft for materials AND labor together;
+    // labor is whatever is left after the board and supplies.
+    if (sqft > 0) push('Drywall', `Labor x ${sqft} sqft`, Math.max(0, 6.50 - (rate || 0) - BQ_PRICE.drywall.supplies) * sqft);
   }
 
   // Wall Tile -- now multiplies by real captured sqft
@@ -37733,7 +37733,9 @@ window.rqCommit = rqCommit;
 const KQ_PRICE = {
   cabinets: {
     materials: { 'Contractor Grade': 120, 'Design Grade': 170, 'Premium': 280 }, // per LF
-    labor: 83 // per LF, flat all grades
+    labor: 83, // per LF, flat all grades (legacy, only for estimates saved with linear feet)
+    // GUIDED_CABINET_COUNT_V1 (Travis 12/31/26): JTXD prices cabinets per cabinet, never per foot.
+    perCabinet: { materials: { 'Contractor Grade': 400, 'Design Grade': 550, 'Premium': 1000 }, labor: 200 }
   },
   countertop: {
     'Contractor Grade': 59, 'Design Grade': 97, 'Premium': 189 // per sqft, all-in materials+labor
@@ -37766,7 +37768,7 @@ const KQ_PRICE = {
 const KITCHEN_GUIDED_FLOW = [
   { id:'cabinets', label:'Cabinets', questions:[
       { key:'grade', label:'What grade level for the cabinets?', options:GRADE_OPTIONS, isGrade:true },
-      { key:'lf', label:'How many linear feet of cabinets?', type:'number', placeholder:'e.g. 30', skipIf: ctx => ctx.cabinets_grade === 'No Preference', skipValue:0 }
+      { key:'count', label:'How many cabinets? (count each door box, upper and lower)', type:'number', placeholder:'e.g. 14', skipIf: ctx => ctx.cabinets_grade === 'No Preference', skipValue:0 }
   ]},
   { id:'countertop', label:'Countertop', questions:[
       { key:'grade', label:'What grade level for the countertop?', options:GRADE_OPTIONS, isGrade:true, shareKey:'countertopGrade' },
@@ -37814,8 +37816,11 @@ function kqComputePricing(ctx) {
 
   // Cabinets
   if (ctx.cabinets_grade && ctx.cabinets_grade !== 'No Preference') {
-    const lf = ctx.cabinets_lf || 0;
-    if (lf > 0) {
+    const n = ctx.cabinets_count || 0, lf = ctx.cabinets_lf || 0;
+    if (n > 0) {
+      push('Cabinets', `Materials (${ctx.cabinets_grade}) x ${n} cabinets`, KQ_PRICE.cabinets.perCabinet.materials[ctx.cabinets_grade] * n);
+      push('Cabinets', `Labor x ${n} cabinets`, KQ_PRICE.cabinets.perCabinet.labor * n);
+    } else if (lf > 0) { // older estimates answered in linear feet
       push('Cabinets', `Materials (${ctx.cabinets_grade}) x ${lf} LF`, KQ_PRICE.cabinets.materials[ctx.cabinets_grade] * lf);
       push('Cabinets', `Labor x ${lf} LF`, KQ_PRICE.cabinets.labor * lf);
     }
@@ -37907,9 +37912,9 @@ function kqComputePricing(ctx) {
     const sqft = ctx.drywall_sqft || 0;
     if (rate !== undefined && sqft > 0) push('Drywall', `Materials (${key}) x ${sqft} sqft`, rate * sqft);
     if (sqft > 0) push('Drywall', `Standard supplies x ${sqft} sqft`, BQ_PRICE.drywall.supplies * sqft);
-    // GUIDED_DRYWALL_LABOR_V1 (Travis 12/31/26): kitchen and bath drywall had materials only; add the same
-    // per-sqft labor the room walkthroughs use (RQ_PRICE.drywall.fullInstall.labor).
-    if (sqft > 0) push('Drywall', `Labor x ${sqft} sqft`, RQ_PRICE.drywall.fullInstall.labor * sqft);
+    // GUIDED_DRYWALL_LABOR_V2 (Travis 12/31/26): drywall is $6.50/sqft for materials AND labor together;
+    // labor is whatever is left after the board and supplies.
+    if (sqft > 0) push('Drywall', `Labor x ${sqft} sqft`, Math.max(0, 6.50 - (rate || 0) - BQ_PRICE.drywall.supplies) * sqft);
   }
 
   // Paint (reference data, shared with Bathroom -- see PAINT_PRICE)
