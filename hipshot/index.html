@@ -182,8 +182,21 @@
     <label class="check"><input type="checkbox" id="doorsMulti"> Replace the doors in the units</label>
   </div>
 
+  <div class="card step" data-step="basement" hidden>
+    <h2>4. Basement</h2>
+    <div class="q"><span class="lbl">Does the house have a basement?</span><div class="opts" role="radiogroup">
+      <label><input type="radio" name="hasBasement" value="none"> No basement</label>
+      <label><input type="radio" name="hasBasement" value="unfinished" checked> Yes, unfinished</label>
+      <label><input type="radio" name="hasBasement" value="partly"> Yes, partly finished</label>
+      <label><input type="radio" name="hasBasement" value="finished"> Yes, finished</label></div></div>
+    <div id="basementQs">
+      <p class="hint">If part of it is already finished, enter that square footage in step 1 under "Finished basement sq ft."</p>
+      <div class="q"><label for="basement">Paint the basement? <span class="sub">(bare concrete walls and floor of an unfinished basement)</span></label><select id="basement"><option value="none">No painting</option><option value="paint">Paint the walls and floor</option><option value="ceiling">Paint the walls, floor and ceiling</option></select></div>
+      <label class="check"><input type="checkbox" id="basementFinishQ"> Finish the unfinished part of the basement <span class="sub">(framing, drywall, flooring, lights; priced at the walkthrough)</span></label>
+    </div>
+
   <div class="card step" data-step="outside" hidden>
-    <h2>4. Outside and anything hidden</h2>
+    <h2>5. Outside and anything hidden</h2>
     <div class="grid2">
       <label class="check" style="grid-column:1/-1"><input type="checkbox" id="extPaint"> Paint the exterior</label>
       <div class="q"><label for="windows">Windows to replace</label><input type="number" id="windows" min="0" max="60" value="0" inputmode="numeric"></div>
@@ -197,18 +210,6 @@
     <label class="check"><input type="checkbox" id="trashed"> Full of trash or belongings</label>
   </div>
 
-  <div class="card step" data-step="basement" hidden>
-    <h2>5. Basement</h2>
-    <div class="q"><span class="lbl">Does the house have a basement?</span><div class="opts" role="radiogroup">
-      <label><input type="radio" name="hasBasement" value="none"> No basement</label>
-      <label><input type="radio" name="hasBasement" value="unfinished" checked> Yes, unfinished</label>
-      <label><input type="radio" name="hasBasement" value="partly"> Yes, partly finished</label>
-      <label><input type="radio" name="hasBasement" value="finished"> Yes, finished</label></div></div>
-    <div id="basementQs">
-      <p class="hint">If part of it is already finished, enter that square footage in step 1 under "Finished basement sq ft."</p>
-      <div class="q"><label for="basement">Paint the basement? <span class="sub">(bare concrete walls and floor of an unfinished basement)</span></label><select id="basement"><option value="none">No painting</option><option value="paint">Paint the walls and floor</option><option value="ceiling">Paint the walls, floor and ceiling</option></select></div>
-      <label class="check"><input type="checkbox" id="basementFinishQ"> Finish the unfinished part of the basement <span class="sub">(framing, drywall, flooring, lights; priced at the walkthrough)</span></label>
-    </div>
   </div>
 
   <div class="wiz-nav">
