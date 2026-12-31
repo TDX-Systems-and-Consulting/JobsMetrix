@@ -7244,7 +7244,7 @@ exports.hipshotPrices = functions.runWith({ timeoutSeconds: 120, memory: '512MB'
 // Every quote is kept in companies/{JTXD}/hipshotQuotes; a bid request becomes a lead that opens in
 // the team Hipshot, and the salesperson gets an email right away.
 const HIPSHOT_QUOTE = require('./hipshot-quote.js');
-const HQ_ORIGINS = ['https://jobsmetrix.com', 'https://www.jobsmetrix.com', 'https://kytalyst.com', 'https://www.kytalyst.com', 'https://kytrac-72d91.web.app'];
+const HQ_ORIGINS = ['https://jobsmetrix.com', 'https://www.jobsmetrix.com', 'https://jtxdgroup.com', 'https://www.jtxdgroup.com', 'https://kytalyst.com', 'https://www.kytalyst.com', 'https://kytrac-72d91.web.app'];
 function hqCors(req, res) {
   const o = req.get('origin') || '';
   if (HQ_ORIGINS.includes(o) || HIPSHOT_TEST_ORIGIN.test(o)) res.set('Access-Control-Allow-Origin', o);
