@@ -183,20 +183,32 @@
   </div>
 
   <div class="card step" data-step="outside" hidden>
-    <h2>4. Outside, basement and anything hidden</h2>
+    <h2>4. Outside and anything hidden</h2>
     <div class="grid2">
       <label class="check" style="grid-column:1/-1"><input type="checkbox" id="extPaint"> Paint the exterior</label>
       <div class="q"><label for="windows">Windows to replace</label><input type="number" id="windows" min="0" max="60" value="0" inputmode="numeric"></div>
       <div class="q"><span class="lbl">Yard cleanup</span><div class="opts"><label><input type="radio" name="yard" value="none" checked> None</label><label><input type="radio" name="yard" value="light"> Some</label><label><input type="radio" name="yard" value="heavy"> A lot</label></div></div>
     </div>
-    <h3 style="margin:14px 0 4px">Basement</h3>
-    <div class="q"><label for="basement">Paint the basement? <span class="sub">(bare concrete walls and floor of an unfinished basement)</span></label><select id="basement"><option value="none">No painting</option><option value="paint">Paint the walls and floor</option><option value="ceiling">Paint the walls, floor and ceiling</option></select></div>
     <div class="q"><span class="lbl">Anything else it needs? <span class="sub">— we price these at the walkthrough</span></span><div class="opts" id="npOpts">
       <label><input type="checkbox" value="siding"> Siding</label><label><input type="checkbox" value="gutters"> Gutters</label><label><input type="checkbox" value="concrete"> Concrete</label>
-      <label><input type="checkbox" value="basementFinish"> Finish an unfinished basement (framing, drywall, flooring)</label><label><input type="checkbox" value="deck"> Deck or porch</label><label><input type="checkbox" value="fence"> Fence</label>
+      <label><input type="checkbox" value="deck"> Deck or porch</label><label><input type="checkbox" value="fence"> Fence</label>
       <label><input type="checkbox" value="refinish"> Refinish hardwood</label><label><input type="checkbox" value="extraRoom"> Finish an extra room (office, attic)</label><label><input type="checkbox" value="other"> Something else</label></div></div>
     <label class="check"><input type="checkbox" id="smells"> Smells (pets, smoke, mold), soft floors or water stains</label>
     <label class="check"><input type="checkbox" id="trashed"> Full of trash or belongings</label>
+  </div>
+
+  <div class="card step" data-step="basement" hidden>
+    <h2>5. Basement</h2>
+    <div class="q"><span class="lbl">Does the house have a basement?</span><div class="opts" role="radiogroup">
+      <label><input type="radio" name="hasBasement" value="none"> No basement</label>
+      <label><input type="radio" name="hasBasement" value="unfinished" checked> Yes, unfinished</label>
+      <label><input type="radio" name="hasBasement" value="partly"> Yes, partly finished</label>
+      <label><input type="radio" name="hasBasement" value="finished"> Yes, finished</label></div></div>
+    <div id="basementQs">
+      <p class="hint">If part of it is already finished, enter that square footage in step 1 under "Finished basement sq ft."</p>
+      <div class="q"><label for="basement">Paint the basement? <span class="sub">(bare concrete walls and floor of an unfinished basement)</span></label><select id="basement"><option value="none">No painting</option><option value="paint">Paint the walls and floor</option><option value="ceiling">Paint the walls, floor and ceiling</option></select></div>
+      <label class="check"><input type="checkbox" id="basementFinishQ"> Finish the unfinished part of the basement <span class="sub">(framing, drywall, flooring, lights; priced at the walkthrough)</span></label>
+    </div>
   </div>
 
   <div class="wiz-nav">
@@ -334,7 +346,7 @@ function answers() {
     paint: $('paint').checked, extPaint: $('extPaint').checked, floorScope: radio('floorScope'), floorSqft: $('floorSqft').value, hardwood: $('hardwood').checked && radio('floorScope') === 'all', lighting: $('lighting').checked, drywall: radio('drywall'), openWalls: $('openWalls').value, bigOpening: $('bigOpening').checked,
     doors: radio('type') === 'multi' ? $('doorsMulti').checked : $('doors').checked,
     windows: $('windows').value, yard: radio('yard'), smells: $('smells').checked, trashed: $('trashed').checked,
-    unitConditions: [...document.querySelectorAll('.ucond')].map(s => s.value), notPriced: [...document.querySelectorAll('#npOpts input:checked')].map(x => x.value), stairwells: $('stairwells').value, stairDamage: $('stairDamage').checked, basement: $('basement').value };
+    unitConditions: [...document.querySelectorAll('.ucond')].map(s => s.value), notPriced: [...document.querySelectorAll('#npOpts input:checked')].map(x => x.value).concat($('basementFinishQ').checked && radio('hasBasement') !== 'none' ? ['basementFinish'] : []), stairwells: $('stairwells').value, stairDamage: $('stairDamage').checked, basement: radio('hasBasement') === 'none' ? 'none' : $('basement').value, hasBasement: radio('hasBasement') };
 }
 const authed = async () => ({ 'Content-Type': 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken() });
 function showWho() {
@@ -437,6 +449,11 @@ $('bf').addEventListener('submit', async e => {
 });
 syncType();
 showStep(0);
+</script>
+<script>
+// BASEMENT_SECTION_V1: hide the basement questions when there is no basement
+(function(){ const t=()=>{ const r=document.querySelector('input[name="hasBasement"]:checked'); const q=document.getElementById('basementQs'); if(q) q.hidden = !!(r && r.value==='none'); };
+  document.querySelectorAll('input[name="hasBasement"]').forEach(x=>x.addEventListener('change',t)); t(); })();
 </script>
 </body>
 </html>
