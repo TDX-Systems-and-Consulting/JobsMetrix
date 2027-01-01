@@ -179,6 +179,7 @@ const GUIDED_LABOR_RULES = [
   [/Lighting/, /Labor/, ['Labor to install Vanity light']],
   [/Smoke Detector/, /Labor/, ['Labor to install Smoke detector']],
   [/Closet/, /Build Out/i, ['Labor to build out Closet']],
+  [/Cabinets/, /cabinets\s*$/, ['Labor to install Cabinet']], // GUIDED_PACKAGES_V2: counted cabinets = $200 each
   [/Cabinets/, /Labor/, ['Labor to install Cabinets (per LF)']],
   [/Sink/, /Labor/, ['Labor to install Kitchen sink']],
   [/Appliance/, /Dishwasher/, ['Labor to install Dishwasher']],
@@ -36259,7 +36260,11 @@ const BATHROOM_GUIDED_FLOW = [
   { id:'exhaustFan', label:'Exhaust Fan', questions:[
       { key:'needed', label:'Does this bathroom need an exhaust fan?', options:['Yes','No (not applicable)'], shareKey:'fanNeeded' },
       { key:'grade', label:'What grade level?', options:GRADE_OPTIONS, isGrade:true, skipIf: ctx => ctx.fanNeeded === 'No (not applicable)', skipValue:'N/A' }
-  ], note:'Fan Only dropped from standard options -- Fan+Light Combo only now, manual add if a fan-only unit is requested. CFM tiers removed -- pricing does not vary by CFM.' }
+  ], note:'Fan Only dropped from standard options -- Fan+Light Combo only now, manual add if a fan-only unit is requested. CFM tiers removed -- pricing does not vary by CFM.' },
+  // GUIDED_PACKAGES_V2 (Travis 12/31/26): towel bar / TP holder / towel ring was missed on past bath estimates
+  { id:'bathHardware', label:'Towel Bar & Hardware', questions:[
+      { key:'needed', label:'New towel bar, toilet paper holder and towel ring?', options:['Yes','No (keep current)'] }
+  ]}
 ];
 
 let _bqRoom = null, _bqCatIdx = 0, _bqQIdx = 0, _bqCtx = {}, _bqHistory = [], _bqNoPrefCategory = false;
@@ -36530,6 +36535,12 @@ function bqComputePricing(ctx) {
   if (ctx.exhaustFan_needed === 'Yes' && ctx.exhaustFan_grade && ctx.exhaustFan_grade !== 'No Preference') {
     push('Exhaust Fan', `Fan+Light Combo (${ctx.exhaustFan_grade})`, BQ_PRICE.exhaustFan.fixture[ctx.exhaustFan_grade]);
     push('Exhaust Fan', 'Labor -- Standard Install', BQ_PRICE.exhaustFan.labor);
+  }
+
+  // Bath hardware set (same prices as the Bath Hardware Set linear item)
+  if (ctx.bathHardware_needed === 'Yes') {
+    push('Bath Hardware', 'Set (towel bar, TP holder, towel ring)', 59.98);
+    push('Bath Hardware', 'Labor -- Standard Install', 100);
   }
 
   // Paint (reference data, shared with Kitchen -- see PAINT_PRICE)
@@ -36875,7 +36886,7 @@ function rwCommon(where, opts) {
     { id: 'hvac', label: 'HVAC', gate: `Any registers, ductwork or thermostat in the ${where}?`, steps: [
       q('floorReg', 'Floor registers?', 'How many floor registers?', c => [M('Floor Register', c.floorRegQ), L('Labor to install Floor register', c.floorRegQ)]),
       q('wallReg', 'Wall / ceiling registers or return grilles?', 'How many?', c => [M('Register 2-Way Wall/Ceiling Register', c.wallRegQ), L('Labor to Install Wall register', c.wallRegQ)]),
-      q('duct', 'Duct run extended or moved?', 'How many linear feet of duct?', c => [M('Round Metal Duct Pipe', Math.ceil(c.ductQ / 5)), A('Duct install labor (confirm)', 0, 'Labor')]),
+      q('duct', 'Duct run extended or moved?', 'How many linear feet of duct?', c => [M('Round Metal Duct Pipe', Math.ceil(c.ductQ / 5)), A(`Duct install labor x ${Math.ceil(c.ductQ / 5)} pipes`, 100 * Math.ceil(c.ductQ / 5), 'Labor')]),
       q('thermo', 'Thermostat?', null, c => [M('Programmable Thermostat', 1), L('Labor to install Programmable Thermostat', 1)])
     ]},
     { id: 'insulation', label: 'Insulation', gate: `Any insulation in the ${where}?`, steps: [
@@ -36906,12 +36917,12 @@ function rwCommon(where, opts) {
     ]},
     { id: 'doors', label: 'Doors', gate: `Any interior doors or door hardware in the ${where}?`, steps: [
       q('prehung', 'Prehung interior doors?', 'How many doors?', c => [M('Door Interior Right-Handed 6-Panel Textured White Primed Prehung', c.prehungQ), S('Door Hall/Closet Knob', c.prehungQ), L('Labor to install Pre-hung interior door', c.prehungQ), L('Labor to install Passage Knob', c.prehungQ)]),
-      q('slab', 'Door slab only (keep the frame)?', 'How many slabs?', c => [M('Door Unfinished Interior Door Slab', c.slabQ, { withLabor: true })]),
+      q('slab', 'Door slab only (keep the frame)?', 'How many slabs?', c => [M('Door Unfinished Interior Door Slab', c.slabQ, { withLabor: true }), S('Door Hall/Closet Knob', c.slabQ), L('Labor to install Passage Knob', c.slabQ)]),
       q('bifold', 'Closet bi-fold doors?', 'How many?', c => [M('Door 6 Panel Primed Textured Hollow Closet Bi-Fold Door', c.bifoldQ, { withLabor: true })]),
       q('knobs', 'Replace door knobs only?', 'How many knobs?', c => [M('Door Hall/Closet Knob', c.knobsQ), L('Labor to install Passage Knob', c.knobsQ)])
     ]},
     { id: 'windows', label: 'Windows', gate: `Any windows, blinds or screens in the ${where}?`, steps: [
-      q('window', 'Replace windows?', 'How many windows?', c => [A('Window (enter cost per window x qty on the estimate)', 0), L('Labor to install Window', c.windowQ)]),
+      q('window', 'Replace windows?', 'How many windows?', c => [A(`Vinyl replacement window (double-hung) x ${c.windowQ}`, 249 * c.windowQ), L('Labor to install Window', c.windowQ)]), // GUIDED_PACKAGES_V2: Home Depot $249 each
       q('blinds', 'Blinds?', 'How many blinds?', c => [M('Mini Blind White Cordless 1 in. Vinyl', c.blindsQ), L('Labor to install Mini Blinds', c.blindsQ)]),
       q('screens', 'Window screens?', 'How many screens?', c => [M('Window Screen Frame Kit', c.screensQ), S('Window Screen Material', c.screensQ)])
     ]}
@@ -37735,7 +37746,8 @@ const KQ_PRICE = {
     materials: { 'Contractor Grade': 120, 'Design Grade': 170, 'Premium': 280 }, // per LF
     labor: 83, // per LF, flat all grades (legacy, only for estimates saved with linear feet)
     // GUIDED_CABINET_COUNT_V1 (Travis 12/31/26): JTXD prices cabinets per cabinet, never per foot.
-    perCabinet: { materials: { 'Contractor Grade': 400, 'Design Grade': 550, 'Premium': 1000 }, labor: 200 }
+    perCabinet: { materials: { 'Contractor Grade': 400, 'Design Grade': 550, 'Premium': 1000 }, labor: 200 },
+    hardware: { materials: 2.48, labor: 5 } // GUIDED_PACKAGES_V2: one pull per cabinet (catalog Cabinet Pull) + $5 install
   },
   countertop: {
     'Contractor Grade': 59, 'Design Grade': 97, 'Premium': 189 // per sqft, all-in materials+labor
@@ -37820,6 +37832,8 @@ function kqComputePricing(ctx) {
     if (n > 0) {
       push('Cabinets', `Materials (${ctx.cabinets_grade}) x ${n} cabinets`, KQ_PRICE.cabinets.perCabinet.materials[ctx.cabinets_grade] * n);
       push('Cabinets', `Labor x ${n} cabinets`, KQ_PRICE.cabinets.perCabinet.labor * n);
+      push('Cabinet Hardware', `Pulls x ${n}`, KQ_PRICE.cabinets.hardware.materials * n);
+      push('Cabinet Hardware', `Pull install labor x ${n}`, KQ_PRICE.cabinets.hardware.labor * n);
     } else if (lf > 0) { // older estimates answered in linear feet
       push('Cabinets', `Materials (${ctx.cabinets_grade}) x ${lf} LF`, KQ_PRICE.cabinets.materials[ctx.cabinets_grade] * lf);
       push('Cabinets', `Labor x ${lf} LF`, KQ_PRICE.cabinets.labor * lf);
@@ -37896,6 +37910,7 @@ function kqComputePricing(ctx) {
     if (sqft > 0) {
       push('Flooring', `LVP Materials (${ctx.flooring_grade}) x ${sqft} sqft`, BQ_PRICE.flooring.lvp.materials[ctx.flooring_grade] * sqft);
       push('Flooring', `LVP Labor x ${sqft} sqft`, BQ_PRICE.flooring.lvp.labor * sqft);
+      push('Flooring', 'Transition Strip Supplies (1 included)', BQ_PRICE.flooring.lvp.transitionStripMaterial); push('Flooring', 'Transition Strip Labor', BQ_PRICE.flooring.lvp.transitionStripLabor); // GUIDED_PACKAGES_V2
     }
   } else if (ctx.flooring_material === 'Tile' && ctx.flooring_grade && ctx.flooring_grade !== 'No Preference') {
     const sqft = ctx.flooring_sqft || 0;
