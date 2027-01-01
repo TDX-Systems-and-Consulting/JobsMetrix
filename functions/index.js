@@ -66,6 +66,12 @@ async function getStripeConnection(companyId) {
   };
 }
 
+// STRIPE_BACK_V1: is Stripe connected for this company (status doc, no secrets read)?
+async function stripeConnectedFor(companyId) {
+  const d = await admin.firestore().collection('companies').doc(companyId).collection('settings').doc('stripe').get().catch(() => null);
+  return !!(d && d.exists && d.data().connected);
+}
+
 async function getStripeClientForCompany(companyId) {
   const conn = await getStripeConnection(companyId);
   return require('stripe')(conn.secretKey);
@@ -2446,7 +2452,7 @@ async function autoEmailInvoice(companyId, jobId, invoiceId, xeroOnlineUrl, opts
       const xeroUrl = (xeroOnlineUrl && !xeroOnlineUrl.startsWith('QBO:') ? xeroOnlineUrl : '') || inv.xeroOnlineUrl || '';
       const qbLink = (xeroOnlineUrl && xeroOnlineUrl.startsWith('QBO:') ? xeroOnlineUrl.slice(4) : '') || inv.qbPaymentLink || '';
       if (xs.connected && xs.setupDone && xs.usePayPage && xeroUrl) payLink = xeroUrl;
-      else if (qbLink && (await qboConnected(companyId))) payLink = qbLink; // QBO_PAYLINK_V1
+      else if (qbLink && !(await stripeConnectedFor(companyId)) && (await qboConnected(companyId))) payLink = qbLink; // QBO_PAYLINK_V1 + STRIPE_BACK_V1: Stripe wins once connected
       else {
         try {
           const stripe = await getStripeClientForCompany(companyId);
@@ -6038,7 +6044,9 @@ exports.invoiceOpen = functions.runWith({ secrets: ['GMAIL_SERVICE_ACCOUNT_KEY']
     const balance = Math.round(((inv.total || 0) - (inv.amtPaid || 0)) * 100) / 100;
     const unpaid = balance > 0 && inv.status !== 'Paid';
     let payOk = true;
-    if (unpaid && /checkout\.stripe\.com/.test(target)) {
+    // STRIPE_BACK_V1: a link emailed earlier with a QuickBooks pay page now opens Stripe instead, once Stripe is connected.
+    const toStripe = unpaid && (/checkout\.stripe\.com/.test(target) || await stripeConnectedFor(companyId));
+    if (toStripe) {
       payOk = false;
       try {
         const stripe = await getStripeClientForCompany(companyId);
