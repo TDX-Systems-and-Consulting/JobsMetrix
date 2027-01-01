@@ -2012,14 +2012,16 @@ function conRenderStats() {
 
   // ── Row 1: Operations ──
 
-  // Active Jobs — amber (neutral count)
-  setTile('statActiveJobs', 'statActiveJobsTile', active.length, '#4d8dff', '#4d8dff');
-
   // DASH_VALUE_V1 (Travis 12/4/26): a sold job with no signed proposal in the
   // app (NWI signs on paper) has no contractValue, so margin, contract value
   // and average job value all read 0. For jobs past the sale, fall back to
   // the estimate's price; leads and open bids still count as $0 here.
   const SOLD_ST = ['Awaiting Deposit', 'To Be Scheduled', 'Permitting', 'Scheduled', 'In Progress', 'Customer Inspection', 'Inspection Pending', 'Complete'];
+  // DASH_COUNTS_V1 (Travis 12/31/26): Active Jobs counted every open job,
+  // estimates included (18). It now counts sold jobs that aren't closed.
+  const soldOpen = active.filter(j => SOLD_ST.includes(j.status));
+  setTile('statActiveJobs', 'statActiveJobsTile', soldOpen.length, '#4d8dff', '#4d8dff');
+  { const t = document.getElementById('statActiveJobsTile'); if (t) t.title = 'Sold jobs that are not closed yet (To Be Scheduled through Complete).'; }
   const dashVal = j => getJobValue(j) || (SOLD_ST.includes(j.status) ? Number(j.estPrice || 0) : 0);
   // Avg Margin
   const margins = active.filter(j => dashVal(j) > 0 && j.estCost > 0)
@@ -2039,13 +2041,21 @@ function conRenderStats() {
   }, 0);
   // Load proposals pending count async
   if (conDb && currentCompanyId) {
+    // DASH_COUNTS_V1: count one proposal per job (the newest), and only on
+    // jobs still waiting on a yes. Old pending proposals left on sold, lost
+    // or finished jobs made this read 16.
     let pendingCount = 0, pendingValue = 0;
-    const pendingPromises = conJobs.map(j =>
+    const tms = v => !v ? 0 : typeof v.toMillis === 'function' ? v.toMillis() : typeof v === 'number' ? v : (Date.parse(v) || 0);
+    const bidJobs = active.filter(j => !SOLD_ST.includes(j.status));
+    const pendingPromises = bidJobs.map(j =>
       coll('jobs').doc(j.id).collection('proposals')
         .where('status','==','pending').get()
         .then(s => {
-          pendingCount += s.size;
-          s.forEach(d => { pendingValue += (d.data().snapshot && d.data().snapshot.grandTotal) || 0; });
+          if (!s.size) return;
+          let best = null, bestT = -1;
+          s.forEach(d => { const p = d.data(); const t = tms(p.sentAt) || tms(p.createdAt); if (t >= bestT) { bestT = t; best = p; } });
+          pendingCount++;
+          pendingValue += (best && best.snapshot && best.snapshot.grandTotal) || 0;
         })
         .catch(() => {})
     );
@@ -2154,7 +2164,7 @@ function conRenderStats() {
   const _maybeSyncFullPulse = () => {
     if (_pulseOutstanding === null || _pulseUnprocessedCOs === null || _mtd.collected === null || _mtd.spent === null) return;
     syncDashboardToPlannerXD({
-      activeJobs: active.length,
+      activeJobs: soldOpen.length,
       outstandingInvoices: _pulseOutstanding,
       unprocessedCOs: _pulseUnprocessedCOs,
       collectedMTD: Math.round(_mtd.collected),
