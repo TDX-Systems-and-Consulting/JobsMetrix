@@ -41853,7 +41853,7 @@ function stdLineDefs(job) {
     { key: 'clean', desc: stdCleanDesc(cl), costType: 'Materials', unit: 'ea', qty: 1, unitCost: stdCleanCost(cl), markup: MM },
     { key: 'setup', desc: 'Job Setup & Protection', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 0, markup: 0, unitPrice: 250 },
     { key: 'permitCoord', desc: 'Permit Coordination', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 500, markup: 0, unitPrice: 500 },
-    { key: 'permit', desc: 'Building permit', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 0, markup: 0, unitPrice: 0, pctOfJob: 0.016 },
+    { key: 'permit', desc: 'Building permit', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 0, markup: 0, unitPrice: 0, pctOfJob: 0.01 },
   ];
   if (!stdDesignExempt(job)) defs.push({ key: 'design', desc: 'Design fee', costType: 'Materials', unit: 'ea', qty: 1, unitCost: 0, markup: 0, unitPrice: 750, isFee: true });
   defs.forEach(d => { if (d.unitPrice == null) d.unitPrice = r2(d.unitCost * (1 + d.markup / 100)); });
@@ -41870,7 +41870,7 @@ async function stdGroupRef(jobId, create) {
     createdAt: firebase.firestore.FieldValue.serverTimestamp(),
   }).then(ref => ref);
 }
-// Adds any missing standard line; keeps the permit at 1.6% of the rest of the job.
+// Adds any missing standard line; keeps the permit at 1% of the rest of the job (PERMIT_1PCT_V1, Travis 12/31/26; was 1.6%).
 async function ensureStdLines(jobId, opts) {
   opts = opts || {};
   if (!isJTXDCompany()) return { skipped: 'not JTXD' };
@@ -41919,7 +41919,8 @@ async function stdUpdatePermit(jobId, gRef) {
   }, 0);
   // JOB_PERMIT_PCT_V1 (Travis 12/31/26): a job can carry its own permit % (permitPct, e.g. 0.026); default 1.6%.
   const pj = (conJobs || []).find(j => j.id === jobId) || {};
-  const pct = Number(pj.permitPct) > 0 ? Number(pj.permitPct) : 0.016;
+  if (!STD_UNSIGNED.includes(pj.status || '')) return; // signed jobs keep the permit they were sold with
+  const pct = Number(pj.permitPct) > 0 ? Number(pj.permitPct) : 0.01;
   const pctTxt = (Math.round(pct * 1000) / 10) + '%';
   const v = Math.round(base * pct * 100) / 100;
   if (Math.abs((Number(px.unitPrice) || 0) - v) >= 1 || (Number(px.qty) || 0) !== 1 || !String(px.notes || '').startsWith(pctTxt + ' '))
@@ -41966,7 +41967,7 @@ async function stdAfterRender(jobId) {
   const num = k => `<label style="display:inline-flex;gap:4px;align-items:center;font-size:.78rem">${KOALA_ADD[k][0]} <input type="number" min="0" value="${Number(cl[k]) || 0}" style="width:46px;padding:3px 5px;border-radius:6px;border:1px solid var(--line);background:var(--input-bg);color:var(--text)" onchange="stdSetClean('${k}',this.value)"></label>`;
   panel.innerHTML = `<div style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:.82rem">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>🧾 Job Standards</b>
-      <span class="small muted">Dumpster $650, haul-away, final clean, Job Setup &amp; Protection $250, Permit Coordination $500, permit 1.6%${stdDesignExempt(job) ? '' : ', Design fee $750'}. In the "${STD_GROUP_NAME}" group below. To drop one, set its qty to 0.</span>
+      <span class="small muted">Dumpster $650, haul-away, final clean, Job Setup &amp; Protection $250, Permit Coordination $500, permit 1%${stdDesignExempt(job) ? '' : ', Design fee $750'}. In the "${STD_GROUP_NAME}" group below. To drop one, set its qty to 0.</span>
       <button class="btn" style="margin-left:auto;padding:4px 10px;font-size:.76rem" onclick="stdCheckNow(this)">Check Go/No-Go</button></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px">Final clean (Koala-fied):
       <select onchange="stdSetClean('base',this.value)" style="padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--input-bg);color:var(--text)">${Object.keys(KOALA_BASE).map(b => opt(b, cl.base || '3bd/1ba')).join('')}</select>
