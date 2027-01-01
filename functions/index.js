@@ -53,6 +53,20 @@ admin.initializeApp();
 // quickbooksTokens/googleCalendarTokens) -- never client-readable
 // regardless of role. The client only ever sees the non-sensitive
 // status doc at settings/stripe (connected boolean, key mode, when).
+function stripeDecrypt(enc) {
+  const keys = [process.env.QBO_TOKEN_ENCRYPTION_KEY, (functions.config().qbo || {}).token_encryption_key].filter(h => h && h.length === 64);
+  let lastErr = null;
+  for (const hex of [...new Set(keys)]) {
+    try {
+      const [ivHex, tagHex, ctHex] = String(enc).split(':');
+      const d = crypto.createDecipheriv('aes-256-gcm', Buffer.from(hex, 'hex'), Buffer.from(ivHex, 'hex'));
+      d.setAuthTag(Buffer.from(tagHex, 'hex'));
+      return Buffer.concat([d.update(Buffer.from(ctHex, 'hex')), d.final()]).toString('utf8');
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('No encryption key available to read the Stripe connection.');
+}
+
 async function getStripeConnection(companyId) {
   const db = admin.firestore();
   const ref = db.collection('companies').doc(companyId).collection('stripeTokens').doc('main');
@@ -60,9 +74,11 @@ async function getStripeConnection(companyId) {
   if (!doc.exists) throw new Error('Stripe is not connected for this company yet - connect it in Settings first.');
   const data = doc.data();
   if (!data.secretKeyEncrypted) throw new Error('Stripe is not connected for this company yet - connect it in Settings first.');
+  // STRIPE_KEYS_EITHER_V1 (1/1/27): connectStripeAccount runs without Secret Manager and encrypts with the
+  // functions.config() key, while the webhook has the QBO_TOKEN_ENCRYPTION_KEY secret. Try both keys.
   return {
-    secretKey: decryptSecret(data.secretKeyEncrypted),
-    webhookSecret: data.webhookSecretEncrypted ? decryptSecret(data.webhookSecretEncrypted) : null,
+    secretKey: stripeDecrypt(data.secretKeyEncrypted),
+    webhookSecret: data.webhookSecretEncrypted ? stripeDecrypt(data.webhookSecretEncrypted) : null,
   };
 }
 
