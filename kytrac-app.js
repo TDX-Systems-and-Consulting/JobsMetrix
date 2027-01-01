@@ -14320,6 +14320,7 @@ async function renderOwnerCash(force) {
         onHand: _c2(c.receivedAll - c.receivedAll * m.bucketPct - c.spentAll),
         endTrue: _c2(c.receivedAll - c.receivedAll * m.bucketPct - c.spentAll + toCollect * (1 - m.bucketPct) - costToFinish),
         fwd: _c2(toCollect * (1 - m.bucketPct) - costToFinish),   // BANK_TRUTH_V1: this job's cash from today on
+        budget: _c2((Number(inf.matBudget) || 0) + ((Number(inf.subCommitted) || m.laborCost) || 0)),   // JOB_BUDGET_VIEW_V1: materials + crew/subs budget
       });
     }
     rows.sort((a, b) => b.receivedAll - a.receivedAll);
@@ -14358,7 +14359,8 @@ function drawOwnerCash() {
       <div style="font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700">${label}</div>
       <div style="font-size:1.25rem;font-weight:900;color:${color};font-variant-numeric:tabular-nums;margin-top:2px">${val}</div>
       ${sub ? `<div style="font-size:.7rem;color:var(--muted);margin-top:2px">${sub}</div>` : ''}</div>`;
-  let html = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+  // JOB_BUDGET_VIEW_V1 (Travis 12/31/26): the card is about jobs, from JobsMetrix only. The bank side is optional, tucked away.
+  let html = `<details style="margin-bottom:12px"><summary style="cursor:pointer;font-size:.82rem;color:var(--muted)">Bank balance (optional, not needed for the jobs below)</summary><div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 12px">
       ${tile(/^QuickBooks/.test(_cashData.balanceBy || '') ? 'Checking (QuickBooks books)' : 'Regular checking', hasBal ? _cm(balance) : '—', /^QuickBooks/.test(_cashData.balanceBy || '') ? '#f97316' : 'var(--text)', (/^QuickBooks/.test(_cashData.balanceBy || '') ? 'NOT the bank: QuickBooks only counts reviewed transactions. Connect Bluevine below for the real balance. · ' : '') + (hasBal ? 'as of ' + esc(balanceDate) + (/^Bluevine/.test(_cashData.balanceBy || '') ? ' · live from Bluevine' : /^QuickBooks/.test(_cashData.balanceBy || '') ? ' · from QuickBooks' : ' · typed in') : ''))}
       ${tile('Not moved to buckets yet', _cm(notMoved), notMoved > 1 ? '#f97316' : '#1dbb87', (notMoved > 1 ? 'buckets’ share still sitting in checking' : 'all caught up') + (byHand ? ' · ' + _cm(byHand) + ' already moved by hand' : ''))}
       ${tile('Active jobs: still to pay', _cm(owedOut), 'var(--amber)', 'subs owed + materials not bought, every active job · ' + _cm(comingIn) + ' still coming in after buckets')}
@@ -14372,7 +14374,7 @@ function drawOwnerCash() {
       ${(_cashData.bankAccounts || []).length > 1 ? `<select onchange="pullOwnerCashNow(null,this.value)" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--input-bg);color:var(--text);font-size:.78rem">${(_cashData.bankAccounts || []).map(a => `<option value="${esc(a.id)}" ${a.id === _cashData.bankQboId ? 'selected' : ''}>${esc(a.name)}${a.num ? ' · ' + esc(a.num) : ''}</option>`).join('')}</select>` : ''}
       ${_cashData.bankSyncError ? `<div class="small" style="flex-basis:100%;color:#f97316">${esc(_cashData.bankSyncError)}</div>` : `<div class="small muted" style="flex-basis:100%">Pulls itself from QuickBooks every morning at 6:10 (Mon–Sat). It matches the bank once that day's bank feed is added in QuickBooks.</div>`}
       <span class="small muted">The bank balance is the number of record: money before today isn’t chased. Job rows below are start to finish, for each job’s own profit.</span></div>`;
-  html += `<div id="bankPlaidBox" style="margin-top:12px">${bankBoxHtml()}</div>`;   // PLAID_BANK_V1
+  html += `<div id="bankPlaidBox" style="margin-top:12px">${bankBoxHtml()}</div></details>`;   // PLAID_BANK_V1
   const notSent = Math.max(0, rows.reduce((a, r) => a + (r.notSent > 1 ? r.notSent : 0), 0) - byHand);
   if (notSent > 1) html += `<div style="margin-top:10px;padding:10px 12px;border:1px solid #f9731655;border-radius:10px;background:#f973160f;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <div style="flex:1;min-width:200px;font-size:.82rem"><b>${_cm(notSent)}</b> of the buckets’ share from payments since ${esc(startLbl)} hasn’t been sent to Julia to move yet.</div>
@@ -14384,13 +14386,13 @@ function drawOwnerCash() {
     const th = s => `<th style="text-align:right;padding:6px 8px;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap">${s}</th>`;
     const td = (v, c) => `<td style="text-align:right;padding:7px 8px;font-variant-numeric:tabular-nums;white-space:nowrap;${c ? 'color:' + c + ';font-weight:800' : ''}">${_cm(v)}</td>`;
     html += `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.84rem">
-      <thead><tr><th style="text-align:left;padding:6px 8px;font-size:.68rem;text-transform:uppercase;color:var(--muted)">Job</th>${th('Contract')}${th('Collected')}${th('Spent')}${th('Still to collect')}${th('…to buckets (from 12/14)')}${th('Cost to finish')}${th('Job’s cash from here')}</tr></thead>
-      <tbody>${rows.map(r => `<tr style="border-top:1px solid var(--line);cursor:pointer" onclick="ownerCashSelect('${r.job.id}')">
+      <thead><tr><th style="text-align:left;padding:6px 8px;font-size:.68rem;text-transform:uppercase;color:var(--muted)">Job</th>${th('Contract')}${th('Money in')}${th('Money out')}${th('Cost budget')}${th('Budget left')}${th('Still to collect')}</tr></thead>
+      <tbody>${rows.map(r => { const left = r.budget - r.spentAll; return `<tr style="border-top:1px solid var(--line);cursor:pointer" onclick="ownerCashSelect('${r.job.id}')">
         <td style="padding:7px 8px;font-weight:700">${esc(_cashName(r.job))}</td>
-        ${td(r.m.revenue)}${td(r.receivedAll)}${td(r.spentAll)}${td(r.toCollect)}${td(r.toCollect * r.m.bucketPct)}${td(r.costToFinish)}${td(r.fwd, pos(r.fwd))}</tr>`).join('')}
-        <tr style="border-top:2px solid var(--line);font-weight:800"><td style="padding:7px 8px">Total</td>${td(rows.reduce((a, r) => a + r.m.revenue, 0))}${td(sum('receivedAll'))}${td(sum('spentAll'))}${td(sum('toCollect'))}${td(rows.reduce((a, r) => a + r.toCollect * r.m.bucketPct, 0))}${td(sum('costToFinish'))}${td(sum('fwd'), pos(sum('fwd')))}</tr>
+        ${td(r.m.revenue)}${td(r.receivedAll)}${td(r.spentAll)}${td(r.budget)}<td style="text-align:right;padding:7px 8px;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:800;color:${pos(left)}">${left >= 0 ? _cm(left) + ' under' : _cm(-left) + ' OVER'}</td>${td(r.toCollect)}</tr>`; }).join('')}
+        <tr style="border-top:2px solid var(--line);font-weight:800"><td style="padding:7px 8px">Total</td>${td(rows.reduce((a, r) => a + r.m.revenue, 0))}${td(sum('receivedAll'))}${td(sum('spentAll'))}${td(sum('budget'))}${td(sum('budget') - sum('spentAll'), pos(sum('budget') - sum('spentAll')))}${td(sum('toCollect'))}</tr>
       </tbody></table></div>
-      <div class="small muted" style="margin-top:8px">Job’s cash from here = still to collect − its buckets’ share (payments from Dec 14 on) − cost to finish. Money already collected and spent is history: the bank balance above already has it. Tap a job for the detail.</div>`;
+      <div class="small muted" style="margin-top:8px">All from JobsMetrix: money in = payments collected; money out = receipts, crew pay marked Paid, vendor bills paid; cost budget = the estimate's materials + crew/sub cost. Budget left = budget − money out (red means over). Tap a job for the detail.</div>`;
   } else {
     const r = rows.find(x => x.job.id === _cashSel);
     const line = (label, v, o) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;${o && o.top ? 'border-top:1px solid var(--line);margin-top:4px;' : ''}${o && o.indent ? 'padding-left:16px;font-size:.8rem;color:var(--muted);' : ''}${o && o.bold ? 'font-weight:800;' : ''}"><span>${label}</span><span style="font-variant-numeric:tabular-nums;${o && o.color ? 'color:' + o.color : ''}">${v}</span></div>`;
