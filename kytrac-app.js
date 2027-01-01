@@ -37028,7 +37028,7 @@ function rwExterior() {
   ];
 }
 function rwMechanicals() {
-  const { M, S, L, q, amt } = RW;
+  const { M, S, L, A, q, amt } = RW;
   return [
     { id: 'waterHeater', label: 'Water Heater', gate: 'Water heater work?', steps: [
       q('wh', 'Replace the water heater (40 gal electric)?', null, c => [M('Water heater - 40 gal, tall, electric', 1, { withLabor: true }), S('Water Heater Expansion Tank', 1)]),
@@ -37046,7 +37046,7 @@ function rwMechanicals() {
       amt('stack', 'Drain stack / main line repair?', 'Drain stack repair')
     ]},
     { id: 'panel', label: 'Electrical Panel', gate: 'Electrical panel work?', steps: [
-      amt('panelWork', 'Panel replace / repair?', 'Electrical panel')
+      q('panelWork', 'Panel replace / repair?', null, c => [A('Electrical panel (subcontractor)', 5000, 'Subcontractor')]) // Travis 12/31/26: $5,000 sub
     ]}
   ];
 }
@@ -37109,9 +37109,10 @@ function rwBuildLines(cart) {
   const groups = {}, order = [];
   for (const e of cart) {
     const key = e.category + '|' + (e.stepLabel || e.category);
-    if (!groups[key]) { groups[key] = { category: e.category, step: e.stepLabel || e.category, mat: [], sup: [], lab: [] }; order.push(key); }
+    if (!groups[key]) { groups[key] = { category: e.category, step: e.stepLabel || e.category, mat: [], sup: [], lab: [], sub: [] }; order.push(key); }
     const g = groups[key];
     const qty = Number(e.qty) || 0;
+    if (e.custom && e.kind === 'Subcontractor') { const c = Number(e.cost) || 0; g.sub.push({ name: e.desc, cost: c, price: Math.round(c * (1 + jrMarkup(jrJob(), 'Subcontractor') / 100) * 100) / 100 }); continue; } // SUB_LINE_RW_V1
     if (e.custom) { const c = Number(e.cost) || 0; (e.kind === 'Labor' ? g.lab : g.mat).push({ name: e.desc, qty: 1, unit: 'ea', cost: c, price: Math.round(c * (1 + jrMarkup(jrJob(), e.kind === 'Labor' ? 'Labor' : 'Materials') / 100) * 100) / 100, custom: true }); continue; }
     if (qty <= 0) continue;
     const it = rwFindCat(e.name, !!e.labor); if (!it) continue;
@@ -37134,6 +37135,7 @@ function rwBuildLines(cart) {
       const c = g.mat.reduce((s, x) => s + x.cost, 0), p = g.mat.reduce((s, x) => s + x.price, 0);
       lines.push({ category: g.category, desc: g.mat.length === 1 ? g.mat[0].name : g.step + ' — Materials', qty: 1, unit: 'ea', costType: 'Materials', unitCost: c, unitPrice: p, notes: g.mat.length > 1 ? 'Includes: ' + parts(g.mat) : (c ? '' : 'Enter the price') });
     }
+    g.sub.forEach(x => lines.push({ category: g.category, desc: x.name, qty: 1, unit: 'ea', costType: 'Subcontractor', unitCost: x.cost, unitPrice: x.price, notes: g.step }));
     if (g.sup.length) {
       const c = g.sup.reduce((s, x) => s + x.cost, 0), p = g.sup.reduce((s, x) => s + x.price, 0);
       lines.push({ category: g.category, desc: g.step + ' — Supplies Package', qty: 1, unit: 'ea', costType: 'Materials', unitCost: c, unitPrice: p, notes: 'Includes: ' + parts(g.sup) });
