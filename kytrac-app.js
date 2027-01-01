@@ -12577,6 +12577,10 @@ function renderActivityFeed(targetElId, itemCap) {
           items.push({ icon: '👁', text: l.notes || 'Customer opened invoice', sub: job ? jobTitle(job) : '', jobId, ms });
         } else if (l.type === 'invoice_paid') {
           items.push({ icon: '💰', text: l.notes || 'Invoice paid', sub: job ? jobTitle(job) : '', jobId, ms });
+        } else if (l.type === 'invoice_processing') {   // STRIPE_BACK_V1
+          items.push({ icon: '⏳', text: l.notes || 'Bank payment started, clearing', sub: job ? jobTitle(job) : '', jobId, ms });
+        } else if (l.type === 'invoice_deposited') {
+          items.push({ icon: '🏦', text: l.notes || 'Deposited to Bluevine', sub: job ? jobTitle(job) : '', jobId, ms });
         } else if (l.type === 'co_emailed') {
           items.push({ icon: '📝', text: l.notes || 'Change order emailed to customer', sub: job ? jobTitle(job) : '', jobId, ms });
         } else if (l.type === 'co_viewed') {
@@ -12623,6 +12627,10 @@ function renderActivityFeed(targetElId, itemCap) {
               items.push({ icon: '👁', text: l.notes || 'Customer opened invoice', sub: jobTitle(job), jobId: job.id, ms });
             } else if (l.type === 'invoice_paid') {
               items.push({ icon: '💰', text: l.notes || 'Invoice paid', sub: jobTitle(job), jobId: job.id, ms });
+            } else if (l.type === 'invoice_processing') {   // STRIPE_BACK_V1
+              items.push({ icon: '⏳', text: l.notes || 'Bank payment started, clearing', sub: jobTitle(job), jobId: job.id, ms });
+            } else if (l.type === 'invoice_deposited') {
+              items.push({ icon: '🏦', text: l.notes || 'Deposited to Bluevine', sub: jobTitle(job), jobId: job.id, ms });
             } else if (l.type === 'co_emailed') {
               items.push({ icon: '📝', text: l.notes || 'Change order emailed to customer', sub: jobTitle(job), jobId: job.id, ms });
             } else if (l.type === 'co_viewed') {
@@ -15000,7 +15008,9 @@ async function emailInvoiceToCustomer(jobId, invId) {
     }
   }
   const useXeroPage = !!(xeroReady() && _xeroStatus.usePayPage && xeroUrl && balanceOwed > 0);
-  const useQbPage = !!(qbPayLink && balanceOwed > 0 && !useXeroPage);
+  // STRIPE_BACK_V1: once Stripe is connected it wins over any QuickBooks pay link (QuickBooks Payments closed the account).
+  const _stripeOn = await coll('settings').doc('stripe').get().then(x => !!(x.exists && x.data().connected)).catch(() => false);
+  const useQbPage = !!(qbPayLink && balanceOwed > 0 && !useXeroPage && !_stripeOn);
   if (payOnline && conFunctions && balanceOwed > 0 && !useXeroPage && !useQbPage) {
     try {
       const createLink = conFunctions.httpsCallable('createStripePaymentLink');
@@ -16251,7 +16261,7 @@ Object.assign(window, { connectXero, disconnectXero, xeroDoSetup, xeroSetDeposit
 // company just pastes their own secret key directly. Same
 // connect/disconnect/status-check shape otherwise.
 function connectStripe() {
-  alert('Stripe has been turned off. JobsMetrix uses QuickBooks Payments.'); return; // PAYMENTS_QBO_ONLY_V1
+  // STRIPE_BACK_V1 (Travis 1/1/27): Stripe is the payment processor again.
   const keyEl = document.getElementById('stripeSecretKeyInput');
   const whEl = document.getElementById('stripeWebhookSecretInput');
   const secretKey = keyEl?.value.trim();
@@ -16296,6 +16306,7 @@ function checkStripeConnectionStatus() {
           (data.keyMode === 'test' ? ' <span style="color:#f59e0b">(Test mode)</span>' : '') +
           (data.hasWebhook ? '' : ' <span style="color:#ef4444">— webhook secret not set yet, payments won\'t auto-confirm</span>');
         if (disconnectBtn) disconnectBtn.style.display = '';
+        { const w = document.getElementById('stripeWebhookUrl'); if (w) w.textContent = 'https://us-central1-kytrac-72d91.cloudfunctions.net/stripeWebhook?c=' + currentCompanyId; }
         if (data.hasWebhook) {
           // Fully set up — hide the form by default, but leave a way back
           // in. Previously this was a dead end: the only way to correct a
@@ -16322,6 +16333,7 @@ function checkStripeConnectionStatus() {
         el.innerHTML = '<span style="color:#9ca3af">Not connected yet.</span>';
         if (formEl) formEl.style.display = '';
         if (keyLabel) keyLabel.textContent = 'Stripe Secret Key';
+        { const w = document.getElementById('stripeWebhookUrl'); if (w) w.textContent = 'https://us-central1-kytrac-72d91.cloudfunctions.net/stripeWebhook?c=' + currentCompanyId; }
         if (connectBtnEl) connectBtnEl.textContent = '💳 Connect Stripe';
         if (disconnectBtn) disconnectBtn.style.display = 'none';
       }

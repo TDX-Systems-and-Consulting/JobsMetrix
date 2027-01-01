@@ -77,7 +77,7 @@ async function getStripeClientForCompany(companyId) {
 // as the existing QBO connect flow, just without an OAuth round trip
 // since Stripe secret keys work directly.
 exports.connectStripeAccount = functions.https.onCall(async (data, context) => {
-  throw new functions.https.HttpsError('failed-precondition', 'Stripe has been turned off. JobsMetrix uses QuickBooks Payments.'); // PAYMENTS_QBO_ONLY_V1
+  // STRIPE_BACK_V1 (Travis 1/1/27): QuickBooks Payments closed the account; Stripe is the processor again.
   if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Must be signed in.');
   const { companyId, secretKey, webhookSecret } = data;
   if (!companyId || !secretKey) {
@@ -2914,6 +2914,81 @@ exports.createStripePaymentLinkForCO = functions.https.onCall(async (data, conte
 // Raw HTTP endpoint - Stripe calls this directly (no Firebase Auth
 // context at all), so this must verify the request really came from
 // Stripe using the webhook signing secret, not rely on any auth check.
+// STRIPE_BACK_V1 (Travis 1/1/27): tell the office and the owner the moment money comes in.
+// A to-do for the office (move the bucket money) and a short email to the owner and office hats.
+async function stripePaidAlert(companyId, jobId, job, inv, amount, paidInFull) {
+  const db = admin.firestore();
+  const amt = Number(amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const who = job.client || job.name || job.jobNumber || 'A customer';
+  const line = `💰 ${who} paid $${amt} on ${inv.number || 'an invoice'}${job.jobNumber ? ' (' + job.jobNumber + ')' : ''}${paidInFull ? '' : ' — part payment'}`;
+  try {
+    await db.collection('companies').doc(companyId).collection('todos').add({
+      text: `${line}. Move the bucket money once it reaches Bluevine.`, jobId, jobName: job.jobNumber || job.name || '',
+      hat: 'office', priority: 'high', done: false, source: 'stripe_paid', createdBy: 'system',
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+  } catch (e) { console.error('stripePaidAlert: to-do failed (non-fatal):', e.message); }
+  try {
+    const sgKey = process.env.SENDGRID_KEY || (functions.config().sendgrid && functions.config().sendgrid.key);
+    if (!sgKey) return;
+    const r = await hatRouting(db, companyId);
+    const to = [...new Set([r.owner, r.office].filter(Boolean).map(e => String(e).toLowerCase()))];
+    if (!to.length) return;
+    await fetch('https://api.sendgrid.com/v3/mail/send', {
+      method: 'POST', headers: { Authorization: `Bearer ${sgKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        personalizations: [{ to: to.map(email => ({ email })) }],
+        from: { email: 'travis@jtxdgroup.com', name: 'JobsMetrix' },
+        subject: line,
+        content: [{ type: 'text/plain', value: `${line}.\n\nIt's marked paid in JobsMetrix. You'll see "Deposited to Bluevine" on the invoice when Stripe sends the money.` }],
+      }),
+    });
+  } catch (e) { console.error('stripePaidAlert: email failed (non-fatal):', e.message); }
+}
+
+// STRIPE_BACK_V1: Stripe sent a payout to the bank. Mark every invoice (and change order) paid
+// inside it as deposited, and put one line per job on the activity feed.
+async function handlePayoutPaid(event, companyId, res, stripe) {
+  const po = event.data.object;
+  const arrival = new Date(((po.arrival_date || po.created || Date.now() / 1000)) * 1000).toISOString().split('T')[0];
+  const poAmt = ((po.amount || 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const db = admin.firestore();
+  const co = db.collection('companies').doc(companyId);
+  try {
+    let marked = 0, startingAfter;
+    for (let page = 0; page < 20; page++) {
+      const list = await stripe.balanceTransactions.list({ payout: po.id, limit: 100, expand: ['data.source.payment_intent'], ...(startingAfter ? { starting_after: startingAfter } : {}) });
+      for (const bt of list.data) {
+        const src = bt.source;
+        const pi = src && typeof src === 'object' ? src.payment_intent : null;
+        const md = (pi && typeof pi === 'object' && pi.metadata) || (src && src.metadata) || {};
+        if (!md.jobId || (!md.invoiceId && !md.coId)) continue;
+        const jobRef = co.collection('jobs').doc(md.jobId);
+        const ref = md.invoiceId ? jobRef.collection('invoices').doc(md.invoiceId) : jobRef.collection('changeorders').doc(md.coId);
+        const snap = await ref.get().catch(() => null);
+        if (!snap || !snap.exists) continue;
+        const d = snap.data() || {};
+        if (d.payoutId === po.id) continue;   // already done (Stripe retried the event)
+        await ref.update({ payoutId: po.id, depositedDate: arrival, depositedAmount: Math.round(bt.net) / 100, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+        const net = (Math.round(bt.net) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        await jobRef.collection('logs').add({
+          date: arrival, type: 'invoice_deposited', userName: 'Stripe (auto)', companyId,
+          notes: `Deposited to Bluevine ${arrival} — $${net} from ${md.invoiceId ? (d.number || 'invoice') : (d.title || d.number || 'change order')} (payout of $${poAmt})`,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        marked++;
+      }
+      if (!list.has_more || !list.data.length) break;
+      startingAfter = list.data[list.data.length - 1].id;
+    }
+    await co.collection('stripePayouts').doc(po.id).set({ amount: (po.amount || 0) / 100, arrival, status: po.status, marked, at: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    return res.status(200).send(`OK - payout ${po.id}: ${marked} marked deposited.`);
+  } catch (e) {
+    console.error('stripeWebhook: payout.paid failed:', e.message);
+    return res.status(500).send('Internal error.');
+  }
+}
+
 exports.stripeWebhook = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'GMAIL_SERVICE_ACCOUNT_KEY', 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'] }).https.onRequest(async (req, res) => { // XERO_V1: secrets for the Xero sync after a card payment
   // Which company this event belongs to determines which webhook
   // secret verifies it -- so peek at the unverified payload first just
@@ -2926,7 +3001,9 @@ exports.stripeWebhook = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CL
     console.error('stripeWebhook: could not parse payload:', e.message);
     return res.status(400).send('Malformed payload.');
   }
-  const companyId = peek?.data?.object?.metadata?.companyId;
+  // STRIPE_BACK_V1: payout events carry no metadata, so the endpoint URL also names the company (?c=<companyId>).
+  const qc = String((req.query && req.query.c) || '');
+  const companyId = peek?.data?.object?.metadata?.companyId || (/^[A-Za-z0-9_-]{6,60}$/.test(qc) ? qc : '');
   if (!companyId) {
     console.error('stripeWebhook: no companyId in event metadata, cannot route it.', peek?.id);
     return res.status(200).send('No companyId in metadata, ignored.');
@@ -2957,13 +3034,16 @@ exports.stripeWebhook = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CL
     return res.status(400).send('Webhook signature verification failed.');
   }
 
-  const handledTypes = ['checkout.session.completed', 'payment_intent.succeeded', 'payment_intent.payment_failed'];
+  const handledTypes = ['checkout.session.completed', 'payment_intent.succeeded', 'payment_intent.payment_failed', 'payout.paid'];
   if (!handledTypes.includes(event.type)) {
     // Ack anything else so Stripe doesn't keep retrying events we
     // don't care about.
     return res.status(200).send('Ignored event type: ' + event.type);
   }
 
+  if (event.type === 'payout.paid') {
+    return handlePayoutPaid(event, companyId, res, stripe);   // STRIPE_BACK_V1
+  }
   if (event.type === 'checkout.session.completed') {
     return handleCheckoutSessionCompleted(event, companyId, res);
   } else if (event.type === 'payment_intent.succeeded') {
@@ -3000,13 +3080,26 @@ async function handleCheckoutSessionCompleted(event, companyId, res) {
       console.error('stripeWebhook: invoice not found', companyId, jobId, invoiceId);
       return res.status(200).send('Invoice not found, ignored.');
     }
-    await invRef.update({
-      status: 'Processing',
+    const curInv = invDoc.data() || {};
+    const sessUpd = {
       stripeCheckoutSessionId: session.id,
       stripePaymentIntentId: session.payment_intent || null,
       stripeCheckoutCompletedAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
+    };
+    if (curInv.status !== 'Paid') sessUpd.status = 'Processing';   // STRIPE_BACK_V1: never knock a Paid invoice back
+    await invRef.update(sessUpd);
+    // STRIPE_BACK_V1: a bank payment takes days to clear; say so on the activity feed.
+    if (session.payment_status !== 'paid' && curInv.status !== 'Paid') {
+      try {
+        const amt = ((session.amount_total || 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        await invRef.parent.parent.collection('logs').add({
+          date: new Date().toISOString().split('T')[0], type: 'invoice_processing', userName: 'Stripe (auto)', companyId,
+          notes: `Bank payment started — $${amt} on ${curInv.number || 'invoice'}, clearing (about 4 business days)`,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      } catch (e) { console.error('stripeWebhook: processing log failed (non-fatal):', e.message); }
+    }
     return res.status(200).send('OK - marked Processing, awaiting settlement.');
   } catch (e) {
     console.error('stripeWebhook: checkout.session.completed processing failed:', e.message);
@@ -3109,6 +3202,8 @@ async function handlePaymentIntentSucceeded(event, companyId, res, stripe) {
     } catch (logErr) {
       console.error('stripeWebhook: activity log write failed (non-fatal):', logErr.message);
     }
+
+    await stripePaidAlert(companyId, jobId, job, inv, amountPaidNow, newAmtPaid >= total);   // STRIPE_BACK_V1
 
     // Best-effort payment confirmation email -- separate from
     // whatever Stripe's own receipt settings do (Settings > Emails >

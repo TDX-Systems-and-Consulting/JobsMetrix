@@ -2607,8 +2607,29 @@
         </div>
       </div>
 
-      <!-- PAYMENTS_QBO_ONLY_V1: Stripe card removed (QuickBooks Payments only). -->
-      <div hidden><div id="stripeConnectionStatus"></div><div id="stripeConnectForm"><input id="stripeSecretKeyInput"><input id="stripeWebhookSecretInput"><span id="stripeSecretKeyLabel"></span></div><button id="stripeDisconnectBtn"></button></div>
+      <!-- STRIPE_BACK_V1 (Travis 1/1/27): Stripe card is back. QuickBooks Payments closed the account. -->
+      <div class="settings-section core-only" id="stripeSettingsCard">
+        <div class="settings-head">
+          <h3>💳 Stripe payments</h3>
+          <p>Customers pay invoices by card or bank transfer through your own Stripe account. Stripe sends the money to your bank.</p>
+        </div>
+        <div class="settings-body">
+          <div id="stripeConnectionStatus" style="margin-bottom:12px" class="small muted">Checking connection status...</div>
+          <div id="stripeConnectForm">
+            <ol class="small muted" style="margin:0 0 12px 18px;padding:0;line-height:1.6">
+              <li>In Stripe, go to Developers, then Webhooks, and add an endpoint with this address:<br><code id="stripeWebhookUrl" style="word-break:break-all;color:var(--text)"></code></li>
+              <li>Pick these events: <code>checkout.session.completed</code>, <code>payment_intent.succeeded</code>, <code>payment_intent.payment_failed</code>, <code>payout.paid</code>.</li>
+              <li>Copy the endpoint's signing secret (starts with whsec_) and your secret key (Developers, then API keys, starts with sk_live_), paste both below and connect.</li>
+            </ol>
+            <label class="small" id="stripeSecretKeyLabel" for="stripeSecretKeyInput">Stripe Secret Key</label>
+            <input id="stripeSecretKeyInput" type="password" autocomplete="off" placeholder="sk_live_…" style="width:100%;margin:4px 0 10px">
+            <label class="small" for="stripeWebhookSecretInput">Webhook signing secret</label>
+            <input id="stripeWebhookSecretInput" type="password" autocomplete="off" placeholder="whsec_…" style="width:100%;margin:4px 0 12px">
+            <button class="btn-amber" onclick="connectStripe()">💳 Connect Stripe</button>
+          </div>
+          <button id="stripeDisconnectBtn" class="btn" style="display:none;margin-top:10px" onclick="disconnectStripe()">Disconnect Stripe</button>
+        </div>
+      </div>
 
       <div class="settings-section">
         <div class="settings-head">
@@ -5457,7 +5478,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="jobrates.js?v=202612311710"></script>
-<script src="kytrac-app.js?v=202612312115"></script>
+<script src="kytrac-app.js?v=202701011700"></script>
 <script src="photo-estimate.js?v=202612312015"></script>
 <script src="rooms.js?v=202612281115"></script>
 <script src="kytlead.js?v=202612311020"></script>
