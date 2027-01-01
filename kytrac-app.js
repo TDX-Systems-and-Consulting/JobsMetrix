@@ -37771,7 +37771,7 @@ const KQ_PRICE = {
   appliancePackage: {
     dishwasher: { 'Contractor Grade': 400, 'Design Grade': 500, 'Premium': 700 },
     range: { 'Contractor Grade': 600, 'Design Grade': 759, 'Premium': 1100 },
-    fridge: { 'Contractor Grade': 550, 'Design Grade': 700, 'Premium': 1000 },
+    fridge: { 'Contractor Grade': 999, 'Design Grade': 1599, 'Premium': 1999 }, // Travis 12/31/26 (was 550 / 700 / 1,000)
     otr: { 'Contractor Grade': 180, 'Design Grade': 229, 'Premium': 400 },
     labor: { dishwasher: 300, range: 100, fridge: 100, otr: 100 } // flat all grades
   }
