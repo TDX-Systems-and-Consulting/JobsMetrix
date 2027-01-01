@@ -6379,6 +6379,20 @@ const bankRef = companyId => admin.firestore().collection('bankData').doc(compan
 const ctDay = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
 const $f = v => (v < 0 ? '-$' : '$') + Math.abs(Math.round((Number(v) || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+// BANK_CHECK_V1 (Travis 12/31/26): bank ledger screenshot -> charges not in JobsMetrix -> office to-dos.
+exports.bankCheckRun = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSeconds: 300, memory: '1GB' }).https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  const companyId = context.auth.token.companyId;
+  const email = String(context.auth.token.email || '').toLowerCase();
+  let ok = context.auth.token.role === 'Owner' || context.auth.token.fullAccessOverride === true;
+  if (!ok && companyId) { const r = await admin.firestore().collection('companies').doc(companyId).collection('settings').doc('notifyRouting').get().catch(() => null); ok = !!(r && r.exists && String((r.data() || {}).office || '').toLowerCase() === email); }
+  if (!companyId || !ok) throw new functions.https.HttpsError('permission-denied', 'Owner or office only.');
+  const paths = (Array.isArray(data && data.paths) ? data.paths : []).filter(p => typeof p === 'string' && p.startsWith(`companies/${companyId}/jobs/_bank/photos/`));
+  if (!paths.length) throw new functions.https.HttpsError('invalid-argument', 'Add a screenshot first.');
+  try { return await require('./bank-check').bcRun(admin, companyId, paths, email, process.env.ANTHROPIC_API_KEY); }
+  catch (e) { console.error('bankCheckRun', e.message); throw new functions.https.HttpsError('internal', e.message); }
+});
+
 exports.plaidLinkToken = functions.runWith({ secrets: PLAID_SECRETS, timeoutSeconds: 30 }).https.onCall(async (data, context) => {
   const companyId = plaidOwnerCheck(context);
   const body = { client_name: 'JobsMetrix', language: 'en', country_codes: ['US'], user: { client_user_id: companyId + ':' + context.auth.uid } };

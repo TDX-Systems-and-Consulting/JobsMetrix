@@ -1115,7 +1115,7 @@ function ktNav(key, btn) {
   if(key==='time') { loadTimeEntries(); renderTimeLog(); renderTodaySummary(); populateTimeFilters(); try { renderCrewAdmin(); renderCrewPay(); } catch (e) {} }
   if(key==='crewmap') { initCrewMap(); }
   if(key==='logs') { loadGlobalLogs(); renderGlobalLogs(); }
-  if(key==='todos') { loadTodos(); populateTodoJobFilter(); populateTodoAssigneeFilter(); renderTodos(); if (typeof renderQuickCapture === 'function' && (typeof isJTXDCompany !== 'function' || isJTXDCompany())) renderQuickCapture(); } // QC_IN_TODOS_V1
+  if(key==='todos') { loadTodos(); populateTodoJobFilter(); populateTodoAssigneeFilter(); renderTodos(); if (typeof bankCheckShow === 'function') bankCheckShow(); if (typeof renderQuickCapture === 'function' && (typeof isJTXDCompany !== 'function' || isJTXDCompany())) renderQuickCapture(); } // QC_IN_TODOS_V1
   if(key==='customers') { loadCustomers(); renderCustomers(); }
   if(key==='vendors') { loadVendors(); renderVendors(); }
   if(key==='contractors') { loadContractors(); renderContractors(); }
@@ -42185,3 +42185,47 @@ function jobriCatalogMatches(q, history) {
 }
 Object.assign(window, { jobriOpen, jobriSend });
 // JOBRI lives in the sidebar now (Travis 12/11/26), no floating button.
+
+
+// BANK_CHECK_V1 (Travis 12/31/26): screenshot the Bluevine ledger each morning;
+// every charge JobsMetrix has no receipt, expense, sub payment or bill for
+// becomes a to-do for the office. Owner and the office person only.
+function bankCheckShow() {
+  const w = document.getElementById('todoBankWrap'); if (!w) return;
+  const me = (conCurrentUser?.email || '').toLowerCase();
+  const office = (typeof hatEmail === 'function' ? hatEmail('office') : '').toLowerCase();
+  const ok = (typeof isJTXDCompany !== 'function' || isJTXDCompany()) && (currentUserRole === 'Owner' || (office && me === office));
+  w.style.display = ok ? '' : 'none';
+}
+function bankCheckResize(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { const s = Math.min(1, 2000 / Math.max(img.width, img.height)); const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error('Could not read the picture')), 'image/jpeg', 0.88); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Could not read ' + file.name)); };
+    img.src = url;
+  });
+}
+async function bankCheckRun(list) {
+  const out = document.getElementById('bankCheckOut'); const files = [...(list || [])].slice(0, 8);
+  if (!files.length) return;
+  const e = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  try {
+    out.textContent = `Saving ${files.length} screenshot${files.length === 1 ? '' : 's'}…`;
+    const paths = [];
+    for (const f of files) {
+      const path = `companies/${currentCompanyId}/jobs/_bank/photos/bank-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+      await conStorage.ref(path).put(await bankCheckResize(f), { contentType: 'image/jpeg' }); paths.push(path);
+    }
+    out.textContent = 'Reading the charges and checking them against JobsMetrix… (about 30 seconds)';
+    const r = (await conFunctions.httpsCallable('bankCheckRun', { timeout: 300000 })({ paths })).data;
+    const m = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const col = { 'to-do sent': '#f97316', 'found': '#4ade80', 'already sent': 'var(--muted)', 'transfer': 'var(--muted)', 'deposit': 'var(--muted)' };
+    out.innerHTML = `<div style="font-weight:800;margin-bottom:6px">${r.count} transactions read · <span style="color:${r.todos ? '#f97316' : '#4ade80'}">${r.todos ? r.todos + ' to-do' + (r.todos === 1 ? '' : 's') + ' sent to the office' : 'nothing missing'}</span></div>`
+      + r.rows.map(x => `<div style="display:flex;gap:8px;justify-content:space-between;border-top:1px solid var(--line);padding:5px 0"><span>${e(x.date.slice(5))} · ${e(x.desc)}</span><span style="white-space:nowrap">${x.dir === 'in' ? '+' : ''}${m(x.amount)} · <b style="color:${col[x.result] || 'inherit'}">${e(x.result === 'found' ? '✓ ' + (x.match || 'found') : x.result)}</b></span></div>`).join('');
+    if (r.todos && typeof loadTodos === 'function') loadTodos();
+  } catch (x) { out.innerHTML = `<span style="color:#ef5350">Could not check it: ${e(x.message)}</span>`; }
+  const inp = document.getElementById('bankCheckFiles'); if (inp) inp.value = '';
+}
+Object.assign(window, { bankCheckShow, bankCheckRun });
