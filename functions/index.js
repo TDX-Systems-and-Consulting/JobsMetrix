@@ -54,7 +54,8 @@ admin.initializeApp();
 // regardless of role. The client only ever sees the non-sensitive
 // status doc at settings/stripe (connected boolean, key mode, when).
 function stripeDecrypt(enc) {
-  const keys = [process.env.QBO_TOKEN_ENCRYPTION_KEY, (functions.config().qbo || {}).token_encryption_key].filter(h => h && h.length === 64);
+  let cfgKey = ''; try { cfgKey = (functions.config().qbo || {}).token_encryption_key || ''; } catch (e) {}
+  const keys = [process.env.QBO_TOKEN_ENCRYPTION_KEY, cfgKey].map(h => String(h || '').trim()).filter(h => h.length === 64);
   let lastErr = null;
   for (const hex of [...new Set(keys)]) {
     try {
@@ -3042,7 +3043,7 @@ exports.stripeWebhook = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CL
     webhookSecret = conn.webhookSecret;
   } catch (e) {
     console.error('stripeWebhook: could not load Stripe connection for company', companyId, e.message);
-    return res.status(500).send('Stripe not configured for this company.');
+    return res.status(500).send('Stripe not configured for this company: ' + String(e.message || e).slice(0, 160));
   }
 
   let event;
