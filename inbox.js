@@ -17,7 +17,7 @@ let _qcBadgeUnsub = null, _qcBadgeItems = [];
 let _qcFiles = [], _qcUnsub = null, _qcItems = [], _qcRec = null, _qcTab = 'send';
 const QC_STATUS = {
   new: ['⏳', 'Sent, waiting to be read'], reading: ['🔎', 'Reading…'], read: ['🔎', 'Filing…'],
-  filed: ['✅', 'Filed'], needs_job: ['🟡', 'Needs a job picked'], lead: ['🟣', 'Looks like a lead'], new_job: ['🆕', 'Needs a new job'], error: ['⚠️', 'Could not read'],
+  filed: ['✅', 'Filed'], needs_job: ['🟡', 'Needs a job picked'], lead: ['🟣', 'Looks like a lead'], new_job: ['🆕', 'Needs a new job'], error: ['⚠️', 'Could not read'], dismissed: ['✔️', 'Cleared'],
 };
 
 // Shrink photos before upload (phone screenshots are often 2–5 MB).
@@ -49,8 +49,6 @@ async function renderQuickCapture() {
   const canTalk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
   page.innerHTML = `
     <div style="max-width:720px;margin:0 auto">
-      <div style="font-size:1.25rem;font-weight:800">📥 Quick Capture</div>
-      <div class="small muted" style="margin-bottom:12px">Screenshot it, say what it's about, send. JobsMetrix finds the job and files the note and to-dos.</div>
       <div style="display:flex;gap:6px;margin-bottom:14px">
         <button class="btn${_qcTab === 'send' ? ' primary' : ''}" onclick="qcSetTab('send')">➕ New</button>
         <button class="btn${_qcTab === 'inbox' ? ' primary' : ''}" onclick="qcSetTab('inbox')">📥 Inbox <span id="qcNeedCount"></span></button>
@@ -282,6 +280,7 @@ function qcRenderInbox() {
       ${c.status === 'filed' ? `<details style="margin-top:8px"><summary class="small muted" style="cursor:pointer">Wrong job? Move it</summary>
         <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><select id="qcPick_${c.id}" style="flex:1;min-width:200px;padding:8px;border-radius:8px;border:1px solid var(--line);background:rgba(8,18,36,.6);color:var(--text)"><option value="">Pick the right job…</option>${jobOpts}</select>
         <button class="btn" onclick="qcFileTo('${c.id}')">Move note + to-dos</button></div></details>` : ''}
+      ${parked ? `<div style="margin-top:8px"><button class="btn" onclick="qcDismiss('${c.id}')">✓ Clear it (nothing to file)</button></div>` : ''}
     </div>`;
   }).join('');
 }
@@ -294,6 +293,14 @@ async function qcFileTo(capId) {
   } catch (e) { alert('Could not file it: ' + e.message); }
 }
 window.qcFileTo = qcFileTo;
+// QC_DISMISS_V1 (Travis 12/31/26): a parked capture that isn't a job (a vendor, an old error) can be cleared,
+// so it stops counting on the badge. Nothing is deleted.
+async function qcDismiss(capId) {
+  try {
+    await qcColl().doc(capId).update({ status: 'dismissed', dismissedMs: Date.now(), dismissedBy: (typeof conCurrentUser !== 'undefined' && conCurrentUser && conCurrentUser.email) || '' });
+  } catch (e) { alert('Could not clear it: ' + e.message); }
+}
+window.qcDismiss = qcDismiss;
 
 function qcNewJob(capId) {
   const c = _qcItems.find(x => x.id === capId); const nf = c && c.newJobFrom; if (!nf) return;
@@ -328,7 +335,7 @@ window.qcToLead = qcToLead;
 // Badge on the Quick Capture menu item: items waiting on a person, plus new
 // captures from teammates since you last opened the page.
 function qcUpdateBadge() {
-  const btn = document.querySelector('.kt-nav-item[onclick*="\'inbox\'"]'); if (!btn) return;
+  const btn = document.querySelector('.kt-nav-item[onclick*="\'todos\'"]'); if (!btn) return; // QC_IN_TODOS_V1
   const seen = Number(localStorage.getItem('qcLastSeen') || 0);
   const me = (typeof conCurrentUser !== 'undefined' && conCurrentUser && conCurrentUser.email || '').toLowerCase();
   const n = _qcBadgeItems.filter(c => QC_PARKED.includes(c.status) || ((c.createdMs || 0) > seen && String(c.senderEmail || '').toLowerCase() !== me)).length;

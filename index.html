@@ -2200,6 +2200,8 @@
 
     <!-- ── PAGE: TO-DOS ── -->
     <div class="kt-page" id="ktPageTodos">
+      <!-- QC_IN_TODOS_V1 (Travis 12/31/26): Quick Capture lives at the top of To-Dos -->
+      <details id="todoQcWrap" class="kt-card jtxd-only" style="padding:12px 14px;margin-bottom:16px"><summary style="cursor:pointer;font-weight:800">📥 Quick Capture <span class="small muted" style="font-weight:400">screenshot + say what it's about → JobsMetrix files the note and to-dos</span></summary><div id="ktPageInbox" style="padding-top:10px"></div></details>
 
       <!-- Add todo bar -->
       <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
@@ -2405,7 +2407,7 @@
     <div class="kt-page" id="ktPageHipshot" style="padding:0"><iframe id="hipshotFrame" title="Hipshot" style="display:block;width:100%;height:calc(100vh - 64px);border:0;background:#0f1115"></iframe></div> <!-- HIPSHOT_IN_APP_V1 -->
     <div class="kt-page" id="ktPageBills" style="padding:16px"></div> <!-- BILLS_TO_PAY_V1 -->
     <div class="kt-page" id="ktPageJobri" style="padding:16px"></div>
-    <div class="kt-page" id="ktPageInbox" style="padding:16px"></div> <!-- QUICK_CAPTURE_V1 -->
+
 
     <!-- ── PAGE: COMPANY RECEIPTS (Travis + Jason only) ── -->
     <div class="kt-page" id="ktPageCompanyReceipts">
@@ -4983,7 +4985,7 @@
               ⚡ Smart Add
               <span style="font-size:.74rem;font-weight:400;color:rgba(217,119,6,.7)">Browse by Room &amp; Trade</span>
             </button>
-            <button onclick="openXactImport()" style="flex:1;min-width:150px;padding:9px;border-radius:12px;border:1.5px solid rgba(29,187,135,.5);background:linear-gradient(135deg,rgba(29,187,135,.15),rgba(29,187,135,.05));color:#6ee7b7;font-size:.86rem;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+            <button class="core-only" onclick="openXactImport()" style="flex:1;min-width:150px;padding:9px;border-radius:12px;border:1.5px solid rgba(29,187,135,.5);background:linear-gradient(135deg,rgba(29,187,135,.15),rgba(29,187,135,.05));color:#6ee7b7;font-size:.86rem;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
               📥 Import Xactimate
               <span style="font-size:.74rem;font-weight:400;color:rgba(110,231,183,.75)">Upload the insurance PDF</span>
             </button>
@@ -4991,7 +4993,7 @@
               🎯 Guided Questions
               <span style="font-size:.74rem;font-weight:400;color:rgba(147,197,253,.7)">Answer, we build it</span>
             </button>
-            <button class="jtxd-only" onclick="openWalkCapture()" style="flex:1;min-width:150px;padding:9px;border-radius:12px;border:1.5px solid rgba(139,92,246,.5);background:linear-gradient(135deg,rgba(139,92,246,.15),rgba(139,92,246,.05));color:#c4b5fd;font-size:.86rem;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+            <button class="jtxd-only" onclick="openWalkCapture()" hidden style="display:none;flex:1;min-width:150px;padding:9px;border-radius:12px;border:1.5px solid rgba(139,92,246,.5);background:linear-gradient(135deg,rgba(139,92,246,.15),rgba(139,92,246,.05));color:#c4b5fd;font-size:.86rem;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
               🎙️ ScopeWalk
               <span style="font-size:.74rem;font-weight:400;color:rgba(196,181,253,.7)">Walk, talk, we build it</span>
             </button>
@@ -5452,12 +5454,12 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="jobrates.js?v=202612311710"></script>
-<script src="kytrac-app.js?v=202612311905"></script>
+<script src="kytrac-app.js?v=202612311915"></script>
 <script src="photo-estimate.js?v=202612301215"></script>
 <script src="rooms.js?v=202612281115"></script>
 <script src="kytlead.js?v=202612311020"></script>
 <script src="senior.js?v=202612121911"></script>
-<script src="inbox.js?v=202612221600"></script>
+<script src="inbox.js?v=202612311915"></script>
 <script src="notecomments.js?v=202612221600"></script>
 <script src="maintenance.js?v=202612151906"></script>
 <script src="bills.js?v=202612200800"></script>

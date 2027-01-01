@@ -1039,6 +1039,7 @@ function ktNav(key, btn) {
   if (key === 'hipshot' && ((typeof isJTXDCompany === 'function' && !isJTXDCompany()) || isCoreTenant())) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); } // HIPSHOT_IN_APP_V1
   if (key === 'hipshot') { const f = document.getElementById('hipshotFrame'); if (f && !f.getAttribute('src')) f.setAttribute('src', '/hipshot/team.html'); }
   if (key === 'inbox' && typeof isJTXDCompany === 'function' && !isJTXDCompany()) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); } // QUICK_CAPTURE_V1: JTXD only for now
+  if (key === 'inbox') { key = 'todos'; btn = document.querySelector('.kt-nav-item[onclick*="\'todos\'"]') || btn; } // QC_IN_TODOS_V1: Quick Capture lives on To-Dos
   if (key === 'bills' && (!canViewFinancialsTab() || (typeof isJTXDCompany === 'function' && !isJTXDCompany()))) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); } // BILLS_TO_PAY_V1
   if (key === 'weekly' && !canViewFinancialsTab()) { key = 'dashboard'; btn = document.querySelector('.kt-nav-item'); }
   if (key === 'crewmap' && !canViewCrewMap()) {
@@ -1114,7 +1115,7 @@ function ktNav(key, btn) {
   if(key==='time') { loadTimeEntries(); renderTimeLog(); renderTodaySummary(); populateTimeFilters(); try { renderCrewAdmin(); renderCrewPay(); } catch (e) {} }
   if(key==='crewmap') { initCrewMap(); }
   if(key==='logs') { loadGlobalLogs(); renderGlobalLogs(); }
-  if(key==='todos') { loadTodos(); populateTodoJobFilter(); populateTodoAssigneeFilter(); renderTodos(); }
+  if(key==='todos') { loadTodos(); populateTodoJobFilter(); populateTodoAssigneeFilter(); renderTodos(); if (typeof renderQuickCapture === 'function' && (typeof isJTXDCompany !== 'function' || isJTXDCompany())) renderQuickCapture(); } // QC_IN_TODOS_V1
   if(key==='customers') { loadCustomers(); renderCustomers(); }
   if(key==='vendors') { loadVendors(); renderVendors(); }
   if(key==='contractors') { loadContractors(); renderContractors(); }
@@ -17366,7 +17367,7 @@ function applyRolePermissions() {
     'weekly': canViewFinancialsTab(),
     'finsnap': canViewFinancialsTab() && !isCoreTenant(),
     'senior': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true) && !isCoreTenant(), // SENIOR_CARE_V1
-    'inbox': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true), // QUICK_CAPTURE_V1
+    'inbox': false, // QC_IN_TODOS_V1: Quick Capture moved onto the To-Dos page
     'maint': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true) && !isCoreTenant(), // MAINT_V1
     'hipshot': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true) && !isCoreTenant() && (isOwnerOrAdmin() || hasPermission('jobs_sales') || hasPermission('leads')), // HIPSHOT_IN_APP_V1
     'bills': (typeof isJTXDCompany === 'function' ? isJTXDCompany() : true) && canViewFinancialsTab(), // BILLS_TO_PAY_V1
