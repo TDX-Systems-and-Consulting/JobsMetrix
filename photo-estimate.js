@@ -310,7 +310,8 @@
     const got = [...(list || [])];
     const imgs = got.filter(f => !f.type || /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
     if (!got.length) { const c = $('peCount'); if (c) c.innerHTML = '<span style="color:#f3b33d">No photos came through from the picker. Tap Add photos and try again; for a shared album, wait for the photos to finish loading before tapping Add.</span>'; return; }
-    const room = Math.max(0, 300 - peSaved - peQueue.length - peActive);
+    const room = Math.max(0, 500 - peSaved - peQueue.length - peActive); // PE_LIMITS_V1: was 300
+    if (imgs.length > room) alert(`Only ${room} more photo${room === 1 ? '' : 's'} fit (500 per estimate). ${imgs.length - room} were left out.`);
     imgs.slice(0, room).forEach(f => peQueue.push(f));
     peFiles = peFiles.concat(imgs.slice(0, room));
     const t = $('peThumbs'); if (t) { t.innerHTML = '';

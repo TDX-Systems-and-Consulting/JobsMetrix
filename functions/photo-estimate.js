@@ -116,8 +116,8 @@ async function peScope(apiKey, description, notes, schema, set) {
 async function peRun(admin, snap, apiKey) {
   const ref = snap.ref, data = snap.data() || {};
   const set = p => ref.update({ ...p, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-  const paths = (data.photoPaths || []).slice(0, 300);
-  const description = String(data.description || '').slice(0, 20000);
+  const paths = (data.photoPaths || []).slice(0, 500); // PE_LIMITS_V1: was 300
+  const description = String(data.description || '').slice(0, 80000); // PE_LIMITS_V1: was 20,000, which cut Cannonbury's basement off
   let schema; try { schema = JSON.parse(data.schema || '{}'); } catch (e) { schema = {}; }
   const notePaths = (data.notes || []).map(n => n && n.path).filter(Boolean).slice(0, 5);
   if (!description && !paths.length && !notePaths.length) { await set({ status: 'error', error: 'No photos or description.' }); return; }
@@ -130,7 +130,7 @@ async function peRun(admin, snap, apiKey) {
     try {
       const t = await peClaude(apiKey, PE_PHOTO_MODEL, pdfs.map(b => ({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b } }))
         .concat([{ type: 'text', text: 'These are a contractor\'s walkthrough notes for a renovation. Write out everything they say about each room: its size, its condition and the work to be done. Keep every number. Plain text only.' }]), 6000);
-      walk = (description ? description + '\n\n' : '') + 'From the attached notes:\n' + t.slice(0, 20000);
+      walk = (description ? description + '\n\n' : '') + 'From the attached notes:\n' + t.slice(0, 40000);
     } catch (x) { console.warn('pdf read', x.message); }
   }
   let notes = [];
@@ -150,7 +150,7 @@ async function peRun(admin, snap, apiKey) {
     for (let i = 0; i < batches.length; i += 6) await Promise.all(batches.slice(i, i + 6).map(work));
     notes.sort((a, b) => (a.photo || 0) - (b.photo || 0));
     // Hand the scope to a fresh run (its own 9 minutes): flip to an in-between status, then back to queued.
-    await set({ status: 'photos_read', progress: 'Photos read; writing the scope', photoNotes: JSON.stringify(notes).slice(0, 700000), reuseNotes: true, walkText: walk.slice(0, 40000) });
+    await set({ status: 'photos_read', progress: 'Photos read; writing the scope', photoNotes: JSON.stringify(notes).slice(0, 700000), reuseNotes: true, walkText: walk.slice(0, 120000) });
     await set({ status: 'queued' });
     return;
   }
