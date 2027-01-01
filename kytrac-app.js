@@ -41917,9 +41917,13 @@ async function stdUpdatePermit(jobId, gRef) {
     const up = (it.unitPrice != null && it.unitPrice !== '') ? Number(it.unitPrice) || 0 : uc * (1 + (Number(it.markup) || 0) / 100);
     return t + q * up;
   }, 0);
-  const v = Math.round(base * 0.016 * 100) / 100;
-  if (Math.abs((Number(px.unitPrice) || 0) - v) >= 1 || (Number(px.qty) || 0) !== 1)
-    await p.ref.update({ unitPrice: v, unitCost: v, qty: 1, desc: 'Building permit', notes: '1.6% of the job — type the real permit quote in to override' });
+  // JOB_PERMIT_PCT_V1 (Travis 12/31/26): a job can carry its own permit % (permitPct, e.g. 0.026); default 1.6%.
+  const pj = (conJobs || []).find(j => j.id === jobId) || {};
+  const pct = Number(pj.permitPct) > 0 ? Number(pj.permitPct) : 0.016;
+  const pctTxt = (Math.round(pct * 1000) / 10) + '%';
+  const v = Math.round(base * pct * 100) / 100;
+  if (Math.abs((Number(px.unitPrice) || 0) - v) >= 1 || (Number(px.qty) || 0) !== 1 || !String(px.notes || '').startsWith(pctTxt + ' '))
+    await p.ref.update({ unitPrice: v, unitCost: v, qty: 1, desc: 'Building permit', notes: pctTxt + ' of the job — type the real permit quote in to override' });
 }
 // What still blocks a proposal.
 async function stdProblems(jobId) {
