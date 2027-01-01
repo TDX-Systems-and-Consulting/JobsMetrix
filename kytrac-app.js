@@ -36410,6 +36410,7 @@ function bqComputePricing(ctx) {
     if (sqft > 0) {
       push('Wall Tile', `Materials (${ctx.wallTile_grade}) x ${sqft} sqft`, BQ_PRICE.wallTile.materials[ctx.wallTile_grade] * sqft);
       push('Wall Tile', `Labor x ${sqft} sqft`, BQ_PRICE.wallTile.labor * sqft);
+      push('Wall Tile', `Tile supplies (backer, RedGard, thinset, grout) x ${sqft} sqft`, GUIDED_SUPPLY_KITS.wallTilePerSqft * sqft);
     }
   }
 
@@ -36422,6 +36423,7 @@ function bqComputePricing(ctx) {
       push('Tub/Pan', `Fixture (${cfg}, ${grade})`, BQ_PRICE.tubPan[cfg][grade]);
     }
     push('Tub/Pan', 'Labor -- Standard Install', BQ_PRICE.tubPan.labor);
+    if (/Tub/.test(cfg || '')) push('Tub/Pan', 'Tub drain kit (waste and overflow)', GUIDED_SUPPLY_KITS.tubDrain);
   }
 
   // Surround
@@ -36464,6 +36466,7 @@ function bqComputePricing(ctx) {
     if (sqft > 0) {
       push('Flooring', `Tile Materials (${ctx.flooring_grade}) x ${sqft} sqft`, BQ_PRICE.flooring.tile.materials[ctx.flooring_grade] * sqft);
       push('Flooring', `Tile Labor x ${sqft} sqft`, BQ_PRICE.flooring.tile.labor * sqft);
+      push('Flooring', `Tile supplies (backer, thinset, grout) x ${sqft} sqft`, GUIDED_SUPPLY_KITS.floorTilePerSqft * sqft);
     }
   }
 
@@ -36535,6 +36538,7 @@ function bqComputePricing(ctx) {
   if (ctx.exhaustFan_needed === 'Yes' && ctx.exhaustFan_grade && ctx.exhaustFan_grade !== 'No Preference') {
     push('Exhaust Fan', `Fan+Light Combo (${ctx.exhaustFan_grade})`, BQ_PRICE.exhaustFan.fixture[ctx.exhaustFan_grade]);
     push('Exhaust Fan', 'Labor -- Standard Install', BQ_PRICE.exhaustFan.labor);
+    push('Exhaust Fan', 'Vent ducting kit', GUIDED_SUPPLY_KITS.fanVent);
   }
 
   // Bath hardware set (same prices as the Bath Hardware Set linear item)
@@ -37779,6 +37783,18 @@ const KQ_PRICE = {
   }
 };
 
+// GUIDED_PACKAGES_V3 (Travis OK 12/31/26): supply kits priced at Home Depot (homedepot.com 12/31/26).
+const GUIDED_SUPPLY_KITS = {
+  dishwasher: 29.98,      // Everbilt 6 ft dishwasher installation kit
+  rangeElectric: 34.98,   // Everbilt 4 ft 4-prong 40A range cord
+  rangeGas: 31.38,        // Whirlpool gas range connector kit
+  fridgeWater: 17.99,     // 6 ft stainless refrigerator water line kit
+  tubDrain: 40.98,        // Everbilt Easy Touch bath waste and overflow
+  fanVent: 32.00,         // Broan-NuTone wall vent ducting kit
+  wallTilePerSqft: 2.49,  // 1/2" backer + RedGard + thinset + grout
+  floorTilePerSqft: 1.24, // 1/4" backer + thinset + grout
+  backsplashPerSqft: 0.41 // thinset + grout
+};
 const KITCHEN_GUIDED_FLOW = [
   { id:'cabinets', label:'Cabinets', questions:[
       { key:'grade', label:'What grade level for the cabinets?', options:GRADE_OPTIONS, isGrade:true },
@@ -37807,7 +37823,8 @@ const KITCHEN_GUIDED_FLOW = [
   ]},
   { id:'appliancePackage', label:'Appliance Package', questions:[
       { key:'needed', label:'Is a new appliance package part of this job?', options:['Yes','No'], shareKey:'applianceNeeded' },
-      { key:'grade', label:'What grade level? (Stove, OTR, Dishwasher, Fridge as one package)', options:['Contractor Grade (White)','Design Grade (Stainless)','Premium (High-End Stainless)'], skipIf: ctx => ctx.applianceNeeded === 'No', skipValue:'N/A' }
+      { key:'grade', label:'What grade level? (Stove, OTR, Dishwasher, Fridge as one package)', options:['Contractor Grade (White)','Design Grade (Stainless)','Premium (High-End Stainless)'], skipIf: ctx => ctx.applianceNeeded === 'No', skipValue:'N/A' },
+      { key:'rangeFuel', label:'Is the range gas or electric?', options:['Electric','Gas'], skipIf: ctx => ctx.applianceNeeded === 'No', skipValue:'N/A' }
   ]},
   { id:'flooring', label:'Flooring', questions:[
       { key:'material', label:'Flooring material?', options:['LVP','Tile'], shareKey:'kFlooringMaterial' },
@@ -37869,6 +37886,7 @@ function kqComputePricing(ctx) {
     if (sqft > 0) {
       push('Backsplash', `Materials (${ctx.backsplash_grade}) x ${sqft} sqft`, KQ_PRICE.backsplash.materials[ctx.backsplash_grade] * sqft);
       push('Backsplash', `Labor x ${sqft} sqft`, KQ_PRICE.backsplash.labor * sqft);
+      push('Backsplash', `Tile supplies (thinset + grout) x ${sqft} sqft`, GUIDED_SUPPLY_KITS.backsplashPerSqft * sqft);
     }
   }
 
@@ -37904,6 +37922,9 @@ function kqComputePricing(ctx) {
     push('Appliance Package', 'Labor -- Range Install', ap.labor.range);
     push('Appliance Package', 'Labor -- Refrigerator Install', ap.labor.fridge);
     push('Appliance Package', 'Labor -- OTR Install', ap.labor.otr);
+    push('Appliance Package', 'Dishwasher hookup kit', GUIDED_SUPPLY_KITS.dishwasher);
+    push('Appliance Package', ctx.appliancePackage_rangeFuel === 'Gas' ? 'Range gas connector kit' : 'Range cord kit (4-prong)', ctx.appliancePackage_rangeFuel === 'Gas' ? GUIDED_SUPPLY_KITS.rangeGas : GUIDED_SUPPLY_KITS.rangeElectric);
+    push('Appliance Package', 'Refrigerator water line kit', GUIDED_SUPPLY_KITS.fridgeWater);
   }
 
   // Flooring (reuses bathroom's BQ_PRICE.flooring rates)
@@ -37919,6 +37940,7 @@ function kqComputePricing(ctx) {
     if (sqft > 0) {
       push('Flooring', `Tile Materials (${ctx.flooring_grade}) x ${sqft} sqft`, BQ_PRICE.flooring.tile.materials[ctx.flooring_grade] * sqft);
       push('Flooring', `Tile Labor x ${sqft} sqft`, BQ_PRICE.flooring.tile.labor * sqft);
+      push('Flooring', `Tile supplies (backer, thinset, grout) x ${sqft} sqft`, GUIDED_SUPPLY_KITS.floorTilePerSqft * sqft);
     }
   }
 
