@@ -139,11 +139,15 @@
       if (!sg) { sg = { ref: await sCol.add({ name: sn, order: subs.length, createdAt: firebase.firestore.FieldValue.serverTimestamp() }), name: sn }; subs.push(sg); }
       const have = (await sg.ref.collection('items').get()).size;
       let order = have;
-      await Promise.all(bySub[sn].map(l => sg.ref.collection('items').add({
+      // PE_FAST_APPLY_V1 (Travis 12/31/26): one batched write per subgroup instead of one write per
+      // line, so the open estimate redraws once per room, not hundreds of times.
+      const batch = conDb.batch();
+      bySub[sn].forEach(l => batch.set(sg.ref.collection('items').doc(), {
         desc: l.desc, qty: Number(l.qty) || 1, unit: l.unit || 'ea', costType: l.costType || 'Materials',
         unitCost: Number(l.unitCost) || 0, markup: Number.isFinite(l.markup) ? l.markup : jrMarkup(jrJob(), l.costType || 'Materials'), unitPrice: Number(l.unitPrice) || 0,
         notes: l.notes || '', order: order++, aiDraft: true, source: 'photo-estimate', photoEstimateId: peRunId || '',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp() })));
+        createdAt: firebase.firestore.FieldValue.serverTimestamp() }));
+      await batch.commit();
       n += bySub[sn].length;
     }
     return n;
@@ -157,8 +161,12 @@
     peRunId = runId;
     const report = [];
     let total = 0, count = 0;
-    for (const room of scope.rooms || []) {
-      const name = String(room.room || '').trim(); if (!name) continue;
+    const all = scope.rooms || []; let k = 0;
+    window._peApplying = true; // PE_FAST_APPLY_V1: hold estimate redraws until every room is in
+    try {
+    for (const room of all) {
+      const name = String(room.room || '').trim(); k++; if (!name) continue;
+      { const st = $('peStatus'); if (st) st.textContent = `Adding room ${k} of ${all.length}: ${name}… keep this screen open.`; }
       const { lines, flags, sub } = peRoomLines(room);
       lines.filter(l => !(Number(l.unitPrice) > 0)).forEach(l => flags.push(`${l.desc}: price needed`));
       const roomTotal = lines.reduce((t, l) => t + (Number(l.qty) || 0) * (Number(l.unitPrice) || 0), 0);
@@ -166,6 +174,8 @@
       total += roomTotal;
       report.push({ room: name, size: room.size || '', lines: lines.length, total: Math.round(roomTotal), flags: flags.concat(peArr(room.needs)), assumptions: peArr(room.assumptions).slice(0, 8) });
     }
+    } finally { window._peApplying = false; }
+    { const st = $('peStatus'); if (st) st.textContent = 'Adding paint kits and overage… almost done.'; }
     try { if (typeof htSync === 'function') await htSync(jobId, true); } catch (x) {}
     await coll('jobs').doc(jobId).collection('photoEstimates').doc(runId).update({ status: 'applied', appliedAt: firebase.firestore.FieldValue.serverTimestamp(), appliedBy: conCurrentUser?.email || '', report: JSON.stringify({ total: Math.round(total), count, rooms: report }) });
     if (typeof logActivity === 'function') { try { logActivity(jobId, 'photo_estimate', `Photo estimate added ${count} lines (${'$' + Math.round(total).toLocaleString()}) across ${report.length} rooms`); } catch (x) {} }

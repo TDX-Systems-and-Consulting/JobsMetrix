@@ -25596,6 +25596,7 @@ function _clearNestedEstimateListeners() {
 
 function _scheduleEstimateRerender(jobId) {
   if (_estimateRenderPending) return;
+  if (window._peApplying) { setTimeout(() => _scheduleEstimateRerender(jobId), 1500); _estimateRenderPending = false; return; } // PE_FAST_APPLY_V1
   _estimateRenderPending = true;
   setTimeout(() => {
     _estimateRenderPending = false;
@@ -37241,18 +37242,22 @@ async function htSync(jobId, quiet) {
   const groups = [], refs = [];
   let htDoc = null;
   const grab = (snap, arr) => snap.forEach(d => { const x = d.data(); arr.push(x); refs.push({ ref: d.ref, it: x }); });
-  for (const gd of gSnap.docs) {
+  // PE_FAST_APPLY_V1: read every room at the same time instead of one after another.
+  await Promise.all(gSnap.docs.map(async gd => {
     const g = { id: gd.id, ...gd.data(), directItems: [], subgroups: [] };
-    if (String(g.name || '').toLowerCase() === HT_GROUP.toLowerCase()) { htDoc = gd; continue; }
-    grab(await gd.ref.collection('items').get(), g.directItems);
-    for (const sd of (await gd.ref.collection('subgroups').get()).docs) {
+    if (String(g.name || '').toLowerCase() === HT_GROUP.toLowerCase()) { htDoc = gd; return; }
+    const [its, sds] = await Promise.all([gd.ref.collection('items').get(), gd.ref.collection('subgroups').get()]);
+    grab(its, g.directItems);
+    g.subgroups = await Promise.all(sds.docs.map(async sd => {
       const sub = { name: sd.data().name, items: [], subgroups: [] };
-      grab(await sd.ref.collection('items').get(), sub.items);
-      for (const ss of (await sd.ref.collection('subgroups').get()).docs) { const x = { items: [] }; grab(await ss.ref.collection('items').get(), x.items); sub.subgroups.push(x); }
-      g.subgroups.push(sub);
-    }
+      const [si, sss] = await Promise.all([sd.ref.collection('items').get(), sd.ref.collection('subgroups').get()]);
+      grab(si, sub.items);
+      sub.subgroups = await Promise.all(sss.docs.map(async ss => { const x = { items: [] }; grab(await ss.ref.collection('items').get(), x.items); return x; }));
+      return sub;
+    }));
     groups.push(g);
-  }
+  }));
+  groups.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const wasteTypes = HT_TYPES.filter(t => t.waste);
   const b = conDb.batch(); let bumped = 0;
   refs.forEach(({ ref, it }) => {
