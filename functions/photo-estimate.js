@@ -49,14 +49,16 @@ async function pePhotoNotes(apiKey, images, description, startIdx) {
 // so no single answer is long enough to be cut off.
 const PE_RULES = `RULES
 - Scope comes from the walkthrough first, then the photos. Do not add work nobody mentioned and the photos don't clearly show.
-- Quantities from the room sizes said. Floor or ceiling sq ft = length x width. Wall paint or drywall sq ft = 2 x (length + width) x 8 ft, minus about 20 sq ft per door and 15 per window. Baseboard linear feet = 2 x (length + width) minus 3 ft per door. Round to whole numbers and say in "assumptions" how you got each number.
+- Quantities from the room sizes said. Floor or ceiling sq ft = length x width. Drywall sq ft = 2 x (length + width) x 8 ft, minus about 20 sq ft per door and 15 per window. Baseboard linear feet = 2 x (length + width) minus 3 ft per door. Round to whole numbers and say in "assumptions" how you got each number.
+- PAINT (PE_PAINT_FLOOR_V1, Travis 1/2/27): JTXD prices paint by the room's FLOOR size. Every paint quantity (walls and ceiling, 1 coat or 2 coats) = length x width of the room, never wall or ceiling surface area. A 11'6" x 17'7" living room = 202 sq ft of paint. Only paint what the walkthrough says: "floors only" or "floor and concrete walls" means a small amount (about the floor size at most; never walls and ceiling of the whole room); "paint the staircase" means the stairs only (about 30 sq ft); a small patch like "not even 100 sq ft" means that number. A room the walkthrough does not say to paint gets no paint.
+- A half bath gets no tub, shower, surround or shower valve unless the walkthrough clearly says to add one; only vanity, toilet, mirror, light and what was said.
 - When a quantity isn't said, estimate it from the room size and the photos instead of leaving it 0, and list it in "needs" as "estimated, confirm". Kitchen without a layout: cabinet linear feet = the walls with cabinets in the photos (a 12x14 L kitchen is about 20-24 LF of base cabinets); countertop sq ft = base cabinet LF x 2.1. Count windows, doors, outlets and fixtures from the photos when not said.
 - Questions whose qty is money (qty.money true): answer the step yes if the work is needed but never give the amount; list it in "needs" as a price to enter.
 - Grades: use what was said; if nothing was said use "Contractor Grade" for rentals and "Design Grade" for flips; say which you assumed.
 - Every room is estimated on its own: price this room's own flooring, baseboard, paint, drywall and trim from this room's size. Never put whole-house work here, and never repeat work that belongs to Exterior, Mechanicals or Global (roof, HVAC, water heater, panel, septic, dumpster, permits).
 - You NEVER give prices or dollar amounts. Keep assumptions and needs short (under 20 words each, at most 6 each).`;
 
-async function peRoomList(apiKey, description, notes, schema) {
+async function peRoomList(apiKey, description, notes, schema, opts) {
   const text = `You are planning a renovation estimate for JTXD Contracting (St. Louis).
 
 ESTIMATOR'S WALKTHROUGH (decides the scope; includes room sizes):
@@ -66,7 +68,7 @@ PHOTO NOTES: ${JSON.stringify(notes)}
 
 The app's room names and which question set each uses: ${JSON.stringify(schema.rooms || {})}
 
-List every room or area that has work. Use the app's room names exactly where one fits ("Kitchen", "Living room", "Bedroom 1", "Full bath 1", "Half bath", "Global", "Exterior", "Mechanicals", "Basement"...). Rooms the app doesn't name (office, dining, closet, sunroom, bedroom 6...): give your own name and the closest question set ("walk_..." of a similar room). Every room is estimated on its own (Travis's rule): flooring, baseboard, paint, drywall, trim and lighting are ALWAYS priced inside each room with that room's own size, never as one whole-house line. "Global" holds only items that belong to no room: dumpster, trash-out, permits, final clean. Roof, siding, gutters and exterior paint go under Exterior; HVAC, water heater, electrical panel, plumbing main and septic go under Mechanicals, once, and are not repeated in a utility or laundry room.
+List every room or area that has work. Use the app's room names exactly where one fits ("Kitchen", "Living room", "Bedroom 1", "Full bath 1", "Half bath", "Global", "Exterior", "Mechanicals", "Basement"...). Rooms the app doesn't name (office, dining, closet, sunroom, bedroom 6...): give your own name and the closest question set ("walk_..." of a similar room). Every room is estimated on its own (Travis's rule): flooring, baseboard, paint, drywall, trim and lighting are ALWAYS priced inside each room with that room's own size, never as one whole-house line. ${opts && opts.jobStandards ? '"Global" is for items that belong to no room AND are not already in JTXD\'s Job Standards. Job Standards already prices the dumpster, trash-out labor, final clean, job setup and the permit, so NEVER list those under Global (that double-charged Cannonbury). Use Global only for things like hauling off a car or tree removal; if the walkthrough calls for a heavy trash-out, add a question: "Heavy trash-out: raise Job Standards trash-out hours to about N".' : '"Global" holds only items that belong to no room: dumpster, trash-out, permits, final clean.'} Roof, siding, gutters and exterior paint go under Exterior; HVAC, water heater, electrical panel, plumbing main and septic go under Mechanicals, once, and are not repeated in a utility or laundry room.
 Return ONLY JSON: {"summary":"one or two sentences","rooms":[{"room":"Kitchen","flow":"kitchen","size":"12x14","work":"under 12 words"}],"questions":["things the estimator must confirm, at most 10"]}`;
   const parse = t => { let o = peJson(t, '{', '}'); if (o && Array.isArray(o.rooms)) return o;
     const k = t.indexOf('"rooms"'); const rooms = k >= 0 ? peJson(t.slice(k), '[', ']') : null; // salvage a cut-off answer
@@ -105,8 +107,8 @@ Return ONLY JSON: {"room":"${room.room}","flow":"${flowKey}","size":"${room.size
   return out;
 }
 
-async function peScope(apiKey, description, notes, schema, set) {
-  const plan = await peRoomList(apiKey, description, notes, schema);
+async function peScope(apiKey, description, notes, schema, set, opts) {
+  const plan = await peRoomList(apiKey, description, notes, schema, opts);
   const rooms = new Array(plan.rooms.length); let i = 0, done = 0;
   const worker = async () => { while (i < plan.rooms.length) { const k = i++; rooms[k] = await peOneRoom(apiKey, description, notes, schema, plan.rooms[k]).catch(e => ({ room: plan.rooms[k].room, needs: ['Error: ' + e.message] })); done++; if (set) await set({ progress: `Writing the scope: ${done} of ${plan.rooms.length} rooms` }).catch(() => {}); } };
   await Promise.all([worker(), worker(), worker(), worker(), worker()]);
@@ -156,7 +158,7 @@ async function peRun(admin, snap, apiKey) {
   }
   notes.sort((a, b) => (a.photo || 0) - (b.photo || 0));
   await set({ status: 'scoping', progress: 'Writing the scope room by room', photoNotes: JSON.stringify(notes).slice(0, 700000) });
-  const scope = await peScope(apiKey, walk, notes, schema, set);
+  const scope = await peScope(apiKey, walk, notes, schema, set, { jobStandards: String(ref.path || '').includes('companies/mtOiSAzppjVbxKdHRJBH/') });
   await set({ status: 'ready', progress: 'Ready', result: JSON.stringify(scope).slice(0, 700000) });
 }
 module.exports = { peRun };
