@@ -958,7 +958,8 @@ function renderJobsBoard() {
         <div class="kt-job-num" style="color:${col.color}">${esc(jobNumSt(job)||job.name||'')}</div>
         ${statusBadge}
         ${job.client?`<div class="kt-job-meta">Customer: ${esc(job.client)}</div>`:''}
-        ${job.superintendent||job.teamLead||job.pm?`<div class="kt-job-meta">Team Lead: ${esc(job.superintendent||job.teamLead||job.pm)}</div>`:''}
+        ${job.superintendent||job.pm?`<div class="kt-job-meta">Superintendent: ${esc(job.superintendent||job.pm)}</div>`:''}
+        <div class="kt-job-meta">Team Lead: ${job.teamLead?esc(job.teamLead):'<span style="opacity:.6">Not assigned</span>'}</div>
         ${job.statusDate||job.startDate?`<div class="kt-job-meta">Status Date: ${job.statusDate||job.startDate}</div>`:''}
         ${job.notes?`<div class="kt-job-desc">${esc(job.notes.length > 70 ? job.notes.slice(0,70)+'…' : job.notes)}</div>`:''}
       `;
