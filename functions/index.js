@@ -3012,7 +3012,7 @@ async function handlePayoutPaid(event, companyId, res, stripe) {
   }
 }
 
-exports.stripeWebhook = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'GMAIL_SERVICE_ACCOUNT_KEY', 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT', 'QBO_TOKEN_ENCRYPTION_KEY'] }).https.onRequest(async (req, res) => { // XERO_V1: secrets for the Xero sync after a card payment
+exports.stripeWebhook = functions.runWith({ secrets: ['XERO_CLIENT_ID', 'XERO_CLIENT_SECRET', 'GMAIL_SERVICE_ACCOUNT_KEY', 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET', 'QBO_REDIRECT_URI', 'QBO_ENVIRONMENT'] }) /* STRIPE_KEYS_EITHER_V1: no Secret Manager QBO_TOKEN_ENCRYPTION_KEY here -- it shadowed the .env key that connectStripeAccount encrypts with */.https.onRequest(async (req, res) => { // XERO_V1: secrets for the Xero sync after a card payment
   // Which company this event belongs to determines which webhook
   // secret verifies it -- so peek at the unverified payload first just
   // to find companyId, then verify properly with that company's own
