@@ -26317,7 +26317,10 @@ async function getJobActualInputs(job, est, opts) {
     jobRef.collection('subcontractorPayments').get().catch(() => null),
     jobRef.collection('subs').get().catch(() => null),
     opts.billsByJob ? Promise.resolve(null) : fetchJobBillTotals(jobId),
-    computeJobHourlyLabor(jobId),
+    // CLOCK_NOT_COST_V1 (Travis 1/1/27): clocked hours are for estimating
+    // only and never count toward a job's cost. Crews are paid by their
+    // sub agreements, so hours x rate here double-counted labor.
+    Promise.resolve(0),
     jobRef.collection('receipts').get().catch(() => null),
   ]);
   const invSnapFees = await jobRef.collection('invoices').get().catch(() => null);
