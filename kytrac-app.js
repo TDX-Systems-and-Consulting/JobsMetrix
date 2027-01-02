@@ -1599,7 +1599,7 @@ Object.assign(window, { jobTypeFill, jobTypeHint, jrAfterTypeChange });
 function openNewJobModal() {
   conEditingJobId = null;
   document.getElementById('jobModalTitle').textContent = 'New Job';
-  ['jobClient','jobPhone','jobEmail','jobEmail2','jobAddress','jobNotes','jobContractValue','jobEstCost','jobSuperintendent','jobPM'].forEach(id => {
+  ['jobClient','jobPhone','jobEmail','jobEmail2','jobAddress','jobNotes','jobContractValue','jobEstCost','jobSuperintendent','jobTeamLead','jobPM'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
@@ -1660,6 +1660,7 @@ function saveJob(openEstimate) {
     startDate: document.getElementById('jobStartDate').value,
     endDate: document.getElementById('jobEndDate').value,
     superintendent: document.getElementById('jobSuperintendent').value.trim(),
+    teamLead: (document.getElementById('jobTeamLead')?.value || '').trim(),
     pm: document.getElementById('jobPM').value.trim(),
     notes: document.getElementById('jobNotes').value.trim(),
     crew: getSelectedCrew(),
@@ -4263,6 +4264,7 @@ function editCurrentJob() {
   if (jasd2) jasd2.value = job.appointmentSetDate || '';
   onJobStatusRowsChange();
   document.getElementById('jobSuperintendent').value = job.superintendent || '';
+  { const tl = document.getElementById('jobTeamLead'); if (tl) tl.value = job.teamLead || ''; }
   document.getElementById('jobPM').value = job.pm || '';
   document.getElementById('jobNotes').value = job.notes || '';
   const pickerRow1 = document.getElementById('jobAddressPickerRow');
@@ -39000,6 +39002,7 @@ window.saveJob = function(openEstimate) {
     startDate: document.getElementById('jobStartDate').value,
     endDate: document.getElementById('jobEndDate').value,
     superintendent: document.getElementById('jobSuperintendent').value.trim(),
+    teamLead: (document.getElementById('jobTeamLead')?.value || '').trim(),
     pm: document.getElementById('jobPM').value.trim(),
     notes: document.getElementById('jobNotes').value.trim(),
     crew: getSelectedCrew(),
