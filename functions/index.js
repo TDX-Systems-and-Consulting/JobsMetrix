@@ -6513,6 +6513,17 @@ exports.bankCheckRun = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeo
   catch (e) { console.error('bankCheckRun', e.message); throw new functions.https.HttpsError('internal', e.message); }
 });
 
+// RECEIPT_ITEMS_V1 (Travis 1/2/27): read the line items off a job's receipt photos.
+exports.receiptReadItems = functions.runWith({ secrets: ['ANTHROPIC_API_KEY'], timeoutSeconds: 540, memory: '1GB' }).https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Sign in first.');
+  const companyId = context.auth.token.companyId;
+  if (!companyId || (context.auth.token.role !== 'Owner' && context.auth.token.fullAccessOverride !== true)) throw new functions.https.HttpsError('permission-denied', 'Owner only.');
+  const jobId = String((data && data.jobId) || '');
+  if (!/^[A-Za-z0-9_-]{6,60}$/.test(jobId)) throw new functions.https.HttpsError('invalid-argument', 'Pick a job.');
+  try { return await require('./receipt-items').riRunJob(admin, companyId, jobId, process.env.ANTHROPIC_API_KEY, !!(data && data.force)); }
+  catch (e) { console.error('receiptReadItems', e.message); throw new functions.https.HttpsError('internal', e.message); }
+});
+
 exports.plaidLinkToken = functions.runWith({ secrets: PLAID_SECRETS, timeoutSeconds: 30 }).https.onCall(async (data, context) => {
   const companyId = plaidOwnerCheck(context);
   const body = { client_name: 'JobsMetrix', language: 'en', country_codes: ['US'], user: { client_user_id: companyId + ':' + context.auth.uid } };
