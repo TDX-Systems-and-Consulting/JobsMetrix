@@ -112,6 +112,14 @@ async function peScope(apiKey, description, notes, schema, set, opts) {
   const rooms = new Array(plan.rooms.length); let i = 0, done = 0;
   const worker = async () => { while (i < plan.rooms.length) { const k = i++; rooms[k] = await peOneRoom(apiKey, description, notes, schema, plan.rooms[k]).catch(e => ({ room: plan.rooms[k].room, needs: ['Error: ' + e.message] })); done++; if (set) await set({ progress: `Writing the scope: ${done} of ${plan.rooms.length} rooms` }).catch(() => {}); } };
   await Promise.all([worker(), worker(), worker(), worker(), worker()]);
+  // PE_NO_DUP_STD_V1: on JTXD, Job Standards already has the dumpster, trash-out, final clean and permit.
+  if (opts && opts.jobStandards) rooms.forEach(r => {
+    if (!r || !/^global$/i.test(String(r.room || '').trim())) return;
+    const dup = /^(permit|permits|dumpster|trash|clean)/i;
+    if (Array.isArray(r.steps)) r.steps = r.steps.filter(x => !dup.test(String(x)));
+    if (r.values) Object.keys(r.values).forEach(k => { if (dup.test(k)) delete r.values[k]; });
+    r.assumptions = (r.assumptions || []).concat(['Dumpster, trash-out, clean and permit are in Job Standards, not here']);
+  });
   return { summary: plan.summary || '', rooms, questions: plan.questions || [] };
 }
 
