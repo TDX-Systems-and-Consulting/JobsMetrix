@@ -395,10 +395,15 @@ service cloud.firestore {
           allow read, write: if moneyTeam(companyId);
           // The signing link: whoever holds it can open that one agreement and sign or decline it once.
           // The list stays closed, and nothing but the signature can change.
-          allow get: if inCompany(companyId);
-          allow update: if inCompany(companyId) && resource.data.status == 'pending'
+          // SUB_LINK_OPEN_V1 (Travis 1/2/27): subs open the link without signing in,
+          // so the one agreement is readable by link (same bearer model as proposals).
+          allow get: if inCompany(companyId) || request.auth == null;
+          allow update: if (inCompany(companyId) || request.auth == null) && resource.data.status == 'pending'
             && request.resource.data.status in ['signed', 'declined']
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'signedByName', 'signatureDataUrl', 'signerIp', 'signedAt', 'signedAtMs', 'lastPortalToken', 'declineReason']);
+          // Opening the link records that the sub saw it; nothing else changes.
+          allow update: if (inCompany(companyId) || request.auth == null) && resource.data.status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt', 'lastPortalToken']);
         }
         match /changeorders/{coId} {
           allow read: if moneyTeam(companyId) || request.auth == null;

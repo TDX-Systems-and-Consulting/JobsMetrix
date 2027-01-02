@@ -22162,7 +22162,14 @@ function renderPortalSubAgreement(agreementId) {
       canvas.onmousedown = start; canvas.onmousemove = move; canvas.onmouseup = end; canvas.onmouseleave = end;
       canvas.ontouchstart = start; canvas.ontouchmove = move; canvas.ontouchend = end;
     }
-  }).catch(() => {});
+  }).catch(e => {
+    // SUB_LINK_OPEN_V1: say so instead of showing an empty page.
+    console.warn('sub agreement load failed', e);
+    let section = document.getElementById('portalSubAgreementSection');
+    if (!section) { section = document.createElement('div'); section.id = 'portalSubAgreementSection'; section.className = 'portal-section'; document.getElementById('ktPortalView')?.appendChild(section); }
+    section.style.display = 'block';
+    section.innerHTML = '<div class="portal-section-head">\u270d\ufe0f Subcontractor Agreement</div><div style="font-size:.85rem;color:var(--muted)">This agreement could not be opened. Please call or text the office and we will resend it.</div>';
+  });
 }
 window.renderPortalSubAgreement = renderPortalSubAgreement;
 
